@@ -2,6 +2,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { auth } from './auth';
+import CatalogView from './views/CatalogView.vue';
 import DepartmentView from './views/DepartmentView.vue';
 import UsersView from './views/UsersView.vue';
 import RolesView from './views/RolesView.vue';
@@ -30,6 +31,84 @@ beforeEach(() => {
         ),
     ),
   );
+});
+
+test('permission catalog shows the Chinese name and keeps the code', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      const data = url.startsWith('/api/systems/options')
+        ? {
+            items: [{ id: '2', systemKey: 'course-project-management', name: '课程管理系统' }],
+            page: 0,
+            size: 100,
+            total: 1,
+          }
+        : {
+            items: [{ id: '21', systemId: '2', code: 'TC', name: '新建学期（接口）' }],
+            page: 0,
+            size: 20,
+            total: 1,
+          };
+      return new Response(JSON.stringify(data), { status: 200 });
+    }),
+  );
+  const view = mount(CatalogView, { props: { kind: 'permissions' } });
+  await flushPromises();
+  expect(view.findAll('tbody td').map((cell) => cell.text())).toEqual([
+    '21',
+    '新建学期（接口）',
+    'TC',
+  ]);
+  view.unmount();
+});
+
+test('permission dropdown shows the Chinese name before the code', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      const data = url.startsWith('/api/roles?')
+        ? {
+            items: [{ id: '10', name: '管理员', departmentId: '1' }],
+            page: 0,
+            size: 20,
+            total: 1,
+          }
+        : url === '/api/roles/10/permissions'
+          ? []
+          : url.startsWith('/api/systems/options')
+            ? {
+                items: [{ id: '2', systemKey: 'course-project-management', name: '课程管理系统' }],
+                page: 0,
+                size: 100,
+                total: 1,
+              }
+            : {
+                items: [{ id: '21', systemId: '2', code: 'TC', name: '新建学期（接口）' }],
+                page: 0,
+                size: 100,
+                total: 1,
+              };
+      return new Response(JSON.stringify(data), { status: 200 });
+    }),
+  );
+  auth.me!.permissions = ['ui.role.permissions'];
+  const view = mount(RolesView);
+  await flushPromises();
+  await view
+    .findAll('button')
+    .find((button) => button.text() === '配置权限')!
+    .trigger('click');
+  await flushPromises();
+  const selects = view.findAll('select');
+  expect(selects).toHaveLength(2);
+  await selects[0].setValue('2');
+  await flushPromises();
+  expect(selects[1].findAll('option').map((option) => option.text())).toEqual([
+    '请选择',
+    '新建学期（接口）（TC）',
+  ]);
+  view.unmount();
 });
 
 test('role assignment requires the independent UI code', async () => {

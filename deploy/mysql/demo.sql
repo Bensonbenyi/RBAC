@@ -23,24 +23,24 @@ WHERE u.department_id = @dept
 INSERT INTO business_system(system_key, name) VALUES ('rbac', '统一权限管理后台');
 SET @system = LAST_INSERT_ID();
 INSERT INTO permission(system_id, code, name) VALUES
-    (@system, 'login', 'login'),
-    (@system, 'user.view', 'user.view'),
-    (@system, 'user.role.assign', 'user.role.assign'),
-    (@system, 'department.manage', 'department.manage'),
-    (@system, 'system.manage', 'system.manage'),
-    (@system, 'permission.manage', 'permission.manage'),
-    (@system, 'role.manage', 'role.manage'),
-    (@system, 'ui.users', 'ui.users'),
-    (@system, 'ui.user.roles', 'ui.user.roles'),
-    (@system, 'ui.roles', 'ui.roles'),
-    (@system, 'ui.role.create', 'ui.role.create'),
-    (@system, 'ui.role.edit', 'ui.role.edit'),
-    (@system, 'ui.role.delete', 'ui.role.delete'),
-    (@system, 'ui.role.permissions', 'ui.role.permissions'),
-    (@system, 'ui.role.inheritance', 'ui.role.inheritance'),
-    (@system, 'ui.departments', 'ui.departments'),
-    (@system, 'ui.systems', 'ui.systems'),
-    (@system, 'ui.permissions', 'ui.permissions');
+    (@system, 'login', '登录'),
+    (@system, 'user.view', '查看用户'),
+    (@system, 'user.role.assign', '分配用户角色'),
+    (@system, 'department.manage', '部门管理'),
+    (@system, 'system.manage', '业务系统管理'),
+    (@system, 'permission.manage', '权限目录管理'),
+    (@system, 'role.manage', '角色管理'),
+    (@system, 'ui.users', '用户菜单'),
+    (@system, 'ui.user.roles', '配置用户角色'),
+    (@system, 'ui.roles', '角色菜单'),
+    (@system, 'ui.role.create', '新建角色'),
+    (@system, 'ui.role.edit', '重命名角色'),
+    (@system, 'ui.role.delete', '删除角色'),
+    (@system, 'ui.role.permissions', '配置角色权限'),
+    (@system, 'ui.role.inheritance', '配置角色继承'),
+    (@system, 'ui.departments', '部门菜单'),
+    (@system, 'ui.systems', '业务系统菜单'),
+    (@system, 'ui.permissions', '权限目录菜单');
 INSERT INTO role_permission(role_id, permission_id)
 SELECT r.id, p.id FROM `role` r CROSS JOIN permission p
 WHERE r.department_id = @dept AND r.name = 'admin' AND p.system_id = @system;
@@ -48,20 +48,20 @@ WHERE r.department_id = @dept AND r.name = 'admin' AND p.system_id = @system;
 INSERT INTO business_system(system_key, name) VALUES ('course-project-management', '课程管理系统');
 SET @system = LAST_INSERT_ID();
 INSERT INTO permission(system_id, code, name) VALUES
-    (@system, 'login', 'login'),
-    (@system, 'TC', 'TC'),
-    (@system, 'TE', 'TE'),
-    (@system, 'TD', 'TD'),
-    (@system, 'CV', 'CV'),
-    (@system, 'CR', 'CR'),
-    (@system, 'UL', 'UL'),
-    (@system, 'TEC', 'TEC'),
-    (@system, 'MCO', 'MCO'),
-    (@system, 'MTR', 'MTR'),
-    (@system, 'MCOR', 'MCOR'),
-    (@system, 'MTRC', 'MTRC'),
-    (@system, 'MTRE', 'MTRE'),
-    (@system, 'MTRD', 'MTRD');
+    (@system, 'login', '登录'),
+    (@system, 'TC', '新建学期（接口）'),
+    (@system, 'TE', '修改学期（接口）'),
+    (@system, 'TD', '删除学期（接口）'),
+    (@system, 'CV', '查看课程'),
+    (@system, 'CR', '审核课程'),
+    (@system, 'UL', '用户列表'),
+    (@system, 'TEC', '添加教师（接口）'),
+    (@system, 'MCO', '课程管理菜单'),
+    (@system, 'MTR', '学期维护菜单'),
+    (@system, 'MCOR', '课程审核按钮'),
+    (@system, 'MTRC', '新建学期按钮'),
+    (@system, 'MTRE', '修改学期按钮'),
+    (@system, 'MTRD', '删除学期按钮');
 INSERT INTO role_permission(role_id, permission_id)
 SELECT r.id, p.id FROM `role` r CROSS JOIN permission p
 WHERE r.department_id = @dept AND p.system_id = @system AND (

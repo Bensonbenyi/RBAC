@@ -290,7 +290,7 @@ onMounted(() => run(load));
         >权限<select v-model="permissionId" required>
           <option value="">请选择</option>
           <option v-for="permission in permissions" :key="permission.id" :value="permission.id">
-            {{ permission.code }} {{ permission.name }}
+            {{ permission.name }}（{{ permission.code }}）
           </option>
         </select></label
       ><button :disabled="busy || !allowed('ui.role.permissions')">授予</button
