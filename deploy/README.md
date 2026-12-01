@@ -52,7 +52,7 @@ docker exec -i "$db" sh -c 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" 
 docker exec -i "$db" sh -c 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --default-character-set=utf8mb4' < integrations/course-project-mgt/link-demo-teachers.sql
 ```
 
-Flyway V5 移除旧管理码和会话的目标系统列，V6 清理两类只读目录的五个旧按钮权限，V7 把已有权限的显示名改为中文。请求从已验签的 JWT 读取目标系统，沿用旧会话的 jti、账号、到期时间及撤销状态。
+Flyway V5 移除旧管理码和会话的目标系统列，V6 清理两类只读目录的五个旧按钮权限，V7 把已有权限的显示名改为中文，V8 补齐课程系统其余 20 项权限的显示名。请求从已验签的 JWT 读取目标系统，沿用旧会话的 jti、账号、到期时间及撤销状态。
 
 ## API 文档同步
 
