@@ -52,7 +52,7 @@ onMounted(() =>
 </script>
 <template>
   <h2>{{ titles[kind] }}</h2>
-  <p role="alert" class="error">{{ error }}</p>
+  <p v-if="error" role="alert" class="error">{{ error }}</p>
   <label v-if="kind === 'permissions'"
     >所属系统<select
       v-model="systemId"
@@ -67,24 +67,27 @@ onMounted(() =>
       </option>
     </select></label
   >
-  <table>
-    <thead>
-      <tr>
-        <th>编号</th>
-        <th>名称</th>
-        <th>标识或编码</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="row in rows" :key="row.id">
-        <td>{{ row.id }}</td>
-        <td>{{ row.name }}</td>
-        <td>{{ row.systemKey || row.code }}</td>
-      </tr>
-    </tbody>
-  </table>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>编号</th>
+          <th>名称</th>
+          <th>标识或编码</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="row in rows" :key="row.id">
+          <td>{{ row.id }}</td>
+          <td>{{ row.name }}</td>
+          <td>{{ row.systemKey || row.code }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
   <div class="pager">
     <button
+      class="btn btn-sm"
       :disabled="busy || page === 0"
       @click="
         page--;
@@ -94,6 +97,7 @@ onMounted(() =>
       上一页</button
     ><span>第 {{ page + 1 }} 页 共 {{ total }} 条</span
     ><button
+      class="btn btn-sm"
       :disabled="busy || (page + 1) * 20 >= total"
       @click="
         page++;

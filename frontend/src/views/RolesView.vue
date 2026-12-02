@@ -138,42 +138,55 @@ onMounted(() => run(load));
 </script>
 <template>
   <h2>本部门角色</h2>
-  <p role="alert" class="error">{{ error }}</p>
-  <table>
-    <thead>
-      <tr>
-        <th>角色名称</th>
-        <th>操作</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="role in roles" :key="role.id">
-        <td>{{ role.name }}</td>
-        <td>
-          <button
-            :disabled="busy || !allowed('ui.role.edit')"
-            @click="
-              editing = role;
-              name = role.name;
-            "
-          >
-            重命名</button
-          ><button :disabled="busy || !allowed('ui.role.permissions')" @click="select(role)">
-            配置权限</button
-          ><button
-            :disabled="busy || !allowed('ui.role.inheritance')"
-            @click="selectHierarchy(role)"
-          >
-            配置继承</button
-          ><button :disabled="busy || !allowed('ui.role.delete')" @click="remove(role)">
-            删除
-          </button>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+  <p v-if="error" role="alert" class="error">{{ error }}</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>角色名称</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="role in roles" :key="role.id">
+          <td>{{ role.name }}</td>
+          <td>
+            <button
+              class="btn btn-sm"
+              :disabled="busy || !allowed('ui.role.edit')"
+              @click="
+                editing = role;
+                name = role.name;
+              "
+            >
+              重命名</button
+            ><button
+              class="btn btn-sm"
+              :disabled="busy || !allowed('ui.role.permissions')"
+              @click="select(role)"
+            >
+              配置权限</button
+            ><button
+              class="btn btn-sm"
+              :disabled="busy || !allowed('ui.role.inheritance')"
+              @click="selectHierarchy(role)"
+            >
+              配置继承</button
+            ><button
+              class="btn btn-danger btn-sm"
+              :disabled="busy || !allowed('ui.role.delete')"
+              @click="remove(role)"
+            >
+              删除
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
   <div class="pager">
     <button
+      class="btn btn-sm"
       :disabled="busy || page === 0"
       @click="
         page--;
@@ -183,6 +196,7 @@ onMounted(() => run(load));
       上一页</button
     ><span>第 {{ page + 1 }} 页 共 {{ total }} 个</span
     ><button
+      class="btn btn-sm"
       :disabled="busy || (page + 1) * 20 >= total"
       @click="
         page++;
@@ -196,9 +210,14 @@ onMounted(() => run(load));
     <label
       >{{ editing ? '重命名角色' : '新建角色'
       }}<input v-model.trim="name" required maxlength="100" /></label
-    ><button :disabled="busy || !allowed(editing ? 'ui.role.edit' : 'ui.role.create')">保存</button
+    ><button
+      class="btn btn-primary"
+      :disabled="busy || !allowed(editing ? 'ui.role.edit' : 'ui.role.create')"
+    >
+      保存</button
     ><button
       type="button"
+      class="btn btn-ghost"
       @click="
         editing = null;
         name = '';
@@ -210,10 +229,11 @@ onMounted(() => run(load));
   <section v-if="hierarchyRole">
     <h3>{{ hierarchyRole.name }} 的角色继承</h3>
     <p>当前角色获得下列基础角色的全部权限，包含多级继承。角色均属于本部门。</p>
-    <ul>
+    <ul class="chip-list">
       <li v-for="role in inherited" :key="role.id">
         {{ role.name }}
         <button
+          class="btn btn-danger btn-sm"
           :disabled="busy || !allowed('ui.role.inheritance')"
           @click="changeInheritance(role.id, 'DELETE')"
         >
@@ -230,54 +250,62 @@ onMounted(() => run(load));
           </option>
         </select></label
       >
-      <button :disabled="busy || !allowed('ui.role.inheritance')">添加继承</button>
-      <button type="button" :disabled="busy" @click="hierarchyRole = null">关闭</button>
+      <button class="btn btn-primary" :disabled="busy || !allowed('ui.role.inheritance')">
+        添加继承</button
+      ><button type="button" class="btn btn-ghost" :disabled="busy" @click="hierarchyRole = null">
+        关闭
+      </button>
     </form>
     <h4>有效权限 直接授权与继承的并集</h4>
-    <table>
-      <thead>
-        <tr>
-          <th>系统编号</th>
-          <th>权限编码</th>
-          <th>名称</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="permission in effective" :key="permission.id">
-          <td>{{ permission.systemId }}</td>
-          <td>{{ permission.code }}</td>
-          <td>{{ permission.name }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>系统编号</th>
+            <th>权限编码</th>
+            <th>名称</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="permission in effective" :key="permission.id">
+            <td>{{ permission.systemId }}</td>
+            <td>{{ permission.code }}</td>
+            <td>{{ permission.name }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
   <section v-if="selected">
     <h3>{{ selected.name }} 的权限</h3>
-    <table>
-      <thead>
-        <tr>
-          <th>系统编号</th>
-          <th>权限编码</th>
-          <th>名称</th>
-          <th>操作</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="permission in assigned" :key="permission.id">
-          <td>{{ permission.systemId }}</td>
-          <td>{{ permission.code }}</td>
-          <td>{{ permission.name }}</td>
-          <td>
-            <button
-              :disabled="busy || !allowed('ui.role.permissions')"
-              @click="changePermission(permission.id, 'DELETE')"
-            >
-              撤销
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>系统编号</th>
+            <th>权限编码</th>
+            <th>名称</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="permission in assigned" :key="permission.id">
+            <td>{{ permission.systemId }}</td>
+            <td>{{ permission.code }}</td>
+            <td>{{ permission.name }}</td>
+            <td>
+              <button
+                class="btn btn-danger btn-sm"
+                :disabled="busy || !allowed('ui.role.permissions')"
+                @click="changePermission(permission.id, 'DELETE')"
+              >
+                撤销
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <form @submit.prevent="changePermission(permissionId, 'POST')">
       <label
         >系统<select v-model="systemId" required @change="loadPermissions">
@@ -293,8 +321,11 @@ onMounted(() => run(load));
             {{ permission.name }}（{{ permission.code }}）
           </option>
         </select></label
-      ><button :disabled="busy || !allowed('ui.role.permissions')">授予</button
-      ><button type="button" :disabled="busy" @click="selected = null">关闭</button>
+      ><button class="btn btn-primary" :disabled="busy || !allowed('ui.role.permissions')">
+        授予</button
+      ><button type="button" class="btn btn-ghost" :disabled="busy" @click="selected = null">
+        关闭
+      </button>
     </form>
   </section>
 </template>

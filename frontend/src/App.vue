@@ -58,7 +58,10 @@ async function logout() {
 <template>
   <header>
     <h1>统一权限管理系统</h1>
-    <div v-if="auth.me">{{ auth.me.name }} <button @click="logout">退出</button></div>
+    <div v-if="auth.me" class="user-meta">
+      <span>{{ auth.me.name }}</span>
+      <button class="btn btn-ghost btn-sm" @click="logout">退出</button>
+    </div>
   </header>
   <main v-if="!auth.me" class="login">
     <h2>登录</h2>
@@ -77,25 +80,32 @@ async function logout() {
           required
           pattern="1[3-9][0-9]{9}"
           autocomplete="current-password" /></label
-      ><button :disabled="busy">{{ busy ? '登录中' : '登录' }}</button>
+      ><button class="btn btn-primary btn-block" :disabled="busy">
+        {{ busy ? '登录中' : '登录' }}
+      </button>
     </form>
-    <p role="alert" class="error">{{ error }}</p>
+    <p v-if="error" role="alert" class="error">{{ error }}</p>
   </main>
   <template v-else
     ><nav>
-      <RouterLink to="/profile">个人资料</RouterLink
+      <RouterLink to="/profile" class="nav-item">个人资料</RouterLink
       ><template v-if="showManagement"
         ><button
           v-for="menu in platformMenus"
           :key="menu.path"
+          class="nav-item"
+          :class="{ active: route.path === menu.path }"
           :disabled="!allowed(menu.code)"
           @click="router.push(menu.path)"
         >
           {{ menu.label }}
         </button></template
-      ><button @click="syncPermissions">刷新权限</button
-      ><a href="/course/" target="_blank">课程系统</a>
+      >
+      <div class="nav-actions">
+        <button class="btn btn-ghost btn-sm" @click="syncPermissions">刷新权限</button
+        ><a href="/course/" target="_blank">课程系统</a>
+      </div>
     </nav>
-    <main><RouterView :key="$route.path" /></main
+    <main class="app-main"><RouterView :key="$route.path" /></main
   ></template>
 </template>

@@ -25,8 +25,8 @@ onMounted(async () => {
 
 <template>
   <h2>部门目录</h2>
-  <p role="alert" class="error">{{ error }}</p>
-  <ul>
+  <p v-if="error" role="alert" class="error">{{ error }}</p>
+  <ul class="tree">
     <DepartmentBranch v-for="node in roots" :key="node.id" :node="node" />
   </ul>
 </template>

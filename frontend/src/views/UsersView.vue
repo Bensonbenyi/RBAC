@@ -64,29 +64,36 @@ onMounted(() => run(load));
 </script>
 <template>
   <h2>本部门用户</h2>
-  <p role="alert" class="error">{{ error }}</p>
-  <table>
-    <thead>
-      <tr>
-        <th>用户名</th>
-        <th>姓名</th>
-        <th>操作</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="user in users" :key="user.id">
-        <td>{{ user.username }}</td>
-        <td>{{ user.name }}</td>
-        <td>
-          <button :disabled="busy || !allowed('ui.user.roles')" @click="showRoles(user)">
-            分配角色
-          </button>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+  <p v-if="error" role="alert" class="error">{{ error }}</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>用户名</th>
+          <th>姓名</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="user in users" :key="user.id">
+          <td>{{ user.username }}</td>
+          <td>{{ user.name }}</td>
+          <td>
+            <button
+              class="btn btn-primary btn-sm"
+              :disabled="busy || !allowed('ui.user.roles')"
+              @click="showRoles(user)"
+            >
+              分配角色
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
   <div class="pager">
     <button
+      class="btn btn-sm"
       :disabled="busy || page === 0"
       @click="
         page--;
@@ -96,6 +103,7 @@ onMounted(() => run(load));
       上一页</button
     ><span>第 {{ page + 1 }} 页 共 {{ total }} 人</span
     ><button
+      class="btn btn-sm"
       :disabled="busy || (page + 1) * 20 >= total"
       @click="
         page++;
@@ -107,10 +115,11 @@ onMounted(() => run(load));
   </div>
   <section v-if="selected">
     <h3>{{ selected.name }} 的角色</h3>
-    <ul>
+    <ul class="chip-list">
       <li v-for="role in assigned" :key="role.id">
         {{ role.name }}
         <button
+          class="btn btn-danger btn-sm"
           :disabled="busy || !allowed('ui.user.roles')"
           @click="changeRole(role.id, 'DELETE')"
         >
@@ -124,8 +133,10 @@ onMounted(() => run(load));
           <option value="">请选择</option>
           <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
         </select></label
-      ><button :disabled="busy || !allowed('ui.user.roles')">分配</button
-      ><button type="button" :disabled="busy" @click="selected = null">关闭</button>
+      ><button class="btn btn-primary" :disabled="busy || !allowed('ui.user.roles')">分配</button
+      ><button type="button" class="btn btn-ghost" :disabled="busy" @click="selected = null">
+        关闭
+      </button>
     </form>
   </section>
 </template>
