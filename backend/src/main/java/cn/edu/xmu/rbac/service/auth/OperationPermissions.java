@@ -3,15 +3,22 @@ package cn.edu.xmu.rbac.service.auth;
 import java.util.Map;
 import java.util.Set;
 
-/** 将两个接入系统的 operationId 映射到后端权限；未知操作拒绝. */
+/** 将两个接入系统的 operationId 或 API 权限码解析为后端权限；未知操作拒绝. */
 public final class OperationPermissions {
   /** 隐藏工具类构造入口. */
   private OperationPermissions() {}
 
-  // 来自课程 OpenAPI 990cea2 的全局操作许可。对象级规则由课程服务判断。
+  // 老师 AuthorityCodes.ALL_PERMISSIONS 中的课程 API 权限码，可直接作为参数查询。
+  private static final Set<String> COURSE_AUTHORITIES =
+      Set.of(
+          "TC", "TE", "TD", "TCM", "CV", "CR", "CRS", "CE", "CD", "CC", "CTM", "TV", "TEC",
+          "TEE", "TED", "AV", "UL");
+
+  // 来自课程 OpenAPI 990cea2 + 24a4d7d 的全局操作许可。对象级规则由课程服务判断。
   private static final Map<String, String> COURSE =
       Map.ofEntries(
           Map.entry("clearCurrentTerm", "TCM"),
+          Map.entry("copyCourse", "CC"),
           Map.entry("createTeacher", "TEC"),
           Map.entry("createTerm", "TC"),
           Map.entry("deleteCourse", "CD"),
@@ -40,7 +47,6 @@ public final class OperationPermissions {
           "cancelBooking",
           "cancelGroupJoinRequest",
           "checkIdentityPermission",
-          "copyCourse",
           "createClasses",
           "createCourse",
           "createGroupAsStudent",
@@ -133,16 +139,20 @@ public final class OperationPermissions {
           Map.entry("permission.list", "permission.manage"));
 
   /**
-   * 按目标系统把 API 操作映射到授权码.
+   * 按目标系统把 API 操作或权限码解析为授权码.
    *
    * @param system 目标系统的唯一标识
-   * @param operation 调用方登记的 API 操作标识
+   * @param operation 调用方登记的 API 操作标识或课程 AuthorityCodes 权限码
    * @return 已登记的权限码，未知操作返回 null
    */
   public static String code(String system, String operation) {
     return switch (system) {
       case "course-project-management" ->
-          COURSE_AUTHENTICATED.contains(operation) ? "login" : COURSE.get(operation);
+          COURSE_AUTHORITIES.contains(operation)
+              ? operation
+              : "login".equals(operation) || COURSE_AUTHENTICATED.contains(operation)
+                  ? "login"
+                  : COURSE.get(operation);
       case "rbac" -> PLATFORM.get(operation);
       default -> null;
     };

@@ -195,15 +195,15 @@ public class AuthService {
    * 授权入口在服务层；操作映射与界面权限各自独立.
    *
    * @param actor 当前已认证账号及其系统、部门和会话
-   * @param operationId API 操作的唯一标识
+   * @param operationOrAuthority API 操作的唯一标识或课程系统 AuthorityCodes 权限码
    * @return 符合目标系统的许可条件时为 true
-   * @throws BusinessException 目标系统未登记指定操作
+   * @throws BusinessException 目标系统未登记指定操作或权限码
    */
-  public boolean apiAllowed(Data.Identity actor, String operationId) {
-    if ("rbac".equals(actor.systemKey()) && "system.options".equals(operationId)) {
+  public boolean apiAllowed(Data.Identity actor, String operationOrAuthority) {
+    if ("rbac".equals(actor.systemKey()) && "system.options".equals(operationOrAuthority)) {
       return allowed(actor, "role.manage") || allowed(actor, "permission.manage");
     }
-    String code = OperationPermissions.code(actor.systemKey(), operationId);
+    String code = OperationPermissions.code(actor.systemKey(), operationOrAuthority);
     if (code == null) {
       throw new BusinessException(404, "API_OPERATION_NOT_FOUND", "没有找到对应的 API 操作");
     }

@@ -16,7 +16,7 @@ OPS=[
  Operation('AUTH-02','Auth','GET','/auth/me','me','读取当前身份和界面权限','目标系统 login','200 CurrentUserVO','返回 subject、no、name、departmentId、roles 和目标系统的界面权限 permissions。no 来自平台用户名，对接课程时用作工号或学号。'),
  Operation('AUTH-03','Auth','POST','/auth/logout','logout','退出','有效登录','204','更新当前会话 revoked_at；原令牌随后返回 401。'),
  Operation('AUTH-05','Auth','GET','/auth/permissions/{permission}','check','检查界面权限','有效登录','200 allowed','系统标识取自 audience；仅检查已登记界面码；API 码在此接口返回 false。'),
- Operation('AUTH-06','Auth','GET','/auth/api-permissions/{operationId}','api','检查接入 API 权限','有效登录','200 ApiAuthority','返回 operationId 和 allowed。AuthService 将两系统 operationId 映射到 API 权限；未知操作返回 404 API_OPERATION_NOT_FOUND。'),
+ Operation('AUTH-06','Auth','GET','/auth/api-permissions/{operationId}','api','检查接入 API 权限','有效登录','200 ApiAuthority','返回 operationId 和 allowed。AuthService 同时接受课程系统 AuthorityCodes 权限码与旧 operationId：权限码直接判断，旧 operationId 按映射转换；未知值返回 404 API_OPERATION_NOT_FOUND。'),
  Operation('AUTH-07','Auth','GET','/auth/users/{userId}','get','查询统一身份用户','user.view 或 TEC','200 IdentityUser','返回 userId、no、name。平台限定本部门，课程端要求 TEC，不存在返回 IDENTITY_USER_NOT_FOUND。'),
  Operation('AUTH-08','Auth','GET','/auth/departments','directoryDepartments','查询统一身份部门','department.manage 或 TEC','200 IdentityDepartmentPage','按 parentId 逐层展开，按名称或编码搜索，并返回 hasChildren。'),
  Operation('AUTH-09','Auth','GET','/auth/departments/{departmentId}/users','directoryUsers','查询部门下的用户','user.view 或 TEC','200 IdentityDepartmentUserPage','按姓名或账号分页查询部门直接成员。平台限定本部门，响应仅包含身份字段。'),

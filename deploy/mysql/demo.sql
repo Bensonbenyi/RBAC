@@ -52,22 +52,46 @@ INSERT INTO permission(system_id, code, name) VALUES
     (@system, 'TC', '新建学期（接口）'),
     (@system, 'TE', '修改学期（接口）'),
     (@system, 'TD', '删除学期（接口）'),
+    (@system, 'TCM', '设置当前学期（接口）'),
     (@system, 'CV', '查看课程'),
     (@system, 'CR', '审核课程'),
-    (@system, 'UL', '用户列表'),
+    (@system, 'CRS', '重置课程状态（接口）'),
+    (@system, 'CE', '修改课程（接口）'),
+    (@system, 'CD', '删除课程（接口）'),
+    (@system, 'CC', '复制课程（接口）'),
+    (@system, 'CTM', '课程团队管理（接口）'),
+    (@system, 'TV', '查看教师（接口）'),
     (@system, 'TEC', '添加教师（接口）'),
+    (@system, 'TEE', '修改教师（接口）'),
+    (@system, 'TED', '删除教师（接口）'),
+    (@system, 'AV', '查看审计日志（接口）'),
+    (@system, 'UL', '用户列表（接口）'),
     (@system, 'MCO', '课程管理菜单'),
     (@system, 'MTR', '学期维护菜单'),
+    (@system, 'MTE', '教师管理菜单'),
+    (@system, 'MLG', '日志管理菜单'),
     (@system, 'MCOR', '课程审核按钮'),
+    (@system, 'MCOE', '修改课程按钮'),
+    (@system, 'MCOD', '删除课程按钮'),
+    (@system, 'MCOT', '课程团队管理按钮'),
     (@system, 'MTRC', '新建学期按钮'),
     (@system, 'MTRE', '修改学期按钮'),
-    (@system, 'MTRD', '删除学期按钮');
+    (@system, 'MTRD', '删除学期按钮'),
+    (@system, 'MTRM', '设置当前学期按钮'),
+    (@system, 'MTEC', '添加教师按钮'),
+    (@system, 'MTEE', '修改教师按钮'),
+    (@system, 'MTED', '删除教师按钮'),
+    (@system, 'MTEL', '教师列表按钮');
 INSERT INTO role_permission(role_id, permission_id)
 SELECT r.id, p.id FROM `role` r CROSS JOIN permission p
 WHERE r.department_id = @dept AND p.system_id = @system AND (
     r.name = 'admin'
-    OR (r.name = 'reviewer' AND p.code <> 'TEC')
+    OR (r.name = 'reviewer' AND p.code IN (
+        'login', 'TC', 'TE', 'TD', 'CV', 'CR', 'UL',
+        'MCO', 'MTR', 'MCOR', 'MTRC', 'MTRE', 'MTRD'
+    ))
     OR (r.name = 'viewer' AND p.code IN ('login', 'CV', 'MCO'))
+    OR (r.name = 'teacher' AND p.code IN ('login', 'CV'))
 );
 
 COMMIT;

@@ -86,10 +86,29 @@ index 22f32e8..dbf50a2 100644
      }
  
 diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/HttpExchangeUnifiedIdentityGateway.java b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/HttpExchangeUnifiedIdentityGateway.java
-index 4f16f43..991f245 100644
+index 68e04a6..082f508 100644
 --- a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/HttpExchangeUnifiedIdentityGateway.java
 +++ b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/HttpExchangeUnifiedIdentityGateway.java
-@@ -43,6 +43,11 @@ public class HttpExchangeUnifiedIdentityGateway implements UnifiedIdentityGatewa
+@@ -23,7 +23,9 @@ import org.springframework.web.client.RestClientException;
+ import org.springframework.web.context.request.RequestContextHolder;
+ import org.springframework.web.context.request.ServletRequestAttributes;
+ 
++import java.util.HashMap;
+ import java.util.List;
++import java.util.Map;
+ import java.util.Objects;
+ 
+ /**
+@@ -36,6 +38,8 @@ public class HttpExchangeUnifiedIdentityGateway implements UnifiedIdentityGatewa
+     private static final String LOGIN_FAILED_MESSAGE = "账号或密码错误。";
+     private static final String UNAUTHORIZED_MESSAGE = "请先登录。";
+     private static final String UNAVAILABLE_MESSAGE = "统一身份认证暂时不可用，请稍后重试。";
++    private static final String API_PERMISSION_CACHE =
++            HttpExchangeUnifiedIdentityGateway.class.getName() + ".apiPermissions";
+ 
+     private final UnifiedIdentityClient unifiedIdentityClient;
+ 
+@@ -44,6 +48,11 @@ public class HttpExchangeUnifiedIdentityGateway implements UnifiedIdentityGatewa
       */
      @Override
      public CurrentIdentity currentIdentity() {
@@ -101,67 +120,54 @@ index 4f16f43..991f245 100644
          return currentIdentity(currentAuthorization());
      }
  
-diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/IdentityHttpClientConfiguration.java b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/IdentityHttpClientConfiguration.java
-index 6e94e4a..cff235c 100644
---- a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/IdentityHttpClientConfiguration.java
-+++ b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/IdentityHttpClientConfiguration.java
-@@ -1,6 +1,7 @@
- package cn.edu.xmu.projectmgt.infrastructure.identity;
- 
- import cn.edu.xmu.projectmgt.infrastructure.http.ExternalRestClientFactory;
-+import cn.edu.xmu.projectmgt.infrastructure.identity.client.ApiAuthorityClient;
- import cn.edu.xmu.projectmgt.infrastructure.identity.client.UnifiedIdentityClient;
- import lombok.RequiredArgsConstructor;
- import org.springframework.beans.factory.annotation.Value;
-@@ -34,4 +35,15 @@ public class IdentityHttpClientConfiguration {
-                 .build()
-                 .createClient(UnifiedIdentityClient.class);
+@@ -67,6 +76,10 @@ public class HttpExchangeUnifiedIdentityGateway implements UnifiedIdentityGatewa
+      */
+     @Override
+     public boolean hasApiPermission(String operationId) {
++        Map<String, Boolean> cache = apiPermissionCache();
++        if (Objects.nonNull(cache) && cache.containsKey(operationId)) {
++            return cache.get(operationId);
++        }
+         try {
+             IdentityApiPermissionResponse response = unifiedIdentityClient.apiPermission(
+                     currentAuthorization(),
+@@ -75,6 +88,9 @@ public class HttpExchangeUnifiedIdentityGateway implements UnifiedIdentityGatewa
+             if (Objects.isNull(response) || !Objects.equals(response.operationId(), operationId)) {
+                 throw unavailable();
+             }
++            if (Objects.nonNull(cache)) {
++                cache.put(operationId, response.allowed());
++            }
+             return response.allowed();
+         } catch (HttpClientErrorException exception) {
+             throw translate(exception);
+@@ -82,6 +98,24 @@ public class HttpExchangeUnifiedIdentityGateway implements UnifiedIdentityGatewa
+             throw unavailable();
+         }
      }
-+    /** 为 RBAC 集成创建与身份接口共用 HTTP 配置的授权客户端。 */
-+    @Bean
-+    @Profile("rbac-integration")
-+    public ApiAuthorityClient apiAuthorityClient(
-+            @Value("${app.identity.base-url}")
-+            String baseUrl
-+    ) {
-+        return HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClientFactory.create(baseUrl)))
-+                .build()
-+                .createClient(ApiAuthorityClient.class);
++
++    /**
++     * 读取当前请求内的权限判断缓存；不在请求上下文时返回 null。
++     */
++    @SuppressWarnings("unchecked")
++    private Map<String, Boolean> apiPermissionCache() {
++        if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes)) {
++            return null;
++        }
++        HttpServletRequest request = attributes.getRequest();
++        Object cached = request.getAttribute(API_PERMISSION_CACHE);
++        if (cached instanceof Map<?, ?> map) {
++            return (Map<String, Boolean>) map;
++        }
++        Map<String, Boolean> created = new HashMap<>();
++        request.setAttribute(API_PERMISSION_CACHE, created);
++        return created;
 +    }
- }
-diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/client/ApiAuthorityClient.java b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/client/ApiAuthorityClient.java
-new file mode 100644
-index 0000000..60c38c9
---- /dev/null
-+++ b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/client/ApiAuthorityClient.java
-@@ -0,0 +1,25 @@
-+package cn.edu.xmu.projectmgt.infrastructure.identity.client;
-+
-+import org.springframework.http.HttpHeaders;
-+import org.springframework.web.bind.annotation.PathVariable;
-+import org.springframework.web.bind.annotation.RequestHeader;
-+import org.springframework.web.service.annotation.GetExchange;
-+import org.springframework.web.service.annotation.HttpExchange;
-+
-+/** 从统一身份服务获取课程 API 的许可。 */
-+@HttpExchange(headers = "X-Target-System=course-project-management")
-+public interface ApiAuthorityClient {
-+
-+    /** 查询指定操作的全局许可。 */
-+    @GetExchange("/auth/api-permissions/{operationId}")
-+    Decision check(
-+            @RequestHeader(HttpHeaders.AUTHORIZATION)
-+            String authorization,
-+            @PathVariable
-+            String operationId
-+    );
-+
-+    /** 统一身份返回的权限决定。 */
-+    record Decision(boolean allowed) {
-+    }
-+}
+     /**
+      * 使用学号或工号和密码登录统一身份认证。
+      */
 diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/client/UnifiedIdentityClient.java b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/client/UnifiedIdentityClient.java
-index fc8c142..8856904 100644
+index 5a1f3d7..b13710d 100644
 --- a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/client/UnifiedIdentityClient.java
 +++ b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/identity/client/UnifiedIdentityClient.java
 @@ -4,7 +4,6 @@ import org.springframework.http.HttpHeaders;
@@ -183,6 +189,15 @@ index fc8c142..8856904 100644
              String authorization
 @@ -35,7 +34,7 @@ public interface UnifiedIdentityClient {
      /**
+      * 判断当前用户能否调用指定 AuthorityCodes 权限码对应的 API。
+      */
+-    @GetExchange("/auth/api-permissions/{operationId}")
++    @HttpExchange(method = "GET", url = "/auth/api-permissions/{operationId}", headers = "X-Target-System=course-project-management")
+     IdentityApiPermissionResponse apiPermission(
+             @RequestHeader(HttpHeaders.AUTHORIZATION)
+             String authorization,
+@@ -45,7 +44,7 @@ public interface UnifiedIdentityClient {
+     /**
       * 按统一身份用户标识查询姓名和工号。
       */
 -    @GetExchange("/auth/users/{userId}")
@@ -192,13 +207,12 @@ index fc8c142..8856904 100644
              String authorization,
 diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/RbacIntegrationConfiguration.java b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/RbacIntegrationConfiguration.java
 new file mode 100644
-index 0000000..011417a
+index 0000000..383c55f
 --- /dev/null
 +++ b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/RbacIntegrationConfiguration.java
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,51 @@
 +package cn.edu.xmu.projectmgt.infrastructure.security;
 +
-+import cn.edu.xmu.projectmgt.infrastructure.identity.client.ApiAuthorityClient;
 +import cn.edu.xmu.projectmgt.infrastructure.identity.client.UnifiedIdentityClient;
 +import java.io.InputStream;
 +import java.security.interfaces.RSAPublicKey;
@@ -237,26 +251,25 @@ index 0000000..011417a
 +  SecurityFilterChain rbacSecurity(
 +      HttpSecurity http,
 +      JwtDecoder decoder,
-+      UnifiedIdentityClient identity, ApiAuthorityClient authorities)
++      UnifiedIdentityClient identity)
 +      throws Exception {
 +    return http.csrf(c -> c.disable())
 +        .sessionManagement(c -> c.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 +        .authorizeHttpRequests(c -> c.anyRequest().permitAll())
 +        .addFilterBefore(
-+            new RbacIntegrationFilter(decoder, identity, authorities),
++            new RbacIntegrationFilter(decoder, identity),
 +            UsernamePasswordAuthenticationFilter.class)
 +        .build();
 +  }
 +}
 diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/RbacIntegrationFilter.java b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/RbacIntegrationFilter.java
 new file mode 100644
-index 0000000..09dde25
+index 0000000..2bac6b5
 --- /dev/null
 +++ b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/RbacIntegrationFilter.java
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,92 @@
 +package cn.edu.xmu.projectmgt.infrastructure.security;
 +
-+import cn.edu.xmu.projectmgt.infrastructure.identity.client.ApiAuthorityClient;
 +import cn.edu.xmu.projectmgt.infrastructure.identity.client.IdentityCurrentUserResponse;
 +import cn.edu.xmu.projectmgt.infrastructure.identity.client.UnifiedIdentityClient;
 +import jakarta.servlet.FilterChain;
@@ -265,10 +278,7 @@ index 0000000..09dde25
 +import jakarta.servlet.http.HttpServletResponse;
 +import java.io.IOException;
 +import java.time.Instant;
-+import java.util.List;
-+import java.util.regex.Pattern;
 +import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 +import org.springframework.security.core.context.SecurityContextHolder;
 +import org.springframework.security.oauth2.jwt.Jwt;
 +import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -277,46 +287,14 @@ index 0000000..09dde25
 +import org.springframework.web.client.RestClientException;
 +import org.springframework.web.filter.OncePerRequestFilter;
 +
-+/** 对接精简范围内的课程接口；API 许可与界面码分离，保留老师服务内的业务校验。 */
++/** 只负责统一身份认证；API 操作权限交给老师定义的 @ApiPermission 拦截器。 */
 +public class RbacIntegrationFilter extends OncePerRequestFilter {
-+  private static final String ID = "/[1-9][0-9]*";
-+  private static final List<Route> ROUTES =
-+      List.of(
-+          new Route("GET", "/me", "getCurrentUser", "login"),
-+          new Route("GET", "/me/courses", "listStudentCourses", "login"),
-+          new Route("GET", "/me/courses" + ID + "/grades", "getMyGrades", "login"),
-+          new Route("GET", "/teacher/courses", "listTeacherCourses", "login"),
-+          new Route("GET", "/courses" + ID + "/classes", "listClasses", "login"),
-+          new Route("GET", "/courses" + ID + "/milestones", "listMilestones", "login"),
-+          new Route("GET", "/classes" + ID + "/students", "listClassStudents", "login"),
-+          new Route("GET", "/teachers", "listTeachers", "TV"),
-+          new Route("POST", "/teachers", "createTeacher", "TEC"),
-+          new Route("GET", "/terms", "listTerms", "login"),
-+          new Route("POST", "/terms", "createTerm", "TC"),
-+          new Route("PATCH", "/terms" + ID, "updateTerm", "TE"),
-+          new Route("DELETE", "/terms" + ID, "deleteTerm", "TD"),
-+          new Route("GET", "/admin/courses", "listAdminCourses", "CV"),
-+          new Route("GET", "/courses" + ID, "getCourse", "CV"),
-+          new Route("POST", "/courses" + ID + "/review", "reviewCourse", "CR"));
-+
-+  private record Route(String method, Pattern path, String operationId, String authority) {
-+    Route(String method, String path, String operationId, String authority) {
-+      this(method, Pattern.compile(path), operationId, authority);
-+    }
-+
-+    boolean matches(HttpServletRequest request) {
-+      return method.equals(request.getMethod()) && path.matcher(request.getRequestURI()).matches();
-+    }
-+  }
-+
 +  private final JwtDecoder decoder;
 +  private final UnifiedIdentityClient identity;
-+  private final ApiAuthorityClient authorities;
 +
-+  public RbacIntegrationFilter(JwtDecoder decoder, UnifiedIdentityClient identity, ApiAuthorityClient authorities) {
++  public RbacIntegrationFilter(JwtDecoder decoder, UnifiedIdentityClient identity) {
 +    this.decoder = decoder;
 +    this.identity = identity;
-+    this.authorities = authorities;
 +  }
 +
 +  @Override
@@ -346,22 +324,10 @@ index 0000000..09dde25
 +        error(response, 401, "UNAUTHENTICATED");
 +        return;
 +      }
-+      Route route = ROUTES.stream().filter(candidate -> candidate.matches(request))
-+          .findFirst().orElse(null);
-+      if (route == null) {
-+        error(response, 403, "FORBIDDEN");
-+        return;
-+      }
-+      ApiAuthorityClient.Decision decision = authorities.check(auth, route.operationId());
-+      if (decision == null || !decision.allowed()) {
-+        error(response, 403, "FORBIDDEN");
-+        return;
-+      }
 +      // 复用已认证的资料，仅在这一次 HTTP 请求中生效。
 +      request.setAttribute(IdentityCurrentUserResponse.class.getName(), me);
-+      List<SimpleGrantedAuthority> granted = List.of(new SimpleGrantedAuthority(route.authority()));
 +      SecurityContextHolder.getContext()
-+          .setAuthentication(new UsernamePasswordAuthenticationToken(me.subject(), null, granted));
++          .setAuthentication(new UsernamePasswordAuthenticationToken(me.subject(), null));
 +      chain.doFilter(request, response);
 +    } catch (JwtException e) {
 +      error(response, 401, "UNAUTHENTICATED");
@@ -394,6 +360,54 @@ index 0000000..09dde25
 +                + "\"}");
 +  }
 +}
+diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityAuditAuthorization.java b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityAuditAuthorization.java
+index 291bf13..d953d2b 100644
+--- a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityAuditAuthorization.java
++++ b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityAuditAuthorization.java
+@@ -1,36 +1,24 @@
+ package cn.edu.xmu.projectmgt.infrastructure.security;
+ 
+ import cn.edu.xmu.projectmgt.service.port.audit.AuditAuthorization;
+-import org.springframework.security.core.Authentication;
+-import org.springframework.security.core.context.SecurityContextHolder;
++import cn.edu.xmu.projectmgt.service.port.common.UnifiedIdentityGateway;
++import lombok.RequiredArgsConstructor;
+ import org.springframework.stereotype.Component;
+ 
+-import java.util.Objects;
+-
+ /**
+- * 基于 Spring Security 权限集合的审计管理员权限适配器。
++ * 审计管理员权限适配器；每次读取都向统一身份权限 API 查询。
+  */
+ @Component
++@RequiredArgsConstructor
+ public class SecurityAuditAuthorization implements AuditAuthorization {
+ 
++    private final UnifiedIdentityGateway identityGateway;
++
+     /**
+      * 判断当前管理员是否具备查看全部审计日志的权限。
+      */
+     @Override
+     public boolean canViewAllLogs() {
+-        return hasAuthority(AuthorityCodes.AUDIT_VIEW);
+-    }
+-
+-
+-    /**
+-     * 判断当前认证信息中是否包含指定权限码。
+-     */
+-    private boolean hasAuthority(String authority) {
+-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+-        if (Objects.isNull(authentication) || !authentication.isAuthenticated()) {
+-            return false;
+-        }
+-        return authentication.getAuthorities().stream()
+-                .anyMatch(item -> Objects.equals(item.getAuthority(), authority));
++        return identityGateway.hasApiPermission(AuthorityCodes.AUDIT_VIEW);
+     }
+ }
 diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityConfiguration.java b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityConfiguration.java
 index c325028..6ac0842 100644
 --- a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityConfiguration.java
@@ -414,6 +428,165 @@ index c325028..6ac0842 100644
  @EnableWebSecurity
  @RequiredArgsConstructor
  public class SecurityConfiguration {
+diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityCourseAuthorization.java b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityCourseAuthorization.java
+index 0cc40e2..488c749 100644
+--- a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityCourseAuthorization.java
++++ b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityCourseAuthorization.java
+@@ -1,18 +1,19 @@
+ package cn.edu.xmu.projectmgt.infrastructure.security;
+ 
++import cn.edu.xmu.projectmgt.service.port.common.UnifiedIdentityGateway;
+ import cn.edu.xmu.projectmgt.service.port.course.CourseAuthorization;
+-import org.springframework.security.core.Authentication;
+-import org.springframework.security.core.context.SecurityContextHolder;
++import lombok.RequiredArgsConstructor;
+ import org.springframework.stereotype.Component;
+ 
+-import java.util.Objects;
+-
+ /**
+- * 基于 Spring Security 当前请求权限集合的课程权限适配器；权限由统一身份权限 API 装载，不读取 JWT 权限。
++ * 课程权限适配器；每次读取都向统一身份权限 API 查询，由网关按请求缓存结果。
+  */
+ @Component
++@RequiredArgsConstructor
+ public class SecurityCourseAuthorization implements CourseAuthorization {
+ 
++    private final UnifiedIdentityGateway identityGateway;
++
+     /**
+      * 判断当前管理员是否具备查看全部课程的权限。
+      */
+@@ -20,6 +21,7 @@ public class SecurityCourseAuthorization implements CourseAuthorization {
+     public boolean canView() {
+         return hasAuthority(AuthorityCodes.COURSE_VIEW);
+     }
++
+     /**
+      * 判断当前认证用户是否具备课程审核权限。
+      */
+@@ -52,17 +54,6 @@ public class SecurityCourseAuthorization implements CourseAuthorization {
+         return hasAuthority(AuthorityCodes.COURSE_COPY);
+     }
+ 
+-    /**
+-     * 判断当前认证信息中是否包含指定权限。
+-     */
+-    private boolean hasAuthority(String authority) {
+-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+-        if (Objects.isNull(authentication) || !authentication.isAuthenticated()) {
+-            return false;
+-        }
+-        return authentication.getAuthorities().stream()
+-                .anyMatch(item -> Objects.equals(item.getAuthority(), authority));
+-    }
+     /**
+      * 判断当前用户是否具备维护课程团队的权限。
+      */
+@@ -70,4 +61,11 @@ public class SecurityCourseAuthorization implements CourseAuthorization {
+     public boolean canManageTeam() {
+         return hasAuthority(AuthorityCodes.COURSE_TEAM_MANAGE);
+     }
++
++    /**
++     * 向统一身份权限 API 查询指定权限码。
++     */
++    private boolean hasAuthority(String authority) {
++        return identityGateway.hasApiPermission(authority);
++    }
+ }
+diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityTeacherAuthorization.java b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityTeacherAuthorization.java
+index 009da19..1a40d6d 100644
+--- a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityTeacherAuthorization.java
++++ b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityTeacherAuthorization.java
+@@ -1,18 +1,19 @@
+ package cn.edu.xmu.projectmgt.infrastructure.security;
+ 
++import cn.edu.xmu.projectmgt.service.port.common.UnifiedIdentityGateway;
+ import cn.edu.xmu.projectmgt.service.port.teacher.TeacherAuthorization;
+-import org.springframework.security.core.Authentication;
+-import org.springframework.security.core.context.SecurityContextHolder;
++import lombok.RequiredArgsConstructor;
+ import org.springframework.stereotype.Component;
+ 
+-import java.util.Objects;
+-
+ /**
+- * 教师管理权限适配器。
++ * 教师管理权限适配器；每次读取都向统一身份权限 API 查询。
+  */
+ @Component
++@RequiredArgsConstructor
+ public class SecurityTeacherAuthorization implements TeacherAuthorization {
+ 
++    private final UnifiedIdentityGateway identityGateway;
++
+     @Override
+     public boolean canView() {
+         return hasAuthority(AuthorityCodes.TEACHER_VIEW);
+@@ -33,12 +34,10 @@ public class SecurityTeacherAuthorization implements TeacherAuthorization {
+         return hasAuthority(AuthorityCodes.TEACHER_DELETE);
+     }
+ 
++    /**
++     * 向统一身份权限 API 查询指定权限码。
++     */
+     private boolean hasAuthority(String authority) {
+-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+-        if (Objects.isNull(authentication) || !authentication.isAuthenticated()) {
+-            return false;
+-        }
+-        return authentication.getAuthorities().stream()
+-                .anyMatch(item -> Objects.equals(item.getAuthority(), authority));
++        return identityGateway.hasApiPermission(authority);
+     }
+ }
+diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityTermAuthorization.java b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityTermAuthorization.java
+index 04664ef..d5b339a 100644
+--- a/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityTermAuthorization.java
++++ b/backend/src/main/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityTermAuthorization.java
+@@ -1,18 +1,19 @@
+ package cn.edu.xmu.projectmgt.infrastructure.security;
+ 
++import cn.edu.xmu.projectmgt.service.port.common.UnifiedIdentityGateway;
+ import cn.edu.xmu.projectmgt.service.port.term.TermAuthorization;
+-import org.springframework.security.core.Authentication;
+-import org.springframework.security.core.context.SecurityContextHolder;
++import lombok.RequiredArgsConstructor;
+ import org.springframework.stereotype.Component;
+ 
+-import java.util.Objects;
+-
+ /**
+- * 基于 Spring Security 的学期管理员权限适配器。
++ * 学期管理员权限适配器；每次读取都向统一身份权限 API 查询。
+  */
+ @Component
++@RequiredArgsConstructor
+ public class SecurityTermAuthorization implements TermAuthorization {
+ 
++    private final UnifiedIdentityGateway identityGateway;
++
+     /**
+      * 判断当前用户是否具备新建学期权限。
+      */
+@@ -46,14 +47,9 @@ public class SecurityTermAuthorization implements TermAuthorization {
+     }
+ 
+     /**
+-     * 判断当前认证信息中是否包含指定权限。
++     * 向统一身份权限 API 查询指定权限码。
+      */
+     private boolean hasAuthority(String authority) {
+-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+-        if (Objects.isNull(authentication) || !authentication.isAuthenticated()) {
+-            return false;
+-        }
+-        return authentication.getAuthorities().stream()
+-                .anyMatch(item -> Objects.equals(item.getAuthority(), authority));
++        return identityGateway.hasApiPermission(authority);
+     }
+ }
 diff --git a/backend/src/main/java/cn/edu/xmu/projectmgt/service/ddd/application/auth/DddLoginService.java b/backend/src/main/java/cn/edu/xmu/projectmgt/service/ddd/application/auth/DddLoginService.java
 index f967249..d855b32 100644
 --- a/backend/src/main/java/cn/edu/xmu/projectmgt/service/ddd/application/auth/DddLoginService.java
@@ -658,6 +831,305 @@ index a6b4b4c..bfb4b26 100644
 -}
 \ No newline at end of file
 +}
+diff --git a/backend/src/test/java/cn/edu/xmu/projectmgt/infrastructure/identity/HttpExchangeUnifiedIdentityGatewayTest.java b/backend/src/test/java/cn/edu/xmu/projectmgt/infrastructure/identity/HttpExchangeUnifiedIdentityGatewayTest.java
+index 847bc09..d2b4da8 100644
+--- a/backend/src/test/java/cn/edu/xmu/projectmgt/infrastructure/identity/HttpExchangeUnifiedIdentityGatewayTest.java
++++ b/backend/src/test/java/cn/edu/xmu/projectmgt/infrastructure/identity/HttpExchangeUnifiedIdentityGatewayTest.java
+@@ -24,6 +24,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
+ import static org.junit.jupiter.api.Assertions.assertThrows;
+ import static org.junit.jupiter.api.Assertions.assertTrue;
+ import static org.mockito.Mockito.doThrow;
++import static org.mockito.Mockito.times;
+ import static org.mockito.Mockito.verify;
+ import static org.mockito.Mockito.when;
+ 
+@@ -122,6 +123,23 @@ class HttpExchangeUnifiedIdentityGatewayTest {
+         assertTrue(allowed);
+         verify(unifiedIdentityClient).apiPermission(AUTHORIZATION, "CV");
+     }
++
++    /**
++     * 同一请求内重复检查同一权限码只调用一次统一身份。
++     */
++    @Test
++    @DisplayName("同一请求内复用 API 权限判断")
++    void apiPermissionIsCachedPerRequest() {
++        setAuthorization(AUTHORIZATION);
++        when(unifiedIdentityClient.apiPermission(AUTHORIZATION, "CV"))
++                .thenReturn(new IdentityApiPermissionResponse("CV", true));
++        HttpExchangeUnifiedIdentityGateway gateway = new HttpExchangeUnifiedIdentityGateway(unifiedIdentityClient);
++
++        assertTrue(gateway.hasApiPermission("CV"));
++        assertTrue(gateway.hasApiPermission("CV"));
++        verify(unifiedIdentityClient, times(1)).apiPermission(AUTHORIZATION, "CV");
++    }
++
+     /**
+      * 设置带 Bearer Token 的模拟请求上下文。
+      *
+diff --git a/backend/src/test/java/cn/edu/xmu/projectmgt/infrastructure/security/RbacIntegrationFilterTest.java b/backend/src/test/java/cn/edu/xmu/projectmgt/infrastructure/security/RbacIntegrationFilterTest.java
+new file mode 100644
+index 0000000..7126850
+--- /dev/null
++++ b/backend/src/test/java/cn/edu/xmu/projectmgt/infrastructure/security/RbacIntegrationFilterTest.java
+@@ -0,0 +1,179 @@
++package cn.edu.xmu.projectmgt.infrastructure.security;
++
++import cn.edu.xmu.projectmgt.infrastructure.identity.client.IdentityCurrentUserResponse;
++import cn.edu.xmu.projectmgt.infrastructure.identity.client.UnifiedIdentityClient;
++import java.time.Instant;
++import java.util.List;
++import java.util.concurrent.atomic.AtomicBoolean;
++import org.junit.jupiter.api.DisplayName;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.mockito.Mock;
++import org.mockito.junit.jupiter.MockitoExtension;
++import org.springframework.mock.web.MockHttpServletRequest;
++import org.springframework.mock.web.MockHttpServletResponse;
++import org.springframework.security.core.context.SecurityContextHolder;
++import org.springframework.security.oauth2.jwt.Jwt;
++import org.springframework.security.oauth2.jwt.JwtDecoder;
++import org.springframework.security.oauth2.jwt.JwtException;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertNotNull;
++import static org.junit.jupiter.api.Assertions.assertNull;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++import static org.mockito.Mockito.lenient;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.when;
++
++/**
++ * RBAC 集成过滤器测试：只负责认证，API 权限由老师拦截器处理。
++ */
++@ExtendWith(MockitoExtension.class)
++class RbacIntegrationFilterTest {
++
++    @Mock
++    private JwtDecoder decoder;
++
++    @Mock
++    private UnifiedIdentityClient identity;
++
++    /**
++     * 未携带 Bearer 令牌时返回 401。
++     */
++    @Test
++    @DisplayName("缺少令牌时拒绝请求")
++    void rejectsMissingBearerToken() throws Exception {
++        RbacIntegrationFilter filter = new RbacIntegrationFilter(decoder, identity);
++        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/courses/1");
++        MockHttpServletResponse response = new MockHttpServletResponse();
++        AtomicBoolean invoked = new AtomicBoolean();
++
++        filter.doFilter(request, response, (req, res) -> invoked.set(true));
++
++        assertEquals(401, response.getStatus());
++        assertFalse(invoked.get());
++    }
++
++    /**
++     * 令牌签名无效时返回 401。
++     */
++    @Test
++    @DisplayName("无效令牌时拒绝请求")
++    void rejectsInvalidToken() throws Exception {
++        when(decoder.decode("bad")).thenThrow(new JwtException("bad signature"));
++        RbacIntegrationFilter filter = new RbacIntegrationFilter(decoder, identity);
++        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/courses/1");
++        request.addHeader("Authorization", "Bearer bad");
++        MockHttpServletResponse response = new MockHttpServletResponse();
++        AtomicBoolean invoked = new AtomicBoolean();
++
++        filter.doFilter(request, response, (req, res) -> invoked.set(true));
++
++        assertEquals(401, response.getStatus());
++        assertFalse(invoked.get());
++    }
++
++    /**
++     * 令牌目标系统不匹配时返回 401。
++     */
++    @Test
++    @DisplayName("目标系统不匹配时拒绝请求")
++    void rejectsWrongAudience() throws Exception {
++        Jwt jwt = jwt(List.of("rbac"), "1");
++        when(decoder.decode("signed")).thenReturn(jwt);
++        RbacIntegrationFilter filter = new RbacIntegrationFilter(decoder, identity);
++        MockHttpServletRequest request = signedRequest();
++        MockHttpServletResponse response = new MockHttpServletResponse();
++        AtomicBoolean invoked = new AtomicBoolean();
++
++        filter.doFilter(request, response, (req, res) -> invoked.set(true));
++
++        assertEquals(401, response.getStatus());
++        assertFalse(invoked.get());
++    }
++
++    /**
++     * 统一身份返回的 subject 与令牌不一致时返回 401。
++     */
++    @Test
++    @DisplayName("身份主体不一致时拒绝请求")
++    void rejectsMismatchedSubject() throws Exception {
++        Jwt jwt = jwt(List.of("course-project-management"), "1");
++        when(decoder.decode("signed")).thenReturn(jwt);
++        when(identity.currentUser("Bearer signed"))
++                .thenReturn(new IdentityCurrentUserResponse("2", List.of("teacher"), List.of()));
++        RbacIntegrationFilter filter = new RbacIntegrationFilter(decoder, identity);
++        MockHttpServletRequest request = signedRequest();
++        MockHttpServletResponse response = new MockHttpServletResponse();
++        AtomicBoolean invoked = new AtomicBoolean();
++
++        filter.doFilter(request, response, (req, res) -> invoked.set(true));
++
++        assertEquals(401, response.getStatus());
++        assertFalse(invoked.get());
++    }
++
++    /**
++     * 有效令牌放行，并在请求属性中复用当前身份。
++     */
++    @Test
++    @DisplayName("有效令牌放行并缓存身份")
++    void allowsValidTokenAndCachesIdentity() throws Exception {
++        Jwt jwt = jwt(List.of("course-project-management"), "1");
++        when(decoder.decode("signed")).thenReturn(jwt);
++        IdentityCurrentUserResponse current =
++                new IdentityCurrentUserResponse("1", List.of("teacher"), List.of("CV"));
++        when(identity.currentUser("Bearer signed")).thenReturn(current);
++        RbacIntegrationFilter filter = new RbacIntegrationFilter(decoder, identity);
++        MockHttpServletRequest request = signedRequest();
++        MockHttpServletResponse response = new MockHttpServletResponse();
++        AtomicBoolean invoked = new AtomicBoolean();
++
++        filter.doFilter(
++                request,
++                response,
++                (req, res) -> {
++                    invoked.set(true);
++                    assertEquals(
++                            current,
++                            req.getAttribute(IdentityCurrentUserResponse.class.getName()));
++                    assertNotNull(SecurityContextHolder.getContext().getAuthentication());
++                });
++
++        assertTrue(invoked.get());
++        assertEquals(200, response.getStatus());
++        assertNull(SecurityContextHolder.getContext().getAuthentication());
++    }
++
++    /**
++     * 健康检查不需要认证。
++     */
++    @Test
++    @DisplayName("健康检查直接放行")
++    void allowsHealthCheckWithoutToken() throws Exception {
++        RbacIntegrationFilter filter = new RbacIntegrationFilter(decoder, identity);
++        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/actuator/health");
++        MockHttpServletResponse response = new MockHttpServletResponse();
++        AtomicBoolean invoked = new AtomicBoolean();
++
++        filter.doFilter(request, response, (req, res) -> invoked.set(true));
++
++        assertTrue(invoked.get());
++        assertEquals(200, response.getStatus());
++    }
++
++    private static MockHttpServletRequest signedRequest() {
++        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/courses/1");
++        request.addHeader("Authorization", "Bearer signed");
++        return request;
++    }
++
++    private static Jwt jwt(List<String> audience, String subject) {
++        Jwt jwt = mock(Jwt.class);
++        lenient().when(jwt.getAudience()).thenReturn(audience);
++        lenient().when(jwt.getExpiresAt()).thenReturn(Instant.now().plusSeconds(120));
++        lenient().when(jwt.getSubject()).thenReturn(subject);
++        return jwt;
++    }
++}
+diff --git a/backend/src/test/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityCourseAuthorizationTest.java b/backend/src/test/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityCourseAuthorizationTest.java
+index 0eaa8cf..b86807e 100644
+--- a/backend/src/test/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityCourseAuthorizationTest.java
++++ b/backend/src/test/java/cn/edu/xmu/projectmgt/infrastructure/security/SecurityCourseAuthorizationTest.java
+@@ -1,28 +1,24 @@
+ package cn.edu.xmu.projectmgt.infrastructure.security;
+ 
+-import org.junit.jupiter.api.AfterEach;
++import cn.edu.xmu.projectmgt.service.port.common.UnifiedIdentityGateway;
+ import org.junit.jupiter.api.DisplayName;
+ import org.junit.jupiter.api.Test;
+-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+-import org.springframework.security.core.context.SecurityContextHolder;
+-
+-import java.util.List;
++import org.junit.jupiter.api.extension.ExtendWith;
++import org.mockito.Mock;
++import org.mockito.junit.jupiter.MockitoExtension;
+ 
++import static org.junit.jupiter.api.Assertions.assertFalse;
+ import static org.junit.jupiter.api.Assertions.assertTrue;
++import static org.mockito.Mockito.when;
+ 
+ /**
+- * Spring Security 课程权限适配器测试。
++ * 统一身份课程权限适配器测试。
+  */
++@ExtendWith(MockitoExtension.class)
+ class SecurityCourseAuthorizationTest {
+ 
+-    /**
+-     * 清理线程安全上下文，避免测试之间互相影响。
+-     */
+-    @AfterEach
+-    void clearSecurityContext() {
+-        SecurityContextHolder.clearContext();
+-    }
++    @Mock
++    private UnifiedIdentityGateway identityGateway;
+ 
+     /**
+      * 课程审核权限使用简写编码 CR 时应通过校验。
+@@ -30,16 +26,25 @@ class SecurityCourseAuthorizationTest {
+     @Test
+     @DisplayName("课程审核权限使用简写编码 CR 时应通过校验")
+     void shortCourseReviewAuthorityIsAccepted() {
+-        SecurityContextHolder.getContext().setAuthentication(
+-                new UsernamePasswordAuthenticationToken(
+-                        "sso-t1001",
+-                        "n/a",
+-                        List.of(new SimpleGrantedAuthority("CR"))
+-                )
+-        );
+-
+-        SecurityCourseAuthorization authorization = new SecurityCourseAuthorization();
++        when(identityGateway.hasApiPermission(AuthorityCodes.COURSE_REVIEW))
++                .thenReturn(true);
++        SecurityCourseAuthorization authorization =
++                new SecurityCourseAuthorization(identityGateway);
+ 
+         assertTrue(authorization.canReview());
+     }
++
++    /**
++     * 统一身份拒绝时应返回无权限。
++     */
++    @Test
++    @DisplayName("统一身份拒绝课程修改权限时返回 false")
++    void rejectsCourseEditWhenUnifiedIdentityDenies() {
++        when(identityGateway.hasApiPermission(AuthorityCodes.COURSE_EDIT))
++                .thenReturn(false);
++        SecurityCourseAuthorization authorization =
++                new SecurityCourseAuthorization(identityGateway);
++
++        assertFalse(authorization.canEdit());
++    }
+ }
 diff --git a/web/src/router.ts b/web/src/router.ts
 index 8a55ee0..143538d 100644
 --- a/web/src/router.ts

@@ -11,7 +11,9 @@ abstract class RbacContract extends ContractFixture {
   void revocationIsVisibleToExistingTokenAndSystemsAreIsolated() {
     String course = login("reviewer", "course-project-management");
     String query = "/auth/api-permissions/reviewCourse";
+    String authority = "/auth/api-permissions/CR";
     assertTrue(expect(200, "GET", query, null, course).get("allowed").asBoolean());
+    assertTrue(expect(200, "GET", authority, null, course).get("allowed").asBoolean());
     String path =
         "/api/roles/"
             + roleId("reviewer")
@@ -19,10 +21,12 @@ abstract class RbacContract extends ContractFixture {
             + permissionId("course-project-management", "CR");
     expect(204, "DELETE", path, null, token);
     assertFalse(expect(200, "GET", query, null, course).get("allowed").asBoolean());
+    assertFalse(expect(200, "GET", authority, null, course).get("allowed").asBoolean());
     grant(201, roleId("reviewer"), permissionId("course-project-management", "CR"));
     grant(409, roleId("reviewer"), permissionId("course-project-management", "CR"));
     grant(404, roleId("reviewer"), 9999999);
     assertTrue(expect(200, "GET", query, null, course).get("allowed").asBoolean());
+    assertTrue(expect(200, "GET", authority, null, course).get("allowed").asBoolean());
     expect(403, "GET", "/api/users", null, course);
     expect(404, "GET", API_PERMISSIONS + "unknown", null, course);
   }

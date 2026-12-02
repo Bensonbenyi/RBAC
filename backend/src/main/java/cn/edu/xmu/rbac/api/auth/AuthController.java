@@ -91,7 +91,7 @@ public class AuthController {
   /**
    * 查询当前账号能否执行 API 操作.
    *
-   * @param operationId API 操作的唯一标识
+   * @param operationId API 操作的唯一标识或课程系统 AuthorityCodes 权限码
    * @return 操作标识及 API 许可结果
    */
   @GetMapping("/api-permissions/{operationId}")

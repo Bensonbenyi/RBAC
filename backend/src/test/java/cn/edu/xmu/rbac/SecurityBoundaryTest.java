@@ -1,6 +1,7 @@
 package cn.edu.xmu.rbac;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -139,6 +140,26 @@ class SecurityBoundaryTest {
         request, response, (req, res) -> assertEquals(actor, new CurrentIdentity().get()));
     assertEquals(200, response.getStatus());
     assertNull(SecurityContextHolder.getContext().getAuthentication());
+  }
+
+  @Test
+  void resolvesCourseAuthorityCodesAndLegacyOperationIds() {
+    assertEquals("CR", OperationPermissions.code("course-project-management", "CR"));
+    assertEquals("CR", OperationPermissions.code("course-project-management", "reviewCourse"));
+    assertEquals("CC", OperationPermissions.code("course-project-management", "copyCourse"));
+    assertEquals("login", OperationPermissions.code("course-project-management", "login"));
+    assertNull(OperationPermissions.code("course-project-management", "UNKNOWN"));
+    assertNull(OperationPermissions.code("course-project-management", "MCOR"));
+
+    final var auth = new AuthService(store, permissions, sessions, access, null, null, null);
+    var course = new Data.Identity(1L, 2L, "course-project-management", "session");
+    when(permissions.permissionsForUser(1L, "course-project-management"))
+        .thenReturn(List.of("CR"));
+    assertTrue(auth.apiAllowed(course, "CR"));
+    assertFalse(auth.apiAllowed(course, "TC"));
+    var error = assertThrows(BusinessException.class, () -> auth.apiAllowed(course, "UNKNOWN"));
+    assertEquals(404, error.status());
+    assertEquals("API_OPERATION_NOT_FOUND", error.code());
   }
 
   @Test

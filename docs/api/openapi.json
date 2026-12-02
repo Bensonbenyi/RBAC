@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "统一权限管理平台 API",
-    "version": "3.9.0",
+    "version": "3.10.0",
     "description": "RBAC1 双实现契约。课程前端通过统一身份接口实时读取界面权限和组织目录，师生使用课程名册中的工号或学号登录。"
   },
   "servers": [
@@ -429,7 +429,7 @@
           "统一身份鉴权"
         ],
         "summary": "检查接入 API 权限",
-        "description": "返回 operationId 和 allowed。AuthService 将两系统 operationId 映射到 API 权限；未知操作返回 404 API_OPERATION_NOT_FOUND。\n\nAPI 许可：有效登录",
+        "description": "返回 operationId 和 allowed。AuthService 同时接受课程系统 AuthorityCodes 权限码与旧 operationId：权限码直接判断，旧 operationId 按映射转换；未知值返回 404 API_OPERATION_NOT_FOUND。\n\nAPI 许可：有效登录",
         "parameters": [
           {
             "name": "operationId",

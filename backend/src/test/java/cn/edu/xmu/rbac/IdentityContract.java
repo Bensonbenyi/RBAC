@@ -231,6 +231,10 @@ abstract class IdentityContract extends ContractFixture {
         expect(200, "GET", "/auth/api-permissions/reviewCourse", null, course)
             .get("allowed")
             .asBoolean());
+    assertTrue(
+        expect(200, "GET", "/auth/api-permissions/CR", null, course).get("allowed").asBoolean());
+    assertTrue(
+        expect(200, "GET", "/auth/api-permissions/TC", null, course).get("allowed").asBoolean());
     store.revokePermission(roleId("reviewer"), permissionId("course-project-management", "CR"));
     assertTrue(
         expect(200, "GET", "/auth/permissions/MCOR", null, course).get("allowed").asBoolean());
@@ -238,6 +242,8 @@ abstract class IdentityContract extends ContractFixture {
         expect(200, "GET", "/auth/api-permissions/reviewCourse", null, course)
             .get("allowed")
             .asBoolean());
+    assertFalse(
+        expect(200, "GET", "/auth/api-permissions/CR", null, course).get("allowed").asBoolean());
     store.grantPermission(roleId("reviewer"), permissionId("course-project-management", "CR"));
     store.revokePermission(roleId("reviewer"), permissionId("course-project-management", "MCOR"));
     assertFalse(
@@ -246,6 +252,11 @@ abstract class IdentityContract extends ContractFixture {
         expect(200, "GET", "/auth/api-permissions/reviewCourse", null, course)
             .get("allowed")
             .asBoolean());
+    assertTrue(
+        expect(200, "GET", "/auth/api-permissions/CR", null, course).get("allowed").asBoolean());
+    assertEquals(
+        "API_OPERATION_NOT_FOUND",
+        expect(404, "GET", API_PERMISSIONS + "UNKNOWN", null, course).path("code").asText());
     assertTrue(
         expect(200, "GET", "/auth/api-permissions/user.list", null, token)
             .get("allowed")
