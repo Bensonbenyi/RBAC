@@ -315,6 +315,49 @@ tbody tr:hover {
 td button + button {
   margin-left: 6px;
 }
+.permission-tree .tree-indent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.permission-tree .tree-toggle {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+.permission-tree .tree-toggle:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  border-color: transparent;
+  color: var(--color-text);
+}
+.permission-tree .tree-caret {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 120ms ease;
+}
+.permission-tree .tree-caret.open {
+  transform: rotate(45deg);
+}
+.permission-tree .tree-spacer {
+  flex: none;
+  width: 22px;
+}
+.permission-tree .tree-group td:first-child,
+.permission-tree .tree-group td:last-child {
+  color: var(--color-text-muted);
+}
+.permission-tree .tree-group td:nth-child(2) {
+  font-weight: 600;
+}
 
 section {
   margin-top: 24px;
@@ -432,6 +475,12 @@ dd {
   border-radius: 8px;
   color: var(--color-danger);
   font-size: 13px;
+}
+
+.catalog-count {
+  margin: 12px 0 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
 }
 
 .pager {
