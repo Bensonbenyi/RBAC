@@ -1,0 +1,58 @@
+<svg viewBox="0 0 860 300" width="860" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-purple" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#a855f7"/>
+    </marker>
+    <style>
+      text { font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; }
+    </style>
+  </defs>
+
+  <text x="430" y="32" font-size="16" font-weight="600" fill="#1e293b" text-anchor="middle">Playwright 端到端测试链路</text>
+
+  <!-- Playwright: x=40, y=80, w=150, h=64, right=190, bottom=144 -->
+  <rect x="40" y="80" width="150" height="64" rx="8" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="115" y="107" font-size="12" fill="#1e40af" text-anchor="middle">Playwright</text>
+  <text x="115" y="125" font-size="12" fill="#1e40af" text-anchor="middle">测试进程</text>
+
+  <!-- Chromium: x=240, y=80, w=150, h=64, right=390, bottom=144 -->
+  <rect x="240" y="80" width="150" height="64" rx="8" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="315" y="107" font-size="12" fill="#b45309" text-anchor="middle">Chromium</text>
+  <text x="315" y="125" font-size="12" fill="#b45309" text-anchor="middle">浏览器</text>
+
+  <!-- Vite: x=440, y=80, w=160, h=64, right=600, bottom=144 -->
+  <rect x="440" y="80" width="160" height="64" rx="8" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="520" y="107" font-size="12" fill="#b45309" text-anchor="middle">Vite 开发服务器</text>
+  <text x="520" y="125" font-size="12" fill="#b45309" text-anchor="middle">127.0.0.1:15173</text>
+
+  <!-- Spring Boot: x=650, y=80, w=170, h=64, right=820, bottom=144 -->
+  <rect x="650" y="80" width="170" height="64" rx="8" fill="#d1fae5" stroke="#22c55e"/>
+  <text x="735" y="107" font-size="12" fill="#166534" text-anchor="middle">Spring Boot 后端</text>
+  <text x="735" y="125" font-size="12" fill="#166534" text-anchor="middle">127.0.0.1:18080</text>
+
+  <!-- MySQL: x=650, y=210, w=170, h=64, right=820, bottom=274 -->
+  <rect x="650" y="210" width="170" height="64" rx="8" fill="#d1fae5" stroke="#22c55e"/>
+  <text x="735" y="237" font-size="12" fill="#166534" text-anchor="middle">MySQL 8.4</text>
+  <text x="735" y="255" font-size="12" fill="#166534" text-anchor="middle">rbac_e2e</text>
+
+  <!-- 主链路 -->
+  <path d="M195,112 L 229,112" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="212" y="102" font-size="10" fill="#64748b" text-anchor="middle">驱动</text>
+
+  <path d="M395,112 L 429,112" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="412" y="102" font-size="10" fill="#64748b" text-anchor="middle">HTTP</text>
+
+  <path d="M605,112 L 639,112" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="622" y="102" font-size="10" fill="#64748b" text-anchor="middle">代理</text>
+
+  <path d="M735,149 L 735,199" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="745" y="178" font-size="10" fill="#64748b">JDBC</text>
+
+  <!-- 测试进程直接查询数据库校验落库结果 -->
+  <path d="M115,149 C 115,242 560,242 639,242" fill="none" stroke="#a855f7" stroke-width="1.5"
+        stroke-dasharray="6,4" marker-end="url(#arrow-purple)"/>
+  <text x="377" y="220" font-size="11" fill="#6b21a8" text-anchor="middle">直接查询数据库断言</text>
+</svg>

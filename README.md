@@ -89,10 +89,11 @@ docker service logs --tail 0 --follow rbac_v33_rbac
 ```sh
 ./tooling/generate-keys.sh
 ./tooling/test.sh
+./tooling/e2e.sh
 ./mvnw package -DskipTests
 ```
 
-测试使用 Testcontainers 启动独立 MySQL，验证两套实现的相同契约。执行 `./mvnw clean verify` 可重跑测试，打开 `backend/target/site/jacoco/index.html` 看覆盖率。构建要求平台后端行与分支均无遗漏。CloneFactory 生成代码沿用原先的统计排除规则。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-v3.9.0.json)
+测试使用 Testcontainers 启动独立 MySQL，验证两套实现的相同契约。`./tooling/e2e.sh` 另起一次性 MySQL、后端和 Vite，用 Playwright 从浏览器表单一路验证到数据库落库；用例分类和运行参数见 [前端端到端测试](frontend/e2e/README.md)。执行 `./mvnw clean verify` 可重跑测试，打开 `backend/target/site/jacoco/index.html` 看覆盖率。构建要求平台后端行与分支均无遗漏。CloneFactory 生成代码沿用原先的统计排除规则。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-v3.9.0.json)
 
 ## 运行
 
