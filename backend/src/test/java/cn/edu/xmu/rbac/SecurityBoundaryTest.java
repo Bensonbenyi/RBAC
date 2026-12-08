@@ -153,8 +153,7 @@ class SecurityBoundaryTest {
 
     final var auth = new AuthService(store, permissions, sessions, access, null, null, null);
     var course = new Data.Identity(1L, 2L, "course-project-management", "session");
-    when(permissions.permissionsForUser(1L, "course-project-management"))
-        .thenReturn(List.of("CR"));
+    when(permissions.permissionsForUser(1L, "course-project-management")).thenReturn(List.of("CR"));
     assertTrue(auth.apiAllowed(course, "CR"));
     assertFalse(auth.apiAllowed(course, "TC"));
     var error = assertThrows(BusinessException.class, () -> auth.apiAllowed(course, "UNKNOWN"));

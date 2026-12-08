@@ -19,6 +19,15 @@ public interface UserRoleJpaRepository extends JpaRepository<UserRoleEntity, Use
   List<Long> roleIds(Long userId);
 
   /**
+   * 读取拥有该角色的用户编号.
+   *
+   * @param roleId 角色的唯一编号
+   * @return 用户编号列表
+   */
+  @Query("select r.id.userId from UserRoleEntity r where r.id.roleId = :roleId")
+  List<Long> userIds(Long roleId);
+
+  /**
    * 按复合主键删除授权关联.
    *
    * @param key 标识关联记录的复合主键

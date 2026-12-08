@@ -30,6 +30,7 @@ INSERT INTO permission(system_id, code, name) VALUES
     (@system, 'system.manage', '业务系统管理'),
     (@system, 'permission.manage', '权限目录管理'),
     (@system, 'role.manage', '角色管理'),
+    (@system, 'constraint.manage', '约束管理'),
     (@system, 'ui.users', '用户菜单'),
     (@system, 'ui.user.roles', '配置用户角色'),
     (@system, 'ui.roles', '角色菜单'),
@@ -40,7 +41,8 @@ INSERT INTO permission(system_id, code, name) VALUES
     (@system, 'ui.role.inheritance', '配置角色继承'),
     (@system, 'ui.departments', '部门菜单'),
     (@system, 'ui.systems', '业务系统菜单'),
-    (@system, 'ui.permissions', '权限目录菜单');
+    (@system, 'ui.permissions', '权限目录菜单'),
+    (@system, 'ui.constraints', '约束菜单');
 INSERT INTO role_permission(role_id, permission_id)
 SELECT r.id, p.id FROM `role` r CROSS JOIN permission p
 WHERE r.department_id = @dept AND r.name = 'admin' AND p.system_id = @system;

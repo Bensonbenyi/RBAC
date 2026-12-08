@@ -477,6 +477,12 @@ dd {
   font-size: 13px;
 }
 
+.muted {
+  margin: 0 0 12px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
 .catalog-count {
   margin: 12px 0 0;
   color: var(--color-text-muted);

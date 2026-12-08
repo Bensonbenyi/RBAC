@@ -2,6 +2,7 @@ package cn.edu.xmu.rbac.api.shared;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import cn.edu.xmu.rbac.service.constraint.RbacConstraintViolationException;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -18,6 +19,20 @@ class ApiErrorsTest {
     var roles = errors.unavailable(new MockHttpServletRequest("GET", "/api/roles"));
     assertEquals(503, roles.getStatusCode().value());
     assertEquals("SERVICE_UNAVAILABLE", ((Map<?, ?>) roles.getBody()).get("code"));
+  }
+
+  @Test
+  void mapsConstraintViolationsWithKeyTypeAndDetails() {
+    var response =
+        errors.constraint(
+            new RbacConstraintViolationException(
+                "finance-mutex", "MUTUAL_EXCLUSION", "违反约束：财务互斥", Map.of("existing", 1L)));
+    assertEquals(409, response.getStatusCode().value());
+    var body = (Map<?, ?>) response.getBody();
+    assertEquals("RBAC_CONSTRAINT_VIOLATION", body.get("code"));
+    assertEquals("finance-mutex", body.get("constraintKey"));
+    assertEquals("MUTUAL_EXCLUSION", body.get("constraintType"));
+    assertEquals(Map.of("existing", 1L), body.get("details"));
   }
 
   @Test

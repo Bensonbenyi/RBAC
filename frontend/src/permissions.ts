@@ -5,6 +5,7 @@ export const platformMenus = [
   { path: '/departments', label: '部门', code: 'ui.departments' },
   { path: '/systems', label: '业务系统', code: 'ui.systems' },
   { path: '/permissions', label: '权限目录', code: 'ui.permissions' },
+  { path: '/constraints', label: '约束', code: 'ui.constraints' },
 ];
 export function canEnter(path: string) {
   const menu = platformMenus.find((item) => item.path === path);

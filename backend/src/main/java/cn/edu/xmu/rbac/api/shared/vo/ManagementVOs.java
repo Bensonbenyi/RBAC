@@ -2,6 +2,7 @@ package cn.edu.xmu.rbac.api.shared.vo;
 
 import cn.edu.xmu.rbac.service.port.Data;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 /** 管理后台响应，编号用字符串传输以保留精度. */
@@ -55,6 +56,32 @@ public final class ManagementVOs {
    * @param name 用于展示的记录名称
    */
   public record PermissionVO(String id, String systemId, String code, String name) {}
+
+  /**
+   * RBAC2 关系约束定义.
+   *
+   * @param id 约束编号
+   * @param key 稳定标识
+   * @param name 展示名称
+   * @param type 约束类型
+   * @param relationType 关系类型
+   * @param scopeType 作用域类型
+   * @param scopeRef 部门或系统编号；GLOBAL 为 null
+   * @param parameters 已规范化参数
+   * @param enabled 是否参与求值
+   * @param description 说明
+   */
+  public record ConstraintVO(
+      String id,
+      String key,
+      String name,
+      String type,
+      String relationType,
+      String scopeType,
+      String scopeRef,
+      Map<String, Object> parameters,
+      boolean enabled,
+      String description) {}
 
   /**
    * 管理后台从第 0 页开始的分页.
@@ -122,6 +149,27 @@ public final class ManagementVOs {
         permission.systemId().toString(),
         permission.code(),
         permission.name());
+  }
+
+  /**
+   * 转换约束定义并保留参数对象.
+   *
+   * @param constraint 约束定义
+   * @return 对应接口契约的响应数据
+   */
+  public static ConstraintVO constraint(Data.Constraint constraint) {
+    Long scopeRef = constraint.scopeRef();
+    return new ConstraintVO(
+        constraint.id().toString(),
+        constraint.key(),
+        constraint.name(),
+        constraint.type(),
+        constraint.relationType(),
+        constraint.scopeType(),
+        scopeRef == null ? null : scopeRef.toString(),
+        constraint.parameters(),
+        constraint.enabled(),
+        constraint.description());
   }
 
   /**

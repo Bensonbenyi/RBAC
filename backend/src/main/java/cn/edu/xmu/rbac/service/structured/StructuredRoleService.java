@@ -1,5 +1,8 @@
 package cn.edu.xmu.rbac.service.structured;
 
+import cn.edu.xmu.rbac.core.constraint.ChangeKind;
+import cn.edu.xmu.rbac.core.constraint.ProposedChange;
+import cn.edu.xmu.rbac.service.constraint.Rbac2Policy;
 import cn.edu.xmu.rbac.service.port.Data;
 import cn.edu.xmu.rbac.service.port.EffectiveAccessStore;
 import cn.edu.xmu.rbac.service.port.ManagementStore;
@@ -7,8 +10,11 @@ import cn.edu.xmu.rbac.service.port.RoleUseCase;
 import cn.edu.xmu.rbac.service.role.RoleHierarchy;
 import cn.edu.xmu.rbac.service.security.AccessPolicy;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Role 用例的结构化事务脚本实现. */
@@ -19,19 +25,25 @@ public class StructuredRoleService implements RoleUseCase {
   private final ManagementStore store;
   private final EffectiveAccessStore effectiveAccess;
   private final AccessPolicy access;
+  private final Rbac2Policy policy;
 
   /**
-   * 组装角色写入、有效权限查询和部门范围校验.
+   * 组装角色写入、有效权限查询、部门范围校验和关系约束.
    *
    * @param store 管理数据读写端口
    * @param effectiveAccess 查询角色继承与有效权限的端口
    * @param access 检查目标许可和部门归属的组件
+   * @param policy 校验关系约束的领域策略
    */
   public StructuredRoleService(
-      ManagementStore store, EffectiveAccessStore effectiveAccess, AccessPolicy access) {
+      ManagementStore store,
+      EffectiveAccessStore effectiveAccess,
+      AccessPolicy access,
+      Rbac2Policy policy) {
     this.store = store;
     this.effectiveAccess = effectiveAccess;
     this.access = access;
+    this.policy = policy;
   }
 
   /**
@@ -111,30 +123,52 @@ public class StructuredRoleService implements RoleUseCase {
   }
 
   /**
-   * 写入直接授权，组合主键拒绝重复记录.
+   * 写入直接授权，先锁角色再读取当前集合并求值.
    *
    * @param actor 当前已认证账号及其系统、部门和会话
    * @param id 角色编号
    * @param permissionId 权限的唯一编号
    */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
   public void grant(Data.Identity actor, Long id, Long permissionId) {
     access.require(actor, "role.manage");
-    scoped(actor, id);
-    store.permission(permissionId);
+    store.lockRole(id);
+    Data.Role role = scoped(actor, id);
+    store.lockPermission(permissionId);
+    Data.Permission permission = store.permission(permissionId);
+    Set<Long> current =
+        store.rolePermissions(id).stream().map(Data.Permission::id).collect(Collectors.toSet());
+    policy.checkRolePermission(
+        actor,
+        role,
+        permission.systemId(),
+        current,
+        new ProposedChange(ChangeKind.ADD, id, permissionId));
     store.grantPermission(id, permissionId);
   }
 
   /**
-   * 撤销指定授权关联.
+   * 撤销指定授权关联，存在共现约束时移除被依赖权限会被拒绝.
    *
    * @param actor 当前已认证账号及其系统、部门和会话
    * @param id 角色编号
    * @param permissionId 权限的唯一编号
    */
+  @Transactional(isolation = Isolation.READ_COMMITTED)
   public void revoke(Data.Identity actor, Long id, Long permissionId) {
     access.require(actor, "role.manage");
-    scoped(actor, id);
-    store.permission(permissionId);
+    store.lockRole(id);
+    Data.Role role = scoped(actor, id);
+    store.lockPermission(permissionId);
+    Data.Permission permission = store.permission(permissionId);
+    Set<Long> current =
+        store.rolePermissions(id).stream().map(Data.Permission::id).collect(Collectors.toSet());
+    policy.checkRolePermission(
+        actor,
+        role,
+        permission.systemId(),
+        current,
+        new ProposedChange(ChangeKind.REMOVE, id, permissionId));
     store.revokePermission(id, permissionId);
   }
 

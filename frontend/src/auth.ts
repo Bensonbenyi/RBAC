@@ -33,7 +33,16 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
         auth.me = null;
       });
     const problem = await response.json().catch(() => ({ message: '服务暂不可用' }));
-    throw new Error(`${response.status} ${problem.message || '请求失败'}`);
+    const key = problem.constraintKey ? `（${problem.constraintKey}）` : '';
+    const hints: Record<string, string> = {
+      CARDINALITY: '请先移除多余的关系',
+      MUTUAL_EXCLUSION: '请先撤销冲突成员',
+      COEXISTENCE: '请先补齐或撤销依赖成员',
+    };
+    const hint = problem.constraintType ? (hints[problem.constraintType] ?? '') : '';
+    throw new Error(
+      `${response.status} ${problem.message || '请求失败'}${key}${hint ? `，${hint}` : ''}`,
+    );
   }
   const text = await response.text();
   return text ? (JSON.parse(text) as T) : (undefined as T);
@@ -71,6 +80,18 @@ export interface System extends Named {
 export interface Permission extends Named {
   systemId: string;
   code: string;
+}
+
+/** RBAC2 约束定义，scopeRef 以字符串传输以保留编号精度。 */
+export interface Constraint extends Named {
+  key: string;
+  type: string;
+  relationType: string;
+  scopeType: string;
+  scopeRef: string | null;
+  parameters: Record<string, unknown>;
+  enabled: boolean;
+  description: string | null;
 }
 
 /** 遍历有界分页，授权下拉框展示完整目录。 */

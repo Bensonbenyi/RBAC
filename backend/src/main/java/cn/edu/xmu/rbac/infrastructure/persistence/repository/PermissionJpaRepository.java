@@ -1,15 +1,28 @@
 package cn.edu.xmu.rbac.infrastructure.persistence.repository;
 
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.PermissionEntity;
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 /** Spring Data JPA 的操作权限仓储. */
 public interface PermissionJpaRepository extends JpaRepository<PermissionEntity, Long> {
+
+  /**
+   * 以排他行锁读取权限.
+   *
+   * @param id 权限编号
+   * @return 存在时包含权限实体的可选值
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select p from PermissionEntity p where p.id = :id")
+  Optional<PermissionEntity> lockById(Long id);
 
   /**
    * 按所属系统筛选权限.

@@ -7,7 +7,7 @@ test.describe('登录认证与浏览器会话', () => {
     await login(page);
 
     await expect(page.getByRole('banner').getByText('演示管理员')).toBeVisible();
-    for (const menu of ['用户', '角色', '部门', '业务系统', '权限目录']) {
+    for (const menu of ['用户', '角色', '部门', '业务系统', '权限目录', '约束']) {
       await expect(page.getByRole('button', { name: menu, exact: true })).toBeEnabled();
     }
 
@@ -150,7 +150,7 @@ test.describe('登录认证与浏览器会话', () => {
     await login(page, 'limited', '13800000000');
 
     await expect(page.getByRole('button', { name: '用户', exact: true })).toBeEnabled();
-    for (const menu of ['角色', '部门', '业务系统', '权限目录']) {
+    for (const menu of ['角色', '部门', '业务系统', '权限目录', '约束']) {
       await expect(page.getByRole('button', { name: menu, exact: true })).toBeDisabled();
     }
 

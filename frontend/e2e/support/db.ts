@@ -4,6 +4,7 @@ import mysql, { type Pool, type RowDataPacket } from 'mysql2/promise';
 import { DB } from './env';
 
 const TABLES = [
+  'rbac_constraint',
   'login_session',
   'role_inheritance',
   'user_role',
@@ -25,6 +26,10 @@ const DEMO_SQL = resolveFromCwd('../deploy/mysql/demo.sql', 'deploy/mysql/demo.s
 const FIXTURES_SQL = resolveFromCwd(
   'e2e/support/fixtures.sql',
   'frontend/e2e/support/fixtures.sql',
+);
+const ROUND3_SQL = resolveFromCwd(
+  '../deploy/mysql/round3-demo.sql',
+  'deploy/mysql/round3-demo.sql',
 );
 
 let pool: Pool | undefined;
@@ -49,6 +54,7 @@ export async function resetDatabase(): Promise<void> {
     "SET @demo_phone='13800000000';",
     fs.readFileSync(DEMO_SQL, 'utf8'),
     fs.readFileSync(FIXTURES_SQL, 'utf8'),
+    fs.readFileSync(ROUND3_SQL, 'utf8'),
   ].join('\n');
   await connection().query(sql);
 }

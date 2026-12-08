@@ -1,8 +1,10 @@
 package cn.edu.xmu.rbac.api.shared;
 
+import cn.edu.xmu.rbac.service.constraint.RbacConstraintViolationException;
 import cn.edu.xmu.rbac.service.port.BusinessException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -39,6 +41,23 @@ public class ApiErrors {
   @ExceptionHandler(BusinessException.class)
   ResponseEntity<?> business(BusinessException e) {
     return error(e.status(), e.code(), e.getMessage());
+  }
+
+  /**
+   * 将约束违规映射为携带约束标识和判定细节的 HTTP 409.
+   *
+   * @param e 待映射的约束违规异常
+   * @return 携带业务错误码、约束标识和判定细节的 HTTP 响应
+   */
+  @ExceptionHandler(RbacConstraintViolationException.class)
+  ResponseEntity<?> constraint(RbacConstraintViolationException e) {
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("code", e.code());
+    body.put("message", e.getMessage());
+    body.put("constraintKey", e.constraintKey());
+    body.put("constraintType", e.constraintType());
+    body.put("details", e.details());
+    return ResponseEntity.status(e.status()).body(body);
   }
 
   /**

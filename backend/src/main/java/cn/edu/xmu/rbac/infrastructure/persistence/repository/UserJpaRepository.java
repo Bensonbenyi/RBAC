@@ -2,10 +2,12 @@ package cn.edu.xmu.rbac.infrastructure.persistence.repository;
 
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.UserEntity;
 import cn.edu.xmu.rbac.service.port.Data;
+import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 /** Spring Data JPA 的用户账号仓储. */
@@ -18,6 +20,16 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
    * @return 存在时包含账号实体的可选值
    */
   Optional<UserEntity> findByUsername(String username);
+
+  /**
+   * 以排他行锁读取账号.
+   *
+   * @param id 用户编号
+   * @return 存在时包含账号实体的可选值
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select u from UserEntity u where u.id = :id")
+  Optional<UserEntity> lockById(Long id);
 
   /**
    * 按部门筛选持久化记录.

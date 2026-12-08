@@ -96,6 +96,7 @@ abstract class ContractFixture {
                   .executeUpdate();
               for (String entity :
                   new String[] {
+                    "RbacConstraintEntity",
                     "LoginSessionEntity",
                     "RoleInheritanceEntity",
                     "UserRoleEntity",

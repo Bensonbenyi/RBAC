@@ -11,8 +11,8 @@ public final class OperationPermissions {
   // 老师 AuthorityCodes.ALL_PERMISSIONS 中的课程 API 权限码，可直接作为参数查询。
   private static final Set<String> COURSE_AUTHORITIES =
       Set.of(
-          "TC", "TE", "TD", "TCM", "CV", "CR", "CRS", "CE", "CD", "CC", "CTM", "TV", "TEC",
-          "TEE", "TED", "AV", "UL");
+          "TC", "TE", "TD", "TCM", "CV", "CR", "CRS", "CE", "CD", "CC", "CTM", "TV", "TEC", "TEE",
+          "TED", "AV", "UL");
 
   // 来自课程 OpenAPI 990cea2 + 24a4d7d 的全局操作许可。对象级规则由课程服务判断。
   private static final Map<String, String> COURSE =

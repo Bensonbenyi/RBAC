@@ -1,6 +1,7 @@
 package cn.edu.xmu.rbac.service.port;
 
 import java.util.List;
+import java.util.Map;
 
 /** 双实现共享的不可变数据契约. */
 public final class Data {
@@ -96,6 +97,43 @@ public final class Data {
    * @param total 符合条件的记录总数
    */
   public record Page<T>(List<T> items, int page, int size, long total) {}
+
+  /**
+   * RBAC2 关系约束定义.
+   *
+   * @param id 约束编号，新建时为 null
+   * @param key 稳定标识
+   * @param name 展示名称
+   * @param type 约束类型
+   * @param relationType 关系类型
+   * @param scopeType 作用域类型
+   * @param scopeRef 部门或系统编号；GLOBAL 为 null
+   * @param parameters 已规范化的类型参数
+   * @param enabled 是否参与求值
+   * @param description 说明
+   */
+  public record Constraint(
+      Long id,
+      String key,
+      String name,
+      String type,
+      String relationType,
+      String scopeType,
+      Long scopeRef,
+      Map<String, Object> parameters,
+      boolean enabled,
+      String description) {}
+
+  /**
+   * 修改约束定义时可替换的字段；null 表示保持原值.
+   *
+   * @param name 展示名称
+   * @param parameters 类型参数
+   * @param enabled 是否参与求值
+   * @param description 说明
+   */
+  public record ConstraintPatch(
+      String name, Map<String, Object> parameters, Boolean enabled, String description) {}
 
   /**
    * 每次 HTTP 请求内经过令牌校验的当前身份.

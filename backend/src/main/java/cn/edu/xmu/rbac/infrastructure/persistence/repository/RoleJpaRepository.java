@@ -1,14 +1,28 @@
 package cn.edu.xmu.rbac.infrastructure.persistence.repository;
 
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.RoleEntity;
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 /** Spring Data JPA 的角色仓储. */
 public interface RoleJpaRepository extends JpaRepository<RoleEntity, Long> {
+
+  /**
+   * 以排他行锁读取角色.
+   *
+   * @param id 角色编号
+   * @return 存在时包含角色实体的可选值
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select r from RoleEntity r where r.id = :id")
+  Optional<RoleEntity> lockById(Long id);
 
   /**
    * 按部门筛选持久化记录.

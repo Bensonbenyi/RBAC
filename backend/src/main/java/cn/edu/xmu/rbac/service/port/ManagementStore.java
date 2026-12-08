@@ -181,6 +181,27 @@ public interface ManagementStore {
   List<Data.Permission> rolePermissions(Long roleId);
 
   /**
+   * 以排他行锁读取用户，把同一用户的并发关系写入串行化.
+   *
+   * @param id 用户编号
+   */
+  void lockUser(Long id);
+
+  /**
+   * 以排他行锁读取角色，把同一角色的并发关系写入串行化.
+   *
+   * @param id 角色编号
+   */
+  void lockRole(Long id);
+
+  /**
+   * 以排他行锁读取权限，把同一权限的反向基数写入串行化.
+   *
+   * @param id 权限编号
+   */
+  void lockPermission(Long id);
+
+  /**
    * 保存用户与角色的关联.
    *
    * @param userId 用户的唯一编号

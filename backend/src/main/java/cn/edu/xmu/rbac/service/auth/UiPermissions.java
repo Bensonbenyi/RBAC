@@ -19,7 +19,8 @@ public final class UiPermissions {
           "ui.role.inheritance",
           "ui.departments",
           "ui.systems",
-          "ui.permissions");
+          "ui.permissions",
+          "ui.constraints");
   private static final Set<String> COURSE =
       Set.of(
           "MCO", "MTR", "MTE", "MLG", "MCOR", "MCOE", "MCOD", "MCOT", "MTRC", "MTRE", "MTRD",

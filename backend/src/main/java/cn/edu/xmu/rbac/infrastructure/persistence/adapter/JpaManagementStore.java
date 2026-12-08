@@ -19,8 +19,13 @@ import cn.edu.xmu.rbac.infrastructure.persistence.repository.UserRoleJpaReposito
 import cn.edu.xmu.rbac.service.port.BusinessException;
 import cn.edu.xmu.rbac.service.port.Data;
 import cn.edu.xmu.rbac.service.port.ManagementStore;
+import cn.edu.xmu.rbac.service.port.RelationFactStore;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -30,7 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** 将管理端口委托给 Spring Data JPA 仓储；在此转换持久化实体和业务 Data. */
 @Repository
 @Transactional
-public class JpaManagementStore implements ManagementStore {
+public class JpaManagementStore implements ManagementStore, RelationFactStore {
   private final UserJpaRepository users;
   private final DepartmentJpaRepository departments;
   private final SystemJpaRepository systems;
@@ -347,6 +352,73 @@ public class JpaManagementStore implements ManagementStore {
   @Override
   public List<Data.Permission> rolePermissions(Long roleId) {
     return permissions.forRoles(List.of(roleId)).stream().map(PermissionEntity::toData).toList();
+  }
+
+  /**
+   * 以排他行锁读取用户.
+   *
+   * @param id 用户编号
+   */
+  @Override
+  public void lockUser(Long id) {
+    require(users.lockById(id));
+  }
+
+  /**
+   * 以排他行锁读取角色.
+   *
+   * @param id 角色编号
+   */
+  @Override
+  public void lockRole(Long id) {
+    require(roles.lockById(id));
+  }
+
+  /**
+   * 以排他行锁读取权限.
+   *
+   * @param id 权限编号
+   */
+  @Override
+  public void lockPermission(Long id) {
+    require(permissions.lockById(id));
+  }
+
+  /**
+   * 读取角色当前分配到的用户.
+   *
+   * @param roleId 角色的唯一编号
+   * @return 用户编号集合
+   */
+  @Override
+  public Set<Long> usersOfRole(Long roleId) {
+    return Set.copyOf(userRoles.userIds(roleId));
+  }
+
+  /**
+   * 读取权限当前被哪些角色直接持有.
+   *
+   * @param permissionId 权限的唯一编号
+   * @return 角色编号集合
+   */
+  @Override
+  public Set<Long> rolesOfPermission(Long permissionId) {
+    return Set.copyOf(rolePermissions.roleIds(permissionId));
+  }
+
+  /**
+   * 批量读取权限所属系统.
+   *
+   * @param permissionIds 权限编号集合
+   * @return 权限编号到系统编号的映射
+   */
+  @Override
+  public Map<Long, Long> permissionSystems(Collection<Long> permissionIds) {
+    return permissions.findAllById(permissionIds).stream()
+        .collect(
+            Collectors.toUnmodifiableMap(
+                permission -> permission.toData().id(),
+                permission -> permission.toData().systemId()));
   }
 
   /**
