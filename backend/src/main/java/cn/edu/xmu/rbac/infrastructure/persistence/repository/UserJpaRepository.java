@@ -1,7 +1,6 @@
 package cn.edu.xmu.rbac.infrastructure.persistence.repository;
 
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.UserEntity;
-import cn.edu.xmu.rbac.service.port.Data;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
@@ -41,7 +40,7 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
   Page<UserEntity> findByDepartmentId(Long departmentId, Pageable pageable);
 
   /**
-   * 按关键词分页查询统一身份目录.
+   * 按账号关键词分页查询统一身份目录；姓名已加密，不做密文检索.
    *
    * @param departmentId 所属部门编号
    * @param keyword 目录搜索词，空串表示查询当前层全部记录
@@ -51,18 +50,17 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
   @Query(
       value =
           """
-          select new cn.edu.xmu.rbac.service.port.Data$DirectoryUser(
-              cast(u.id as String), u.username, u.name, u.departmentId, d.name)
+          select u, d.name
           from UserEntity u join DepartmentEntity d on d.id = u.departmentId
           where u.departmentId = :departmentId
-            and (locate(:keyword, u.name) > 0 or locate(:keyword, u.username) > 0)
+            and locate(:keyword, u.username) > 0
           order by u.id
           """,
       countQuery =
           """
           select count(u) from UserEntity u
           where u.departmentId = :departmentId
-            and (locate(:keyword, u.name) > 0 or locate(:keyword, u.username) > 0)
+            and locate(:keyword, u.username) > 0
           """)
-  Page<Data.DirectoryUser> directory(Long departmentId, String keyword, Pageable pageable);
+  Page<Object[]> directory(Long departmentId, String keyword, Pageable pageable);
 }

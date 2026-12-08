@@ -1,5 +1,7 @@
 package cn.edu.xmu.rbac.infrastructure.persistence.adapter;
 
+import cn.edu.xmu.rbac.core.crypto.BcryptHashes;
+import cn.edu.xmu.rbac.core.crypto.HmacSigner;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.DepartmentEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.PermissionEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.RoleEntity;
@@ -44,9 +46,11 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
   private final UserRoleJpaRepository userRoles;
   private final RolePermissionJpaRepository rolePermissions;
   private final RoleInheritanceJpaRepository inheritance;
+  private final HmacSigner signer;
+  private final DataIntegrityGuard guard;
 
   /**
-   * 注入业务实体和授权关系仓储.
+   * 注入业务实体、授权关系仓储和签名组件.
    *
    * @param users 用户 JPA 仓储
    * @param departments 部门 JPA 仓储
@@ -56,6 +60,8 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
    * @param userRoles 用户角色关联的 JPA 仓储
    * @param rolePermissions 角色权限关联的 JPA 仓储
    * @param inheritance 角色继承关联的 JPA 仓储
+   * @param signer HMAC 签名器
+   * @param guard 用户和关系签名校验器
    */
   public JpaManagementStore(
       UserJpaRepository users,
@@ -65,7 +71,9 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
       RoleJpaRepository roles,
       UserRoleJpaRepository userRoles,
       RolePermissionJpaRepository rolePermissions,
-      RoleInheritanceJpaRepository inheritance) {
+      RoleInheritanceJpaRepository inheritance,
+      HmacSigner signer,
+      DataIntegrityGuard guard) {
     this.users = users;
     this.departments = departments;
     this.systems = systems;
@@ -74,6 +82,19 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
     this.userRoles = userRoles;
     this.rolePermissions = rolePermissions;
     this.inheritance = inheritance;
+    this.signer = signer;
+    this.guard = guard;
+  }
+
+  /**
+   * 验签后转换为业务数据.
+   *
+   * @param entity 已加载用户实体
+   * @return 解密后的用户数据
+   */
+  private Data.User toData(UserEntity entity) {
+    guard.verifyUser(entity);
+    return entity.toData();
   }
 
   /**
@@ -118,7 +139,7 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
    */
   @Override
   public Data.User user(Long id) {
-    return require(users.findById(id)).toData();
+    return toData(require(users.findById(id)));
   }
 
   /**
@@ -129,7 +150,56 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
    */
   @Override
   public Data.User userByUsername(String username) {
-    return require(users.findByUsername(username)).toData();
+    return credentials(username).user();
+  }
+
+  /**
+   * 读取登录校验所需的资料和密码哈希.
+   *
+   * @param username 唯一登录账号
+   * @return 用户资料和密码哈希
+   */
+  @Override
+  public Data.Credential credentials(String username) {
+    return credential(require(users.findByUsername(username)));
+  }
+
+  /**
+   * 按编号读取当前用户资料和密码哈希.
+   *
+   * @param id 用户编号
+   * @return 用户资料和密码哈希
+   */
+  @Override
+  public Data.Credential credential(Long id) {
+    return credential(require(users.findById(id)));
+  }
+
+  /**
+   * 只对格式合法的密码哈希执行用户验签；空值或损坏哈希交给登录流程返回 401.
+   *
+   * @param entity 已加载用户实体
+   * @return 用户资料和密码哈希
+   */
+  private Data.Credential credential(UserEntity entity) {
+    String passwordHash = entity.getPasswordHash();
+    if (!BcryptHashes.isSupported(passwordHash)) {
+      return new Data.Credential(entity.toData(), passwordHash);
+    }
+    return new Data.Credential(toData(entity), passwordHash);
+  }
+
+  /**
+   * 更新密码哈希并重算用户签名.
+   *
+   * @param id 用户编号
+   * @param passwordHash 新的 BCrypt 哈希
+   */
+  @Override
+  public void updatePassword(Long id, String passwordHash) {
+    UserEntity entity = require(users.findById(id));
+    entity.setPasswordHash(passwordHash);
+    entity.sign(signer);
   }
 
   /**
@@ -142,8 +212,7 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
    */
   @Override
   public Data.Page<Data.User> users(Long departmentId, int page, int size) {
-    return page(
-        users.findByDepartmentId(departmentId, request(page, size)).map(UserEntity::toData));
+    return page(users.findByDepartmentId(departmentId, request(page, size)).map(this::toData));
   }
 
   /**
@@ -196,7 +265,25 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
   @Override
   public Data.Page<Data.DirectoryUser> directoryUsers(
       Long departmentId, String keyword, int page, int size) {
-    return page(users.directory(departmentId, keyword, PageRequest.of(page, size)));
+    Page<Object[]> result = users.directory(departmentId, keyword, PageRequest.of(page, size));
+    return new Data.Page<>(
+        result.getContent().stream().map(this::directoryUser).toList(),
+        result.getNumber(),
+        result.getSize(),
+        result.getTotalElements());
+  }
+
+  /**
+   * 验签后转换目录行，避免返回未校验的姓名.
+   *
+   * @param row 用户实体和部门名称
+   * @return 目录用户数据
+   */
+  private Data.DirectoryUser directoryUser(Object[] row) {
+    UserEntity user = (UserEntity) row[0];
+    Data.User data = toData(user);
+    return new Data.DirectoryUser(
+        data.id().toString(), data.username(), data.name(), data.departmentId(), (String) row[1]);
   }
 
   /**
@@ -338,7 +425,11 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
    */
   @Override
   public List<Data.Role> userRoles(Long userId) {
-    return roles.findByIdInOrderById(userRoles.roleIds(userId)).stream()
+    List<UserRoleEntity> links = userRoles.findByIdUserId(userId);
+    links.forEach(guard::verifyUserRole);
+    return roles
+        .findByIdInOrderById(links.stream().map(link -> link.getId().roleId()).toList())
+        .stream()
         .map(RoleEntity::toData)
         .toList();
   }
@@ -351,6 +442,7 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
    */
   @Override
   public List<Data.Permission> rolePermissions(Long roleId) {
+    rolePermissions.findByIdRoleId(roleId).forEach(guard::verifyRolePermission);
     return permissions.forRoles(List.of(roleId)).stream().map(PermissionEntity::toData).toList();
   }
 
@@ -429,7 +521,7 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
    */
   @Override
   public void assignRole(Long userId, Long roleId) {
-    userRoles.save(new UserRoleEntity(userId, roleId));
+    userRoles.save(new UserRoleEntity(userId, roleId, signer.signUserRole(userId, roleId)));
   }
 
   /**
@@ -451,7 +543,9 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
    */
   @Override
   public void grantPermission(Long roleId, Long permissionId) {
-    rolePermissions.save(new RolePermissionEntity(roleId, permissionId));
+    rolePermissions.save(
+        new RolePermissionEntity(
+            roleId, permissionId, signer.signRolePermission(roleId, permissionId)));
   }
 
   /**

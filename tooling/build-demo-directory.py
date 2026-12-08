@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""从课程表格生成匿名组织、账号和两库课程名册 SQL。"""
+"""从课程表格生成匿名组织、账号和两库课程名册 SQL；APP_AES_KEY 可预计算密文与密码哈希。"""
 
 import argparse
+import base64
+import os
 from collections import defaultdict
 from pathlib import Path
 from xml.etree import ElementTree
@@ -38,7 +40,39 @@ def literal(value):
     return 'CONVERT(0x' + value.encode().hex() + ' USING utf8mb4) COLLATE utf8mb4_0900_as_cs'
 
 
+def load_aes_key():
+    value = os.environ.get('APP_AES_KEY')
+    if not value:
+        return None
+    source = Path(value[5:]).read_text(encoding='ascii') if value.startswith('file:') else value
+    key = base64.b64decode(source.strip(), validate=True)
+    if len(key) != 32:
+        raise ValueError('APP_AES_KEY 必须解码为 32 字节')
+    return key
+
+
+class Crypto:
+    def __init__(self, key):
+        import bcrypt
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+        self.bcrypt = bcrypt
+        self.aes = AESGCM(key)
+        self.cost = int(os.environ.get('BCRYPT_COST', '8'))
+
+    def encrypt(self, value):
+        iv = os.urandom(12)
+        sealed = self.aes.encrypt(iv, value.encode(), None)
+        return 'v1:' + base64.b64encode(iv + sealed).decode()
+
+    def password(self, value):
+        return self.bcrypt.hashpw(
+            value.encode(), self.bcrypt.gensalt(rounds=self.cost)).decode()
+
+
 def build(destination):
+    key = load_aes_key()
+    crypto = Crypto(key) if key else None
     hierarchy = dict(rows('市政公司部门信息表.xlsx', 'AC'))
     children = defaultdict(list)
     for name, parent in hierarchy.items():
@@ -66,6 +100,19 @@ def build(destination):
         )
         statements.append(f'SET {variable} = (SELECT id FROM department WHERE {predicate});')
 
+    def user_row(number, variable):
+        name = f'演示员工 {number:05}'
+        phone = str(19900000000 + number)
+        if crypto:
+            name_sql = literal(crypto.encrypt(name))
+            phone_sql = literal(crypto.encrypt(phone))
+            password_sql = literal(crypto.password(phone))
+        else:
+            name_sql = literal(name)
+            phone_sql = literal(phone)
+            password_sql = 'NULL'
+        return f"('{PREFIX}{number:05}', {name_sql}, {phone_sql}, {variable}, {password_sql})"
+
     department(ROOT, 'NULL', '@org_root')
     queue = [(name, '@org_root') for name in children['']]
     for index, (name, parent) in enumerate(queue, 1):
@@ -73,12 +120,10 @@ def build(destination):
         department(name, parent, variable)
         queue.extend((child, variable) for child in children[name])
         if accounts[name]:
-            values = ',\n'.join(
-                f"('{PREFIX}{n:05}', {literal(f'演示员工 {n:05}')}, '{19900000000+n}', {variable})"
-                for n in accounts[name]
-            )
+            values = ',\n'.join(user_row(number, variable) for number in accounts[name])
             statements.append(
-                'INSERT INTO app_user (username, name, phone, department_id) VALUES\n'
+                'INSERT INTO app_user '
+                '(username, name, phone, department_id, password_hash) VALUES\n'
                 + values + '\nON DUPLICATE KEY UPDATE id = app_user.id;'
             )
     if len(queue) != len(hierarchy):

@@ -37,13 +37,14 @@ abstract class RbacContract extends ContractFixture {
     var senior = store.createRole(dept, "senior");
     final var left = store.createRole(dept, "left");
     final var right = store.createRole(dept, "right");
-    var base = store.createRole(dept, "base");
     insert(
         """
         insert into app_user(username, name, phone, department_id)
         select 'heir', '继承验证', '13800000000', department_id
         from app_user where username = 'admin';
         """);
+    backfill.run();
+    var base = store.createRole(dept, "base");
     store.assignRole(userId("heir"), senior.id());
     store.grantPermission(base.id(), permissionId("rbac", "login"));
     store.grantPermission(base.id(), permissionId("rbac", "user.view"));

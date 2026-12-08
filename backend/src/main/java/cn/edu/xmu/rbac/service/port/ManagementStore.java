@@ -21,6 +21,30 @@ public interface ManagementStore {
   Data.User userByUsername(String username);
 
   /**
+   * 按用户名读取登录校验所需的资料和密码哈希.
+   *
+   * @param username 唯一登录账号
+   * @return 用户资料和密码哈希
+   */
+  Data.Credential credentials(String username);
+
+  /**
+   * 按编号读取当前用户资料和密码哈希.
+   *
+   * @param id 用户编号
+   * @return 用户资料和密码哈希
+   */
+  Data.Credential credential(Long id);
+
+  /**
+   * 更新用户密码哈希.
+   *
+   * @param id 用户编号
+   * @param passwordHash 新的 BCrypt 哈希
+   */
+  void updatePassword(Long id, String passwordHash);
+
+  /**
    * 分页查询用户.
    *
    * @param departmentId 所属部门编号

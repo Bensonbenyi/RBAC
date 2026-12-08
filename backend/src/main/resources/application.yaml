@@ -24,6 +24,11 @@ app:
     public-key: ${JWT_PUBLIC_KEY:file:.runtime/public.pem}
     issuer: rbac
     lifetime: 30m
+  crypto:
+    aes-key: ${APP_AES_KEY:file:.runtime/aes.key}
+    hmac-key: ${APP_HMAC_KEY:file:.runtime/hmac.key}
+  security:
+    bcrypt-strength: ${BCRYPT_STRENGTH:10}
 management:
   endpoints:
     web:

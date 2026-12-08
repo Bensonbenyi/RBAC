@@ -1,9 +1,11 @@
 package cn.edu.xmu.rbac.infrastructure.persistence.adapter;
 
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.PermissionEntity;
+import cn.edu.xmu.rbac.infrastructure.persistence.entity.UserRoleEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.repository.PermissionJpaRepository;
 import cn.edu.xmu.rbac.infrastructure.persistence.repository.RoleInheritanceJpaRepository;
 import cn.edu.xmu.rbac.infrastructure.persistence.repository.RoleJpaRepository;
+import cn.edu.xmu.rbac.infrastructure.persistence.repository.RolePermissionJpaRepository;
 import cn.edu.xmu.rbac.infrastructure.persistence.repository.UserRoleJpaRepository;
 import cn.edu.xmu.rbac.service.port.Data;
 import cn.edu.xmu.rbac.service.port.EffectiveAccessStore;
@@ -14,7 +16,7 @@ import java.util.Set;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 批量读取当前继承边，合并直接角色和可达角色的权限. */
+/** 批量读取当前继承边，验签后合并直接角色和可达角色的权限. */
 @Repository
 @Transactional(readOnly = true)
 public class JpaEffectiveAccessStore implements EffectiveAccessStore {
@@ -22,24 +24,32 @@ public class JpaEffectiveAccessStore implements EffectiveAccessStore {
   private final RoleInheritanceJpaRepository inheritance;
   private final RoleJpaRepository roles;
   private final PermissionJpaRepository permissions;
+  private final RolePermissionJpaRepository rolePermissions;
+  private final DataIntegrityGuard guard;
 
   /**
-   * 组装直接角色、继承边和权限目录的查询仓储.
+   * 组装直接角色、继承边、权限目录和签名校验组件.
    *
    * @param userRoles 用户角色关联的 JPA 仓储
    * @param inheritance 角色继承关联的 JPA 仓储
    * @param roles 角色 JPA 仓储
    * @param permissions 权限 JPA 仓储
+   * @param rolePermissions 角色权限关联的 JPA 仓储
+   * @param guard 关系签名校验器
    */
   public JpaEffectiveAccessStore(
       UserRoleJpaRepository userRoles,
       RoleInheritanceJpaRepository inheritance,
       RoleJpaRepository roles,
-      PermissionJpaRepository permissions) {
+      PermissionJpaRepository permissions,
+      RolePermissionJpaRepository rolePermissions,
+      DataIntegrityGuard guard) {
     this.userRoles = userRoles;
     this.inheritance = inheritance;
     this.roles = roles;
     this.permissions = permissions;
+    this.rolePermissions = rolePermissions;
+    this.guard = guard;
   }
 
   /**
@@ -50,9 +60,9 @@ public class JpaEffectiveAccessStore implements EffectiveAccessStore {
    */
   @Override
   public List<Data.Permission> effectiveRolePermissions(Long roleId) {
-    return permissions.forRoles(reachableRoles(List.of(roleId))).stream()
-        .map(PermissionEntity::toData)
-        .toList();
+    Set<Long> effectiveRoles = reachableRoles(List.of(roleId));
+    rolePermissions.findByIdRoleIdIn(effectiveRoles).forEach(guard::verifyRolePermission);
+    return permissions.forRoles(effectiveRoles).stream().map(PermissionEntity::toData).toList();
   }
 
   /**
@@ -64,10 +74,12 @@ public class JpaEffectiveAccessStore implements EffectiveAccessStore {
    */
   @Override
   public List<String> permissionsForUser(Long userId, String systemKey) {
-    Set<Long> effectiveRoles = reachableRoles(userRoles.roleIds(userId));
-    return effectiveRoles.isEmpty()
-        ? List.of()
-        : permissions.codesForRoles(effectiveRoles, systemKey);
+    Set<Long> effectiveRoles = signedRoles(userId);
+    if (effectiveRoles.isEmpty()) {
+      return List.of();
+    }
+    rolePermissions.findByIdRoleIdIn(effectiveRoles).forEach(guard::verifyRolePermission);
+    return permissions.codesForRoles(effectiveRoles, systemKey);
   }
 
   /**
@@ -78,9 +90,21 @@ public class JpaEffectiveAccessStore implements EffectiveAccessStore {
    */
   @Override
   public List<String> rolesForUser(Long userId) {
-    return roles.findByIdInOrderById(reachableRoles(userRoles.roleIds(userId))).stream()
+    return roles.findByIdInOrderById(signedRoles(userId)).stream()
         .map(role -> role.toData().name())
         .toList();
+  }
+
+  /**
+   * 逐条校验用户角色关联签名后展开可达角色.
+   *
+   * @param userId 用户的唯一编号
+   * @return 包含起点的去重可达角色编号集合
+   */
+  private Set<Long> signedRoles(Long userId) {
+    List<UserRoleEntity> links = userRoles.findByIdUserId(userId);
+    links.forEach(guard::verifyUserRole);
+    return reachableRoles(links.stream().map(link -> link.getId().roleId()).toList());
   }
 
   /**

@@ -20,6 +20,14 @@ public final class Data {
   public record User(Long id, String username, String name, String phone, Long departmentId) {}
 
   /**
+   * 登录校验所需的用户资料和密码哈希；密码哈希不进入普通用户响应.
+   *
+   * @param user 用户资料
+   * @param passwordHash BCrypt 哈希，回填前可能为 null
+   */
+  public record Credential(User user, String passwordHash) {}
+
+  /**
    * 部门领域对象，维护名称.
    *
    * @param id 目标记录的唯一编号

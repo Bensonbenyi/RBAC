@@ -21,12 +21,12 @@ RBAC_PUBLIC_URL=http://113.44.144.119 ./tooling/build-images.sh
 在 Manager 创建以下外部 Secret。`SECRET_DIR` 指向权限为 700 的凭据目录，其文件权限为 600；文件保存各自的值。
 
 ```sh
-for name in mysql_root_password rbac_db_password course_db_password private_key public_key; do
+for name in mysql_root_password rbac_db_password course_db_password private_key public_key aes_key hmac_key; do
   docker secret create "rbac_v33_$name" "$SECRET_DIR/$name"
 done
 ```
 
-`private_key`、`public_key` 是同一组 RSA PEM，生成入口为 `tooling/generate-keys.sh`。`demo_phone` 是合成演示账号手机号。MySQL 首次启动脚本分别创建 `rbac`、`course_project` 数据库及专用账号，数据库迁移由应用启动执行，随后 Hibernate 校验 Spring Data JPA 的实体映射。已有卷沿用原数据库和密码；Secret 变更需要同步数据库账号。
+`private_key`、`public_key` 是同一组 RSA PEM；`aes_key`、`hmac_key` 是 Base64 编码的 32 字节密钥。四者均可由 `tooling/generate-keys.sh` 生成到 `.runtime/`，该目录已被 `.gitignore` 排除。密钥只从 Docker Secret 挂载到 `/run/secrets/`，不写入镜像、仓库和日志。`demo_phone` 是合成演示账号手机号。MySQL 首次启动脚本分别创建 `rbac`、`course_project` 数据库及专用账号，数据库迁移由应用启动执行，随后 Hibernate 校验 Spring Data JPA 的实体映射。已有卷沿用原数据库和密码；Secret 变更需要同步数据库账号。
 
 给数据库节点标记 `rbac.db=true`，然后在 Manager 的仓库根目录部署。
 
@@ -43,7 +43,7 @@ Manager 上两套后端容器的内存上限各为 512 MiB，权限后端的 Jav
 
 `RBAC_ALLOWED_ORIGINS` 是逗号分隔的课程网页来源，填写协议、主机和端口。身份接口支持带 `Authorization` 的跨域 GET、POST 和对应的 OPTIONS 预检。正式请求按令牌和 RBAC 授权执行。老师仓库的前端和后端可分别使用同一个公布的权限平台基址配置 `VITE_IDENTITY_BASE_URL` 和 `IDENTITY_BASE_URL`。
 
-应用完成 Flyway 迁移后，在数据库 Worker 借助 MySQL 容器导入演示数据。空平台库先执行 `deploy/mysql/demo.sql`。课程库执行 `integrations/course-project-mgt/demo-data.sql`，再跨库执行 `integrations/course-project-mgt/link-demo-teachers.sql`。已有演示库升级时从课程数据和教师关联两步开始。关联脚本将演示工号与平台用户名对齐，确保课程的 `POST /login` 能找到本地教师。
+应用完成 Flyway 迁移后，在数据库 Worker 借助 MySQL 容器导入演示数据。空平台库先执行 `deploy/mysql/demo.sql`。课程库执行 `integrations/course-project-mgt/demo-data.sql`，再跨库执行 `integrations/course-project-mgt/link-demo-teachers.sql`。已有演示库升级时从课程数据和教师关联两步开始。关联脚本将演示工号与平台用户名对齐，确保课程的 `POST /login` 能找到本地教师。`demo.sql` 仍写入明文姓名、电话和空密码哈希；`rbac` 服务启动时由 `CryptoBackfill` 加密并生成 BCrypt 哈希，因此导入后需要重启 `rbac` 服务再验收。回填不可逆：回滚到旧镜像前必须先恢复备份，旧代码不能读取 `v1:` 密文。
 
 ```sh
 db="$(docker ps -q --filter label=com.docker.swarm.service.name=rbac_v33_db)"
@@ -68,7 +68,7 @@ Swarm 发布后，在 Apifox 的「统一权限管理系统」项目中，将 [�
 
 ## 规模演示数据
 
-完成前述三个种子 SQL 后，在构建机运行 `python3 tooling/build-demo-directory.py .runtime/demo-directory.sql`。生成的 SQL 从两份课程表格保留组织关系与员工归属，并生成 10,000 组合成账号和凭据。总公司 190 人分配本部门的 `teacher` 角色，其余 9,810 人分配 `student`。工号或学号沿用用户名，课程库 `user_id` 按实际平台主键绑定。脚本在同一事务写入两库，重复执行时保留已有匹配记录。
+完成前述三个种子 SQL 后，在构建机运行 `APP_AES_KEY=file:.runtime/aes.key BCRYPT_COST=8 python3 tooling/build-demo-directory.py .runtime/demo-directory.sql`（预计算路径需要 Python 的 `bcrypt` 与 `cryptography` 包）。生成的 SQL 从两份课程表格保留组织关系与员工归属，并生成 10,000 组合成账号和凭据。总公司 190 人分配本部门的 `teacher` 角色，其余 9,810 人分配 `student`。工号或学号沿用用户名，课程库 `user_id` 按实际平台主键绑定。脚本在同一事务写入两库，重复执行时保留已有匹配记录。设置 `APP_AES_KEY` 时，脚本直接生成 AES 密文和 BCrypt 哈希，启动回填只补 HMAC，避免 10,000 次 BCrypt；未设置时退回明文，由启动回填完成加密和哈希，耗时更长。合成账号的初始密码等于各自手机号；导入后仍需重启 `rbac` 服务完成 HMAC 补签。
 
 ```sh
 docker exec -i "$db" sh -c 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --default-character-set=utf8mb4 rbac' < .runtime/demo-directory.sql
@@ -76,7 +76,7 @@ docker exec -i "$db" sh -c 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" 
 
 ## 手动备份与恢复
 
-在数据库 Worker 执行 `bash deploy/backup.sh` 导出两个数据库。需要恢复时，在选定的 MySQL 实例导入备份，再核对账号、授权关系和两套系统的登录。要继续验证原有会话，应用需使用备份前的签名密钥。
+在数据库 Worker 执行 `bash deploy/backup.sh` 导出两个数据库。需要恢复时，在选定的 MySQL 实例导入备份，再核对账号、授权关系和两套系统的登录。要继续验证原有会话和读取已有密文，应用需使用备份前的 JWT 签名密钥及 AES/HMAC 密钥；换密钥会使旧会话失效，AES 密钥不一致会导致密文无法解密。
 
 ```sh
 gzip -dc /绝对路径/所选备份.sql.gz | docker exec -i "$db" sh -c 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --default-character-set=utf8mb4'

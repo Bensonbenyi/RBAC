@@ -2,6 +2,10 @@ package cn.edu.xmu.rbac;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import cn.edu.xmu.rbac.core.crypto.AesGcmCipher;
+import cn.edu.xmu.rbac.core.crypto.HmacSigner;
+import cn.edu.xmu.rbac.infrastructure.crypto.CryptoBackfill;
+import cn.edu.xmu.rbac.infrastructure.persistence.repository.UserCryptoJpaRepository;
 import cn.edu.xmu.rbac.service.port.EffectiveAccessStore;
 import cn.edu.xmu.rbac.service.port.ManagementStore;
 import jakarta.persistence.EntityManager;
@@ -14,8 +18,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPairGenerator;
+import java.security.SecureRandom;
 import java.util.Base64;
 import javax.sql.DataSource;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -48,6 +54,13 @@ abstract class ContractFixture {
       var key = pair.generateKeyPair();
       writeKey("private.pem", "PRIVATE KEY", key.getPrivate().getEncoded());
       writeKey("public.pem", "PUBLIC KEY", key.getPublic().getEncoded());
+      SecureRandom random = new SecureRandom();
+      byte[] aes = new byte[32];
+      byte[] hmac = new byte[32];
+      random.nextBytes(aes);
+      random.nextBytes(hmac);
+      Files.writeString(KEYS.resolve("aes.key"), Base64.getEncoder().encodeToString(aes) + "\n");
+      Files.writeString(KEYS.resolve("hmac.key"), Base64.getEncoder().encodeToString(hmac) + "\n");
       MYSQL.start();
     } catch (Exception e) {
       throw new ExceptionInInitializerError(e);
@@ -73,6 +86,9 @@ abstract class ContractFixture {
     p.add("spring.datasource.password", MYSQL::getPassword);
     p.add("app.jwt.private-key", () -> KEYS.resolve("private.pem").toUri().toString());
     p.add("app.jwt.public-key", () -> KEYS.resolve("public.pem").toUri().toString());
+    p.add("app.crypto.aes-key", () -> "file:" + KEYS.resolve("aes.key"));
+    p.add("app.crypto.hmac-key", () -> "file:" + KEYS.resolve("hmac.key"));
+    p.add("app.security.bcrypt-strength", () -> "4");
     p.add("app.cors.allowed-origins", () -> "https://course.example.test");
   }
 
@@ -82,12 +98,26 @@ abstract class ContractFixture {
   @Autowired DataSource dataSource;
   @Autowired ManagementStore store;
   @Autowired EffectiveAccessStore effectiveAccess;
+  @Autowired CryptoBackfill backfill;
+  @Autowired UserCryptoJpaRepository rawUsers;
+  @Autowired AesGcmCipher cipher;
+  @Autowired HmacSigner signer;
   final JsonMapper json = JsonMapper.builder().build();
   final HttpClient client = HttpClient.newHttpClient();
   String token;
 
   @BeforeEach
   void seed() {
+    reset();
+    token = login("admin", "rbac");
+  }
+
+  @AfterEach
+  void cleanup() {
+    reset();
+  }
+
+  private void reset() {
     new TransactionTemplate(transactions)
         .executeWithoutResult(
             status -> {
@@ -111,7 +141,7 @@ abstract class ContractFixture {
               }
             });
     new ResourceDatabasePopulator(new ClassPathResource("demo.sql")).execute(dataSource);
-    token = login("admin", "rbac");
+    backfill.run();
   }
 
   HttpResponse<String> call(String method, String path, String body, String credential)
@@ -150,13 +180,19 @@ abstract class ContractFixture {
   }
 
   String login(String username, String system) {
+    return login(username, "13800000000", system);
+  }
+
+  String login(String username, String password, String system) {
     return expect(
             200,
             "POST",
             "/auth/login",
             "{\"username\":\""
                 + username
-                + "\",\"password\":\"13800000000\",\"systems\":[\""
+                + "\",\"password\":\""
+                + password
+                + "\",\"systems\":[\""
                 + system
                 + "\"]}",
             null)
@@ -193,6 +229,10 @@ abstract class ContractFixture {
   }
 
   void insert(String sql) {
+    raw(sql);
+  }
+
+  void raw(String sql) {
     var resource = new ByteArrayResource(sql.getBytes(StandardCharsets.UTF_8));
     var populator = new ResourceDatabasePopulator(resource);
     populator.setSqlScriptEncoding("UTF-8");

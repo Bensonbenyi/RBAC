@@ -1,5 +1,6 @@
 package cn.edu.xmu.rbac.infrastructure.security;
 
+import cn.edu.xmu.rbac.core.crypto.DataIntegrityException;
 import cn.edu.xmu.rbac.service.auth.AuthService;
 import cn.edu.xmu.rbac.service.port.BusinessException;
 import cn.edu.xmu.rbac.service.port.Data;
@@ -108,11 +109,17 @@ public class BearerFilter extends OncePerRequestFilter {
       SecurityContextHolder.getContext()
           .setAuthentication(new UsernamePasswordAuthenticationToken(identity, null, List.of()));
       chain.doFilter(request, response);
+    } catch (DataIntegrityException e) {
+      error(response, 500, "DATA_INTEGRITY_VIOLATION", "数据完整性校验失败");
     } catch (JwtException | IllegalArgumentException e) {
       error(response, 401, "UNAUTHORIZED", "凭据无效或登录已过期");
     } catch (BusinessException e) {
       error(response, e.status(), e.code(), e.getMessage());
     } catch (DataAccessException e) {
+      if (DataIntegrityException.isPresent(e)) {
+        error(response, 500, "DATA_INTEGRITY_VIOLATION", "数据完整性校验失败");
+        return;
+      }
       String code =
           request.getRequestURI().startsWith("/auth/")
               ? "IDENTITY_SERVICE_UNAVAILABLE"

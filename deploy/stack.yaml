@@ -34,6 +34,8 @@ services:
       DB_USER: rbac
       JWT_PRIVATE_KEY: file:/run/secrets/private_key
       JWT_PUBLIC_KEY: file:/run/secrets/public_key
+      APP_AES_KEY: file:/run/secrets/aes_key
+      APP_HMAC_KEY: file:/run/secrets/hmac_key
       BACKEND_STRATEGY: ${BACKEND_STRATEGY:-structured}
       APP_CORS_ALLOWED_ORIGINS: ${RBAC_ALLOWED_ORIGINS:-http://113.44.144.119}
       JAVA_TOOL_OPTIONS: '-Xmx192m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m'
@@ -43,6 +45,8 @@ services:
         target: db_password
       - private_key
       - public_key
+      - aes_key
+      - hmac_key
     volumes: ['rbac_logs:/logs']
     networks: [project]
     healthcheck:
@@ -126,3 +130,5 @@ secrets:
   course_db_password: {external: true, name: rbac_v33_course_db_password}
   private_key: {external: true, name: rbac_v33_private_key}
   public_key: {external: true, name: rbac_v33_public_key}
+  aes_key: {external: true, name: rbac_v33_aes_key}
+  hmac_key: {external: true, name: rbac_v33_hmac_key}

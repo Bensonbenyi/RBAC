@@ -1,11 +1,14 @@
 package cn.edu.xmu.rbac.api.shared;
 
+import cn.edu.xmu.rbac.core.crypto.DataIntegrityException;
 import cn.edu.xmu.rbac.service.constraint.RbacConstraintViolationException;
 import cn.edu.xmu.rbac.service.port.BusinessException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +22,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 /** 统一映射 MVC 层异常及公开错误响应. */
 @RestControllerAdvice
 public class ApiErrors {
+  private static final Logger log = LoggerFactory.getLogger(ApiErrors.class);
 
   /**
    * 构造统一错误响应.
@@ -90,13 +94,28 @@ public class ApiErrors {
   }
 
   /**
-   * 将数据库不可用映射成对应系统的 HTTP 503.
+   * 密文、签名或密钥版本校验失败时拒绝返回数据.
+   *
+   * @param e 待映射的完整性异常
+   * @return 携带完整性错误码的 HTTP 500 响应
+   */
+  @ExceptionHandler(DataIntegrityException.class)
+  ResponseEntity<?> integrity(DataIntegrityException e) {
+    return error(500, "DATA_INTEGRITY_VIOLATION", "数据完整性校验失败");
+  }
+
+  /**
+   * 将数据库不可用映射成对应系统的 HTTP 503；被 ORM 包装的完整性异常仍返回 500.
    *
    * @param request 用于区分接口路径的 HTTP 请求
+   * @param e 待映射的数据访问异常
    * @return 携带业务错误码和消息的 HTTP 响应
    */
   @ExceptionHandler(DataAccessException.class)
-  ResponseEntity<?> unavailable(HttpServletRequest request) {
+  ResponseEntity<?> unavailable(HttpServletRequest request, DataAccessException e) {
+    if (DataIntegrityException.isPresent(e)) {
+      return error(500, "DATA_INTEGRITY_VIOLATION", "数据完整性校验失败");
+    }
     if (request.getRequestURI().startsWith("/auth/")) {
       return error(503, "IDENTITY_SERVICE_UNAVAILABLE", "统一身份认证暂时不可用");
     }
@@ -131,6 +150,7 @@ public class ApiErrors {
    */
   @ExceptionHandler(Exception.class)
   ResponseEntity<?> unexpected(Exception e) {
+    log.error("未处理的请求异常", e);
     return error(500, "INTERNAL_ERROR", "服务处理失败");
   }
 }

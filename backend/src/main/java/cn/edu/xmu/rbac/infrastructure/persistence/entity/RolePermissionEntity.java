@@ -1,5 +1,6 @@
 package cn.edu.xmu.rbac.infrastructure.persistence.entity;
 
+import cn.edu.xmu.rbac.core.crypto.HmacSigner;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
@@ -21,6 +22,8 @@ public class RolePermissionEntity implements Persistable<RolePermissionEntity.Ke
 
   @EmbeddedId Key id;
 
+  String hmac;
+
   /** 供 Hibernate 加载持久化实体. */
   protected RolePermissionEntity() {}
 
@@ -29,9 +32,30 @@ public class RolePermissionEntity implements Persistable<RolePermissionEntity.Ke
    *
    * @param roleId 角色的唯一编号
    * @param permissionId 权限的唯一编号
+   * @param hmac 关系签名
    */
-  public RolePermissionEntity(Long roleId, Long permissionId) {
+  public RolePermissionEntity(Long roleId, Long permissionId, String hmac) {
     id = new Key(roleId, permissionId);
+    this.hmac = hmac;
+  }
+
+  /**
+   * 读取关系签名.
+   *
+   * @return 64 位小写十六进制签名
+   */
+  public String getHmac() {
+    return hmac;
+  }
+
+  /**
+   * 比较数据库签名与重算值.
+   *
+   * @param signer HMAC 签名器
+   * @return 签名一致时为 true
+   */
+  public boolean hmacMatches(HmacSigner signer) {
+    return signer.matches(signer.signRolePermission(id.roleId(), id.permissionId()), hmac);
   }
 
   /**

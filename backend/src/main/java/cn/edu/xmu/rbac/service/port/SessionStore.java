@@ -36,4 +36,13 @@ public interface SessionStore {
    * @param when 记录撤销时使用的时间
    */
   void revoke(String id, Instant when);
+
+  /**
+   * 撤销用户除指定会话外的全部会话，改密后保留当前会话.
+   *
+   * @param userId 用户的唯一编号
+   * @param exceptSessionId 需要保留的当前会话标识
+   * @param when 记录撤销时使用的时间
+   */
+  void revokeAllForUser(Long userId, String exceptSessionId, Instant when);
 }

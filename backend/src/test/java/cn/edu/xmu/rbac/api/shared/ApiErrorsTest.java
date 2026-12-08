@@ -2,9 +2,11 @@ package cn.edu.xmu.rbac.api.shared;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import cn.edu.xmu.rbac.core.crypto.DataIntegrityException;
 import cn.edu.xmu.rbac.service.constraint.RbacConstraintViolationException;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 
@@ -13,12 +15,31 @@ class ApiErrorsTest {
 
   @Test
   void mapsStorageOutagesToSystemSpecificErrors() {
-    var identity = errors.unavailable(new MockHttpServletRequest("GET", "/auth/me"));
+    var identity =
+        errors.unavailable(
+            new MockHttpServletRequest("GET", "/auth/me"),
+            new DataAccessResourceFailureException("offline"));
     assertEquals(503, identity.getStatusCode().value());
     assertEquals("IDENTITY_SERVICE_UNAVAILABLE", ((Map<?, ?>) identity.getBody()).get("code"));
-    var roles = errors.unavailable(new MockHttpServletRequest("GET", "/api/roles"));
+    var roles =
+        errors.unavailable(
+            new MockHttpServletRequest("GET", "/api/roles"),
+            new DataAccessResourceFailureException("offline"));
     assertEquals(503, roles.getStatusCode().value());
     assertEquals("SERVICE_UNAVAILABLE", ((Map<?, ?>) roles.getBody()).get("code"));
+  }
+
+  @Test
+  void keepsIntegrityFailuresAtFiveHundredEvenWhenWrappedByTheOrm() {
+    var direct = errors.integrity(new DataIntegrityException("bad"));
+    assertEquals(500, direct.getStatusCode().value());
+    assertEquals("DATA_INTEGRITY_VIOLATION", ((Map<?, ?>) direct.getBody()).get("code"));
+    var wrapped =
+        errors.unavailable(
+            new MockHttpServletRequest("GET", "/api/users"),
+            new DataAccessResourceFailureException("db", new DataIntegrityException("bad")));
+    assertEquals(500, wrapped.getStatusCode().value());
+    assertEquals("DATA_INTEGRITY_VIOLATION", ((Map<?, ?>) wrapped.getBody()).get("code"));
   }
 
   @Test

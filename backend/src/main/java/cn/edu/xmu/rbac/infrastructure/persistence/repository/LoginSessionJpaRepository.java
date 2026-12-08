@@ -22,4 +22,19 @@ public interface LoginSessionJpaRepository extends JpaRepository<LoginSessionEnt
       where s.id = :id and s.revokedAt is null
       """)
   void revoke(String id, Instant when);
+
+  /**
+   * 撤销用户除指定会话外的全部未撤销会话.
+   *
+   * @param userId 用户的唯一编号
+   * @param exceptId 需要保留的当前会话标识
+   * @param when 记录撤销时使用的时间
+   */
+  @Modifying
+  @Query(
+      """
+      update LoginSessionEntity s set s.revokedAt = :when
+      where s.userId = :userId and s.id <> :exceptId and s.revokedAt is null
+      """)
+  void revokeAllForUser(Long userId, String exceptId, Instant when);
 }

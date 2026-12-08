@@ -42,7 +42,7 @@ public class SecurityConfiguration {
     // 接入网页发送 Bearer 令牌，预检由 Spring 处理，业务请求继续经过鉴权。
     CorsConfiguration identityCors = new CorsConfiguration();
     identityCors.setAllowedOrigins(allowedOrigins);
-    identityCors.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+    identityCors.setAllowedMethods(List.of("GET", "POST", "PUT", "OPTIONS"));
     identityCors.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Target-System"));
     UrlBasedCorsConfigurationSource cors = new UrlBasedCorsConfigurationSource();
     cors.registerCorsConfiguration("/auth/**", identityCors);

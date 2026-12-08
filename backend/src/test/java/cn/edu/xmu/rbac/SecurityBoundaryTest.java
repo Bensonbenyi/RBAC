@@ -6,9 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import cn.edu.xmu.rbac.core.crypto.DataIntegrityException;
 import cn.edu.xmu.rbac.infrastructure.security.BearerFilter;
 import cn.edu.xmu.rbac.infrastructure.security.CurrentIdentity;
 import cn.edu.xmu.rbac.service.auth.AuthService;
@@ -93,6 +95,23 @@ class SecurityBoundaryTest {
   }
 
   @Test
+  void mapsIntegrityFailuresToFiveHundred() throws Exception {
+    validClaims();
+    when(sessions.find("session"))
+        .thenReturn(new SessionStore.Session("session", 1L, expires, null));
+    doThrow(new DataIntegrityException("tampered")).when(store).user(1L);
+    var direct = assertStatus(500, "/auth/me", "Bearer signed");
+    assertTrue(direct.getContentAsString().contains("DATA_INTEGRITY_VIOLATION"));
+    doThrow(
+            new DataAccessResourceFailureException(
+                "wrapped", new DataIntegrityException("tampered")))
+        .when(store)
+        .user(1L);
+    var wrapped = assertStatus(500, "/auth/me", "Bearer signed");
+    assertTrue(wrapped.getContentAsString().contains("DATA_INTEGRITY_VIOLATION"));
+  }
+
+  @Test
   void rejectsAnonymousPrincipalsAndUsersWithoutDepartment() {
     var current = new CurrentIdentity();
     assertThrows(BusinessException.class, current::get);
@@ -109,7 +128,8 @@ class SecurityBoundaryTest {
 
   @Test
   void usesOnlyCurrentSystemPermissionsForAuthorizationOptions() {
-    final var auth = new AuthService(store, permissions, sessions, access, null, null, null);
+    final var auth =
+        new AuthService(store, permissions, sessions, access, null, null, null, null, null);
     final var selection = new SelectionService(store, access);
     assertEquals(false, UiPermissions.contains("unknown", "ui.users"));
     assertNull(OperationPermissions.code("unknown", "listTeacherCourses"));
@@ -151,7 +171,8 @@ class SecurityBoundaryTest {
     assertNull(OperationPermissions.code("course-project-management", "UNKNOWN"));
     assertNull(OperationPermissions.code("course-project-management", "MCOR"));
 
-    final var auth = new AuthService(store, permissions, sessions, access, null, null, null);
+    final var auth =
+        new AuthService(store, permissions, sessions, access, null, null, null, null, null);
     var course = new Data.Identity(1L, 2L, "course-project-management", "session");
     when(permissions.permissionsForUser(1L, "course-project-management")).thenReturn(List.of("CR"));
     assertTrue(auth.apiAllowed(course, "CR"));
@@ -163,7 +184,8 @@ class SecurityBoundaryTest {
 
   @Test
   void projectsCourseRolesWithoutLeakingLocalRoleNames() {
-    final var auth = new AuthService(store, permissions, sessions, access, null, null, null);
+    final var auth =
+        new AuthService(store, permissions, sessions, access, null, null, null, null, null);
     when(store.user(1L)).thenReturn(new Data.User(1L, "demo", "测试人员", "13800000000", 2L));
     when(permissions.rolesForUser(1L))
         .thenReturn(List.of("admin", "reviewer", "viewer", "student", "local-role"));

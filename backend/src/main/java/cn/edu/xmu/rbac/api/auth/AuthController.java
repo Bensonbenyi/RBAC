@@ -1,6 +1,7 @@
 package cn.edu.xmu.rbac.api.auth;
 
 import cn.edu.xmu.rbac.api.auth.dto.LoginDTO;
+import cn.edu.xmu.rbac.api.auth.dto.PasswordChangeDTO;
 import cn.edu.xmu.rbac.api.auth.vo.IdentityVOs.AllowedVO;
 import cn.edu.xmu.rbac.api.auth.vo.IdentityVOs.ApiAuthorityVO;
 import cn.edu.xmu.rbac.api.auth.vo.IdentityVOs.CurrentUserVO;
@@ -17,6 +18,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -68,6 +70,17 @@ public class AuthController {
         result.departmentId(),
         result.roles(),
         result.permissions());
+  }
+
+  /**
+   * 校验当前密码并修改密码，其他会话随即失效.
+   *
+   * @param request 当前密码和新密码
+   */
+  @PutMapping("/password")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void changePassword(@RequestBody @Valid PasswordChangeDTO request) {
+    service.changePassword(current.get(), request.currentPassword(), request.newPassword());
   }
 
   /** 撤销当前 Bearer 令牌对应的会话. */

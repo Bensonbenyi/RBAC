@@ -87,6 +87,7 @@ abstract class ConstraintContract extends ContractFixture {
             + "select '"
             + username
             + "', '约束用户', '13900000000', id from department where name = '教学部';");
+    backfill.run();
     return userId(username);
   }
 

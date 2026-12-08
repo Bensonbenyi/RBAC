@@ -1,18 +1,19 @@
 package cn.edu.xmu.rbac.service.auth;
 
+import cn.edu.xmu.rbac.service.port.AuditEvent;
+import cn.edu.xmu.rbac.service.port.AuditRecorder;
 import cn.edu.xmu.rbac.service.port.BusinessException;
 import cn.edu.xmu.rbac.service.port.Data;
 import cn.edu.xmu.rbac.service.port.EffectiveAccessStore;
 import cn.edu.xmu.rbac.service.port.ManagementStore;
 import cn.edu.xmu.rbac.service.port.SessionStore;
 import cn.edu.xmu.rbac.service.security.AccessPolicy;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -31,6 +32,8 @@ public class AuthService {
   private final JwtEncoder encoder;
   private final Duration lifetime;
   private final String issuer;
+  private final PasswordEncoder passwords;
+  private final AuditRecorder audit;
 
   /**
    * 装配当前授权查询、会话记录及令牌签发.
@@ -42,6 +45,8 @@ public class AuthService {
    * @param encoder 签发 JWT 的组件
    * @param lifetime 访问令牌有效时长
    * @param issuer 受信任的令牌签发方标识
+   * @param passwords 密码哈希校验组件
+   * @param audit 审计事件写入端口
    */
   public AuthService(
       ManagementStore store,
@@ -50,7 +55,9 @@ public class AuthService {
       AccessPolicy access,
       JwtEncoder encoder,
       @Value("${app.jwt.lifetime}") Duration lifetime,
-      @Value("${app.jwt.issuer}") String issuer) {
+      @Value("${app.jwt.issuer}") String issuer,
+      PasswordEncoder passwords,
+      AuditRecorder audit) {
     this.store = store;
     this.effectiveAccess = effectiveAccess;
     this.sessions = sessions;
@@ -58,6 +65,8 @@ public class AuthService {
     this.encoder = encoder;
     this.lifetime = lifetime;
     this.issuer = issuer;
+    this.passwords = passwords;
+    this.audit = audit;
   }
 
   /**
@@ -91,23 +100,25 @@ public class AuthService {
    * 验证账号和目标系统登录许可并签发身份凭据.
    *
    * @param username 唯一登录账号
-   * @param password 登录手机号
+   * @param password 登录密码，初始值等于手机号
    * @param systems 拟访问的系统标识列表，首项是默认目标
    * @return 签发的 Bearer 令牌及有效期
    * @throws BusinessException 账号凭据无效或账号未获目标系统登录许可
    */
   @Transactional
   public LoginResult login(String username, String password, List<String> systems) {
-    Data.User user;
+    PasswordPolicy.requireValid(password);
+    Data.Credential credential;
     try {
-      user = store.userByUsername(username);
+      credential = store.credentials(username);
     } catch (BusinessException e) {
       throw badCredentials();
     }
-    if (!MessageDigest.isEqual(
-        user.phone().getBytes(StandardCharsets.UTF_8), password.getBytes(StandardCharsets.UTF_8))) {
+    if (!PasswordPolicy.isSupportedHash(credential.passwordHash())
+        || !passwords.matches(password, credential.passwordHash())) {
       throw badCredentials();
     }
+    Data.User user = credential.user();
     if (!systems.stream().allMatch(system -> access.allowed(user.id(), system, "login"))) {
       throw BusinessException.forbidden();
     }
@@ -131,6 +142,40 @@ public class AuthService {
                     JwsHeader.with(SignatureAlgorithm.RS256).keyId("rbac-v3").build(), claims))
             .getTokenValue();
     return new LoginResult(token, "Bearer", lifetime.toSeconds());
+  }
+
+  /**
+   * 校验当前密码并更新哈希，撤销其他会话但保留当前会话.
+   *
+   * @param actor 当前已认证账号及其系统、部门和会话
+   * @param currentPassword 当前密码
+   * @param newPassword 新密码
+   * @throws BusinessException 当前密码错误或新密码不符合规则
+   */
+  @Transactional
+  public void changePassword(Data.Identity actor, String currentPassword, String newPassword) {
+    store.lockUser(actor.userId());
+    Data.Credential credential = store.credential(actor.userId());
+    if (currentPassword == null
+        || !PasswordPolicy.isSupportedHash(credential.passwordHash())
+        || !passwords.matches(currentPassword, credential.passwordHash())) {
+      throw badCredentials();
+    }
+    PasswordPolicy.requireValid(newPassword);
+    if (currentPassword.equals(newPassword)) {
+      throw new BusinessException(400, "INVALID_PASSWORD", "新密码不能与当前密码相同");
+    }
+    store.updatePassword(actor.userId(), passwords.encode(newPassword));
+    sessions.revokeAllForUser(actor.userId(), actor.sessionId(), Instant.now());
+    audit.record(
+        new AuditEvent(
+            "PASSWORD_CHANGED",
+            "SUCCESS",
+            "USER",
+            actor.userId().toString(),
+            actor.userId(),
+            actor.systemKey(),
+            null));
   }
 
   /**

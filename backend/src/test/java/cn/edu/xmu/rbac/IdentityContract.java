@@ -296,6 +296,7 @@ abstract class IdentityContract extends ContractFixture {
     // 执行真实 Flyway 迁移资源，验证已有数据库升级。
     new ResourceDatabasePopulator(new ClassPathResource("db/migration/V2__ui_permissions.sql"))
         .execute(dataSource);
+    backfill.run();
     assertTrue(
         expect(200, "GET", "/auth/permissions/ui.users", null, token).get("allowed").asBoolean());
     assertTrue(
@@ -341,6 +342,218 @@ abstract class IdentityContract extends ContractFixture {
     assertFalse(claims.has("roles"));
     assertTrue(claims.has("jti"));
     expect(401, "GET", "/auth/me", null, token.substring(0, token.length() - 5) + "xxxxx");
+  }
+
+  @Test
+  @DisplayName("密码按 UTF-8 字节长度校验且只保存 BCrypt 哈希")
+  void enforcesPasswordByteLengthAndStoresBcryptHash() {
+    String hash =
+        entities
+            .createQuery(
+                "select u.passwordHash from UserEntity u where u.username = :username",
+                String.class)
+            .setParameter("username", "admin")
+            .getSingleResult();
+    assertTrue(hash.startsWith("$2"));
+    assertEquals(60, hash.length());
+    assertFalse(hash.contains("13800000000"));
+
+    assertEquals(
+        "INVALID_PASSWORD_LENGTH",
+        expect(400, "POST", LOGIN, loginBody("admin", "", "rbac"), null).path("code").asText());
+    assertEquals(
+        "INVALID_PASSWORD_LENGTH",
+        expect(400, "POST", LOGIN, loginBody("admin", "1234567", "rbac"), null)
+            .path("code")
+            .asText());
+    assertEquals(
+        "INVALID_PASSWORD_LENGTH",
+        expect(400, "POST", LOGIN, loginBody("admin", "密".repeat(25), "rbac"), null)
+            .path("code")
+            .asText());
+    assertEquals(
+        "INVALID_PASSWORD_LENGTH",
+        expect(400, "POST", LOGIN, loginBody("admin", "a".repeat(73), "rbac"), null)
+            .path("code")
+            .asText());
+
+    expect(204, "PUT", "/auth/password", passwordChange("13800000000", "12345678"), token);
+    String eight = login("admin", "12345678", "rbac");
+    String cjk24 = "密".repeat(24);
+    expect(204, "PUT", "/auth/password", passwordChange("12345678", cjk24), eight);
+    String cjk = login("admin", cjk24, "rbac");
+    String ascii72 = "b".repeat(72);
+    expect(204, "PUT", "/auth/password", passwordChange(cjk24, ascii72), cjk);
+    String longToken = login("admin", ascii72, "rbac");
+
+    expect(400, "PUT", "/auth/password", passwordChange(ascii72, "1234567"), longToken);
+    expect(400, "PUT", "/auth/password", passwordChange(ascii72, "a".repeat(73)), longToken);
+    expect(400, "PUT", "/auth/password", passwordChange(ascii72, "密".repeat(25)), longToken);
+    assertEquals(
+        "INVALID_PASSWORD_LENGTH",
+        expect(400, "PUT", "/auth/password", passwordChange(ascii72, ""), longToken)
+            .path("code")
+            .asText());
+  }
+
+  @Test
+  @DisplayName("改密撤销其他会话但保留当前会话")
+  void changePasswordRevokesOtherSessionsButKeepsCurrent() {
+    String current = login("viewer", "course-project-management");
+
+    assertEquals(
+        "UNAUTHORIZED",
+        expect(
+                401,
+                "PUT",
+                "/auth/password",
+                passwordChange("wrong-password", "new-secret-2026"),
+                current)
+            .path("code")
+            .asText());
+    expect(400, "PUT", "/auth/password", passwordChange("13800000000", "1234567"), current);
+    assertEquals(
+        "INVALID_PASSWORD",
+        expect(400, "PUT", "/auth/password", passwordChange("13800000000", "13800000000"), current)
+            .path("code")
+            .asText());
+
+    String other = login("viewer", "course-project-management");
+    expect(204, "PUT", "/auth/password", passwordChange("13800000000", "new-secret-2026"), current);
+    expect(200, "GET", IDENTITY_ME, null, current);
+    expect(401, "GET", IDENTITY_ME, null, other);
+    expect(
+        401, "POST", LOGIN, loginBody("viewer", "13800000000", "course-project-management"), null);
+    login("viewer", "new-secret-2026", "course-project-management");
+  }
+
+  @Test
+  @DisplayName("缺失或不支持的密码哈希统一返回 401")
+  void rejectsMissingOrUnsupportedPasswordHash() {
+    raw("update app_user set password_hash = null where username = 'viewer'");
+    expect(
+        401, "POST", LOGIN, loginBody("viewer", "13800000000", "course-project-management"), null);
+    raw("update app_user set password_hash = 'not-a-bcrypt-hash' where username = 'viewer'");
+    expect(
+        401, "POST", LOGIN, loginBody("viewer", "13800000000", "course-project-management"), null);
+    raw(
+        "update app_user set password_hash = '$2a$99$"
+            + "a".repeat(53)
+            + "' where username = 'viewer'");
+    expect(
+        401, "POST", LOGIN, loginBody("viewer", "13800000000", "course-project-management"), null);
+  }
+
+  @Test
+  @DisplayName("改写为合法格式的密码哈希被发现并拒绝")
+  void rejectsTamperedPasswordHash() throws Exception {
+    raw(
+        "update app_user set password_hash = '$2a$10$"
+            + "a".repeat(53)
+            + "' where username = 'admin'");
+    assertIntegrity(call("POST", LOGIN, loginBody("admin", "attacker-password", "rbac"), null));
+  }
+
+  @Test
+  @DisplayName("直接篡改姓名触发完整性失败")
+  void rejectsTamperedUserName() throws Exception {
+    raw("update app_user set name = '篡改姓名' where username = 'admin'");
+    assertIntegrity(call("GET", IDENTITY_ME, null, token));
+  }
+
+  @Test
+  @DisplayName("直接篡改电话触发完整性失败")
+  void rejectsTamperedUserPhone() throws Exception {
+    raw("update app_user set phone = '13999999999' where username = 'admin'");
+    assertIntegrity(call("GET", IDENTITY_ME, null, token));
+  }
+
+  @Test
+  @DisplayName("直接篡改部门触发完整性失败")
+  void rejectsTamperedUserDepartment() throws Exception {
+    long otherDepartment = store.userByUsername("other").departmentId();
+    raw("update app_user set department_id = " + otherDepartment + " where username = 'admin'");
+    assertIntegrity(call("GET", IDENTITY_ME, null, token));
+  }
+
+  @Test
+  @DisplayName("替换用户角色关接触发鉴权完整性失败")
+  void rejectsTamperedUserRoleLink() throws Exception {
+    String viewer = login("viewer", "course-project-management");
+    raw(
+        "update user_role set role_id = "
+            + roleId("admin")
+            + " where user_id = "
+            + userId("viewer")
+            + " and role_id = "
+            + roleId("viewer"));
+    assertIntegrity(call("GET", IDENTITY_ME, null, viewer));
+  }
+
+  @Test
+  @DisplayName("替换角色权限关接触发鉴权完整性失败")
+  void rejectsTamperedRolePermissionLink() throws Exception {
+    String viewer = login("viewer", "course-project-management");
+    raw(
+        "update role_permission set permission_id = "
+            + permissionId("course-project-management", "CR")
+            + " where role_id = "
+            + roleId("viewer")
+            + " and permission_id = "
+            + permissionId("course-project-management", "MCO"));
+    assertIntegrity(call("GET", IDENTITY_ME, null, viewer));
+  }
+
+  @Test
+  @DisplayName("删除用户签名触发完整性失败")
+  void rejectsMissingUserSignature() throws Exception {
+    raw("update app_user set user_hmac = null where username = 'admin'");
+    assertIntegrity(call("GET", IDENTITY_ME, null, token));
+  }
+
+  @Test
+  @DisplayName("身份目录用户读取也校验签名")
+  void rejectsTamperedDirectoryUser() throws Exception {
+    long department = store.userByUsername("admin").departmentId();
+    raw("update app_user set user_hmac = null where username = 'viewer'");
+    assertIntegrity(call("GET", IDENTITY_DEPARTMENTS + "/" + department + "/users", null, token));
+  }
+
+  @Test
+  @DisplayName("损坏的 AES 密文触发完整性失败")
+  void rejectsMalformedCiphertext() throws Exception {
+    raw("update app_user set name = 'v1:AAAA' where username = 'admin'");
+    assertIntegrity(call("GET", IDENTITY_ME, null, token));
+  }
+
+  @Test
+  @DisplayName("用户列表任一条签名错误时整页失败")
+  void rejectsWholeUserPageWhenOneSignatureIsBad() throws Exception {
+    raw("update app_user set user_hmac = null where username = 'viewer'");
+    HttpResponse<String> response = call("GET", "/api/users", null, token);
+    assertEquals(500, response.statusCode());
+    JsonNode body = json.readTree(response.body());
+    assertEquals("DATA_INTEGRITY_VIOLATION", body.path("code").asText());
+    assertFalse(body.has("items"));
+  }
+
+  private static String loginBody(String username, String password, String system) {
+    return "{\"username\":\""
+        + username
+        + "\",\"password\":\""
+        + password
+        + "\",\"systems\":[\""
+        + system
+        + "\"]}";
+  }
+
+  private static String passwordChange(String current, String next) {
+    return "{\"currentPassword\":\"" + current + "\",\"newPassword\":\"" + next + "\"}";
+  }
+
+  private void assertIntegrity(HttpResponse<String> response) throws Exception {
+    assertEquals(500, response.statusCode(), response.body());
+    assertEquals("DATA_INTEGRITY_VIOLATION", json.readTree(response.body()).path("code").asText());
   }
 
   @Test
