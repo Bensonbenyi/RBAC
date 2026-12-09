@@ -30,14 +30,24 @@ schemas={
  'Name':obj({'name':name},['name']),
  'AssignRole':obj({'roleId':{'type':'integer','format':'int64','minimum':1}},['roleId']),
  'GrantPermission':obj({'permissionId':integer_id},['permissionId']),
- 'InheritRole':obj({'juniorId':integer_id},['juniorId'])}
+ 'InheritRole':obj({'juniorId':integer_id},['juniorId']),
+ 'ChangePassword':obj({'currentPassword':{'type':'string','format':'password','maxLength':256,'writeOnly':True},'newPassword':{'type':'string','format':'password','minLength':8,'maxLength':72,'writeOnly':True,'description':'按 UTF-8 字节计的最小长度'}}),
+ 'Constraint':obj({'id':id_schema,'key':string,'name':string,'type':{'type':'string','enum':['CARDINALITY','MUTUAL_EXCLUSION','COEXISTENCE']},'relationType':{'type':'string','enum':['USER_ROLE','ROLE_PERMISSION']},'scopeType':{'type':'string','enum':['GLOBAL','DEPARTMENT','SYSTEM']},'scopeRef':dict(id_schema,nullable=True),'parameters':{'type':'object','additionalProperties':True},'enabled':{'type':'boolean'},'description':dict(string,nullable=True)},['id','key','name','type','relationType','scopeType','parameters','enabled']),
+ 'ConstraintCreate':obj({'key':{'type':'string','minLength':1,'maxLength':64},'name':name,'type':{'type':'string','enum':['CARDINALITY','MUTUAL_EXCLUSION','COEXISTENCE']},'relationType':{'type':'string','enum':['USER_ROLE','ROLE_PERMISSION']},'scopeType':{'type':'string','enum':['GLOBAL','DEPARTMENT','SYSTEM']},'scopeRef':dict(integer_id,nullable=True),'parameters':{'type':'object','additionalProperties':True},'enabled':{'type':'boolean','default':True},'description':{'type':'string','maxLength':255}},['key','name','type','relationType','scopeType','parameters']),
+ 'ConstraintPatch':obj({'name':name,'parameters':{'type':'object','additionalProperties':True},'enabled':{'type':'boolean'},'description':{'type':'string','maxLength':255}}),
+ 'AuditLog':obj({n:dict(string,nullable=True) for n in ['id','eventType','outcome','actorId','actorUsername','actorDepartmentId','targetSystem','action','targetType','targetId','reasonCode','requestId','traceId','clientIp']}|{'occurredAt':{'type':'string','format':'date-time'},'durationMs':{'type':'integer','format':'int64','nullable':True}},['id','occurredAt','eventType','outcome'])}
 for entity,fields in {'User':['id','username','name','departmentId'],'Role':['id','name','departmentId'],'Department':['id','name','parentId'],'System':['id','systemKey','name'],'Permission':['id','systemId','code','name']}.items():
  schemas[entity]=obj({n:(dict(id_schema,nullable=True) if n=='parentId' else id_schema if n=='id' or n.endswith('Id') else string) for n in fields})
  schemas['Page'+entity]=obj({'items':arr(entity),'page':{'type':'integer'},'size':{'type':'integer'},'total':{'type':'integer','format':'int64'}})
 for entity in ['IdentityDepartment','IdentityDepartmentUser']:
  schemas[entity+'Page']=obj({'items':arr(entity),'page':{'type':'integer','minimum':1},'pageSize':{'type':'integer','minimum':1,'maximum':100},'total':{'type':'integer','minimum':0}},['items','page','pageSize','total'])
+for entity in ['Constraint','AuditLog']:
+ schemas['Page'+entity]=obj({'items':arr(entity),'page':{'type':'integer','minimum':0},'size':{'type':'integer','minimum':1,'maximum':100},'total':{'type':'integer','minimum':0}},['items','page','size','total'])
 actual=set()
 for controller in (ROOT/'backend/src/main/java/cn/edu/xmu/rbac/api').rglob('*Controller.java'):
+ # TestSupportController is enabled only for end-to-end tests; it is not part of the public API.
+ if '/api/support/' in controller.as_posix():
+  continue
  source=controller.read_text()
  base_match=re.search(r'@RequestMapping\("([^\"]*)"\)',source)
  base=base_match.group(1) if base_match else ''
@@ -62,17 +72,33 @@ for op in OPS:
  if op.function in ['list','options']:
   for n,default,minimum,maximum in [('page',0,0,1000000),('size',20,1,100)]:operation['parameters'].append({'name':n,'in':'query','schema':{'type':'integer','default':default,'minimum':minimum,'maximum':maximum}})
  if op.key=='PERM-05':operation['parameters'].append({'name':'systemId','in':'query','required':True,'schema':{'type':'integer','format':'int64','minimum':1}})
- body={'AUTH-01':'Login','USER-07':'AssignRole','ROLE-03':'Name','ROLE-04':'Name','ROLE-07':'GrantPermission','ROLE-11':'InheritRole'}.get(op.key)
+ if op.key=='CON-01':
+  operation['parameters'].extend([
+   {'name':'relationType','in':'query','schema':{'type':'string','enum':['USER_ROLE','ROLE_PERMISSION']}},
+   {'name':'enabled','in':'query','schema':{'type':'boolean'}}])
+ if op.key in {'AUD-01','AUD-02'}:
+  operation['parameters'].extend([
+   {'name':'from','in':'query','schema':{'type':'string','format':'date-time'}},
+   {'name':'to','in':'query','schema':{'type':'string','format':'date-time'}},
+   {'name':'eventType','in':'query','schema':string},
+   {'name':'outcome','in':'query','schema':string},
+   {'name':'actor','in':'query','schema':string},
+   {'name':'targetType','in':'query','schema':string},
+   {'name':'targetId','in':'query','schema':string}])
+  if op.key=='AUD-02':operation['parameters'].append({'name':'format','in':'query','schema':{'type':'string','enum':['csv'],'default':'csv'}})
+ body={'AUTH-01':'Login','AUTH-10':'ChangePassword','USER-07':'AssignRole','ROLE-03':'Name','ROLE-04':'Name','ROLE-07':'GrantPermission','ROLE-11':'InheritRole','CON-03':'ConstraintCreate','CON-04':'ConstraintPatch'}.get(op.key)
  if body:operation['requestBody']={'required':True,'content':{'application/json':{'schema':ref(body)}}}
  status=op.result.split()[0]
  result={'AUTH-01':'LoginResult','AUTH-02':'Me','AUTH-05':'Allowed','AUTH-06':'ApiAuthority','AUTH-07':'IdentityUser','AUTH-08':'IdentityDepartmentPage','AUTH-09':'IdentityDepartmentUserPage'}.get(op.key)
  if op.module!='Auth':
   result=('Page'+op.module if op.function in ['list','options'] else op.module if op.function in ['get','create'] else None)
+  if op.module=='Audit' and op.function=='list':result='PageAuditLog'
   if op.function in ['permissions','effectivePermissions']:result=arr('Permission')
   if op.function=='roles' or op.function=='inheritedRoles':result=arr('Role')
  response={'description':op.result}
  # USER-07 responds with 201 and no body.
  if result:response['content']={'application/json':{'schema':ref(result) if isinstance(result,str) else result}}
+ if op.key=='AUD-02':response['content']={'text/csv':{'schema':string}}
  if status=='201':response['headers']={'Location':{'description':'新资源地址','schema':string}}
  operation['responses'][status]=response
  for code,description in [('400','输入校验失败'),('401','凭据或会话无效'),('403','无操作许可或越界'),('404','对象不存在'),('405','HTTP 方法不支持'),('409','重复、引用冲突或 ROLE_CYCLE'),('503','数据库不可用')]:operation['responses'][code]={'description':description,'content':{'application/json':{'schema':ref('Error')}}}

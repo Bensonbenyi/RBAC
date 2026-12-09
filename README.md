@@ -9,7 +9,7 @@
 | [统一权限管理后台](http://113.44.144.119/platform/) | 登录、用户角色分配、角色权限与继承、部门、业务系统和权限目录 |
 | [课程项目管理系统](http://113.44.144.119/course/) | 教师和学生登录、我的课程、教师目录与菜单权限 |
 | [JaCoCo 测试覆盖率报告](http://113.44.144.119/coverage/) | v3.9.0 平台后端行覆盖率与分支覆盖率均为 100% |
-| [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 29 项接口，其中 8 项是老师约定的统一身份接口 |
+| [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 37 项接口，其中 8 项是老师约定的统一身份接口 |
 | [概要设计 AsciiDoc](docs/redesign/统一权限管理系统概要设计说明书.adoc) / [需求与详细设计 AsciiDoc](docs/redesign/统一权限管理系统需求与详细设计说明书.adoc) | 总体架构、数据库表设计、功能、接口及 UML |
 | [结构化完整包图](http://113.44.144.119/design/packages-full-structured.svg) / [DDD 完整包图](http://113.44.144.119/design/packages-full-ddd.svg) | 原尺寸四列 SVG，箭头旁标出调用、实现或数据读取 |
 | [设计交付目录](docs/redesign/README.md) / [评分办法 V4](docs/OOAD_Grading_2026_V4.pdf) | PDF、StarUML 图稿和课程验收要求 |

@@ -39,9 +39,11 @@ docker stack services rbac_v33
 
 先部署 `mongo` 并等待健康，再部署 `rbac`，避免启动回填期间审计写入失败。默认 `BACKEND_STRATEGY=structured`。设置为 `ddd` 后重部署，可同时选择平台与教师应用各自的 DDD 实现。两种实现使用相同接口和数据库。Stack 更新为 stop-first；等待新任务的环境与 health 都符合目标配置，再执行验收。入口 `/platform/`、`/course/`，反向代理将 `/course-api/auth/*` 转到平台认证接口，其余 `/course-api/*` 去掉前缀后交给教师后端。
 
+集群节点不能直连 Docker Hub，`mongo:8.0` 与 `redis:7.4-alpine` 从 `docker.m.daocloud.io` 镜像源拉取。
+
 `redis` 服务与 `rbac` 应用同节点，使用 `redis:7.4-alpine`，密码来自 Secret，`maxmemory 96mb`、`volatile-lru`，不持久化。授权缓存与版本键都在 Redis 中；Redis 重启后缓存自然回源 MySQL。`rbac` 容器入口从 `/run/secrets/redis_password` 导出 `SPRING_DATA_REDIS_PASSWORD`，Stack 只声明主机、端口和 TTL。Redis 读失败时鉴权自动回源数据库，写请求探活失败返回 503，恢复后递增目录版本并丢弃旧键。
 
-Manager 上两套后端容器的内存上限各为 512 MiB，权限后端的 Java 堆上限为 192 MiB。容器上限为堆、类元数据、JIT 和线程栈预留空间。
+Manager 上权限后端容器的内存上限为 768 MiB，课程后端为 512 MiB。权限后端的 Java 堆上限为 192 MiB，类元数据和代码缓存上限分别为 192 MiB 和 64 MiB；容器上限为堆、类元数据、JIT 和线程栈预留空间。
 
 `RBAC_ALLOWED_ORIGINS` 是逗号分隔的课程网页来源，填写协议、主机和端口。身份接口支持带 `Authorization` 的跨域 GET、POST 和对应的 OPTIONS 预检。正式请求按令牌和 RBAC 授权执行。老师仓库的前端和后端可分别使用同一个公布的权限平台基址配置 `VITE_IDENTITY_BASE_URL` 和 `IDENTITY_BASE_URL`。
 

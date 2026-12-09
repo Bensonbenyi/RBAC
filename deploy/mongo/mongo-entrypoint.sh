@@ -16,4 +16,4 @@ db.getSiblingDB('rbac_audit').createUser({
 });
 EOF
 
-exec /usr/local/bin/docker-entrypoint.sh "$@"
+exec /usr/local/bin/docker-entrypoint.sh mongod "$@"

@@ -46,5 +46,14 @@ OPS.extend([
  Operation('ROLE-11','Role','POST','/api/roles/{id}/inherited-roles','inherit','添加角色继承','role.manage','201','从高级角色指向 juniorId；同部门且无环。组合主键拒绝重复继承。'),
  Operation('ROLE-12','Role','DELETE','/api/roles/{id}/inherited-roles/{juniorId}','uninherit','解除角色继承','role.manage','204','只解除指定直接边，其他路径继续有效；下次请求实时计算权限，重复解除幂等。'),
  Operation('ROLE-13','Role','GET','/api/roles/{id}/effective-permissions','effectivePermissions','查询角色有效权限','role.manage','200 List<Permission>','返回直接授权与全部可达基础角色权限的去重并集，权限保留系统编号。')])
-MODULES={'User':('用户管理','REQ-F-02','app_user、user_role、login_session'),'Role':('角色授权','REQ-F-03','role、role_permission、role_inheritance'),'Department':('部门目录','REQ-F-04','department'),'System':('系统目录','REQ-F-05','business_system'),'Permission':('权限目录','REQ-F-06','permission'),'Auth':('认证与鉴权','REQ-F-01','app_user、login_session、两组授权关联')}
+OPS.extend([
+ Operation('AUTH-10','Auth','PUT','/auth/password','changePassword','修改密码','有效登录','204','校验当前密码后写入 BCrypt 哈希，撤销该账号其他会话；新密码长度按 UTF-8 字节计为 8 至 72。'),
+ Operation('CON-01','Constraint','GET','/api/constraints','list','查询约束定义','constraint.manage','200 Page<Constraint>','按关系类型和启用状态过滤，从第 0 页开始有界分页。'),
+ Operation('CON-02','Constraint','GET','/api/constraints/{id}','get','读取约束定义','constraint.manage','200 Constraint','返回约束标识、类型、作用域、已规范化参数和启用状态。'),
+ Operation('CON-03','Constraint','POST','/api/constraints','create','新建约束定义','constraint.manage','201 Constraint','校验约束类型、关系类型、作用域和参数；标识重复返回 409。'),
+ Operation('CON-04','Constraint','PATCH','/api/constraints/{id}','update','修改约束定义','constraint.manage','204','仅修改名称、参数、启用状态和说明；标识、类型、关系类型与作用域固定。'),
+ Operation('CON-05','Constraint','DELETE','/api/constraints/{id}','delete','删除约束定义','constraint.manage','204','删除后该约束不再参与后续授权变更求值。'),
+ Operation('AUD-01','Audit','GET','/api/audit-logs','list','查询审计日志','audit.view.all 或 audit.view','200 Page<AuditLog>','按时间、事件类型、结果、操作者和目标筛选 MongoDB 审计记录；普通账号只能读取本部门。'),
+ Operation('AUD-02','Audit','GET','/api/audit-logs/export','export','导出审计日志','audit.view.all 或 audit.view','200 CSV','按相同筛选导出 UTF-8 CSV，最多一万行，并返回附件文件名。')])
+MODULES={'User':('用户管理','REQ-F-02','app_user、user_role、login_session'),'Role':('角色授权','REQ-F-03','role、role_permission、role_inheritance'),'Department':('部门目录','REQ-F-04','department'),'System':('系统目录','REQ-F-05','business_system'),'Permission':('权限目录','REQ-F-06','permission'),'Auth':('认证与鉴权','REQ-F-01','app_user、login_session、两组授权关联'),'Constraint':('RBAC2 约束','REQ-F-03','rbac_constraint'),'Audit':('审计日志','REQ-N-01','MongoDB rbac_audit.audit_log')}
 REQS=[('REQ-F-01','登录、退出、身份及当前权限'),('REQ-F-02','本部门用户查询和用户角色分配'),('REQ-F-03','本部门角色维护和角色权限配置'),('REQ-F-04','多级部门目录查询'),('REQ-F-05','两个业务系统目录'),('REQ-F-06','各系统权限目录查询'),('REQ-F-07','课程师生登录、我的课程、教师目录与管理操作'),('REQ-N-01','安全与部门隔离'),('REQ-N-02','性能可测量与有界查询'),('REQ-N-03','应用可用性与手动数据恢复'),('REQ-N-04','双实现可切换与契约一致性'),('REQ-N-05','容器部署与可重复构建')]
