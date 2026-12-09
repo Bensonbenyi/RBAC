@@ -54,6 +54,29 @@ services:
         limits: {memory: 384M}
         reservations: {memory: 192M}
       restart_policy: {condition: on-failure, delay: 5s}
+  redis:
+    image: redis:7.4-alpine
+    command:
+      - sh
+      - -c
+      - >-
+        exec redis-server --requirepass "$$(cat /run/secrets/redis_password)"
+        --maxmemory 96mb --maxmemory-policy volatile-lru --save "" --appendonly no
+    secrets:
+      - redis_password
+    networks: [project]
+    healthcheck:
+      test: ['CMD-SHELL','redis-cli -a "$$(cat /run/secrets/redis_password)" ping | grep PONG']
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    deploy:
+      placement:
+        constraints: ['node.role == manager']
+      resources:
+        limits: {memory: 128M}
+        reservations: {memory: 64M}
+      restart_policy: {condition: on-failure, delay: 5s}
   rbac:
     image: rbac/backend:${RBAC_VERSION:?请设置 RBAC_VERSION}
     environment:
@@ -63,6 +86,9 @@ services:
       JWT_PUBLIC_KEY: file:/run/secrets/public_key
       APP_AES_KEY: file:/run/secrets/aes_key
       APP_HMAC_KEY: file:/run/secrets/hmac_key
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: '6379'
+      AUTHZ_CACHE_TTL: 60s
       BACKEND_STRATEGY: ${BACKEND_STRATEGY:-structured}
       APP_CORS_ALLOWED_ORIGINS: ${RBAC_ALLOWED_ORIGINS:-http://113.44.144.119}
       JAVA_TOOL_OPTIONS: '-Xmx192m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m'
@@ -75,6 +101,7 @@ services:
       - aes_key
       - hmac_key
       - mongo_rbac_password
+      - redis_password
     volumes: ['rbac_logs:/logs']
     networks: [project]
     healthcheck:
@@ -165,3 +192,4 @@ secrets:
   hmac_key: {external: true, name: rbac_v33_hmac_key}
   mongo_root_password: {external: true, name: rbac_v33_mongo_root_password}
   mongo_rbac_password: {external: true, name: rbac_v33_mongo_rbac_password}
+  redis_password: {external: true, name: rbac_v33_redis_password}

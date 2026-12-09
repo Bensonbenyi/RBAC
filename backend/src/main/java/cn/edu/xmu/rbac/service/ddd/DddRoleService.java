@@ -6,6 +6,8 @@ import cn.edu.xmu.rbac.service.ddd.domain.Role;
 import cn.edu.xmu.rbac.service.port.AuditEvent;
 import cn.edu.xmu.rbac.service.port.AuditEventTypes;
 import cn.edu.xmu.rbac.service.port.AuditRecorder;
+import cn.edu.xmu.rbac.service.port.AuthzChangedEvent;
+import cn.edu.xmu.rbac.service.port.AuthzInvalidator;
 import cn.edu.xmu.rbac.service.port.Data;
 import cn.edu.xmu.rbac.service.port.EffectiveAccessStore;
 import cn.edu.xmu.rbac.service.port.ManagementStore;
@@ -17,6 +19,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +34,8 @@ public class DddRoleService implements RoleUseCase {
   private final AccessPolicy access;
   private final Rbac2Policy policy;
   private final AuditRecorder audit;
+  private final AuthzInvalidator invalidator;
+  private final ApplicationEventPublisher events;
 
   /**
    * 组装角色写入、有效权限查询、部门范围校验和关系约束.
@@ -40,18 +45,24 @@ public class DddRoleService implements RoleUseCase {
    * @param access 检查目标许可和部门归属的组件
    * @param policy 校验关系约束的领域策略
    * @param audit 审计事件写入端口
+   * @param invalidator 写前探活
+   * @param events 发布提交后失效的领域事件
    */
   public DddRoleService(
       ManagementStore store,
       EffectiveAccessStore effectiveAccess,
       AccessPolicy access,
       Rbac2Policy policy,
-      AuditRecorder audit) {
+      AuditRecorder audit,
+      AuthzInvalidator invalidator,
+      ApplicationEventPublisher events) {
     this.store = store;
     this.effectiveAccess = effectiveAccess;
     this.access = access;
     this.policy = policy;
     this.audit = audit;
+    this.invalidator = invalidator;
+    this.events = events;
   }
 
   /**
@@ -89,7 +100,10 @@ public class DddRoleService implements RoleUseCase {
    */
   public Data.Role create(Data.Identity actor, Data.Name command) {
     access.require(actor, "role.manage");
-    return store.createRole(actor.departmentId(), command.name());
+    invalidator.requireWritable();
+    Data.Role role = store.createRole(actor.departmentId(), command.name());
+    events.publishEvent(AuthzChangedEvent.catalog());
+    return role;
   }
 
   /**
@@ -102,7 +116,9 @@ public class DddRoleService implements RoleUseCase {
   public void update(Data.Identity actor, Long id, Data.Name command) {
     access.require(actor, "role.manage");
     scoped(actor, id);
+    invalidator.requireWritable();
     store.renameRole(id, command.name());
+    events.publishEvent(AuthzChangedEvent.catalog());
   }
 
   /**
@@ -114,7 +130,9 @@ public class DddRoleService implements RoleUseCase {
   public void delete(Data.Identity actor, Long id) {
     access.require(actor, "role.manage");
     scoped(actor, id);
+    invalidator.requireWritable();
     store.deleteRole(id);
+    events.publishEvent(AuthzChangedEvent.catalog());
   }
 
   /**
@@ -140,6 +158,7 @@ public class DddRoleService implements RoleUseCase {
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void grant(Data.Identity actor, Long id, Long permissionId) {
     access.require(actor, "role.manage");
+    invalidator.requireWritable();
     store.lockRole(id);
     Data.Role roleData = scoped(actor, id);
     Role role = new Role(roleData);
@@ -154,6 +173,7 @@ public class DddRoleService implements RoleUseCase {
       throw e;
     }
     store.grantPermission(id, permissionId);
+    events.publishEvent(AuthzChangedEvent.catalog());
     recordPermission(actor, roleData, permissionId, current, true, null);
   }
 
@@ -167,6 +187,7 @@ public class DddRoleService implements RoleUseCase {
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void revoke(Data.Identity actor, Long id, Long permissionId) {
     access.require(actor, "role.manage");
+    invalidator.requireWritable();
     store.lockRole(id);
     Data.Role roleData = scoped(actor, id);
     Role role = new Role(roleData);
@@ -181,6 +202,7 @@ public class DddRoleService implements RoleUseCase {
       throw e;
     }
     store.revokePermission(id, permissionId);
+    events.publishEvent(AuthzChangedEvent.catalog());
     recordPermission(actor, roleData, permissionId, current, false, null);
   }
 
@@ -219,10 +241,12 @@ public class DddRoleService implements RoleUseCase {
    */
   public void inherit(Data.Identity actor, Long id, Long juniorId) {
     access.require(actor, "role.manage");
+    invalidator.requireWritable();
     var role = new Role(scoped(actor, id));
     var junior = store.role(juniorId);
     role.requireBaseRole(junior, effectiveAccess.reachableRoles(List.of(juniorId)));
     store.inheritRole(id, juniorId);
+    events.publishEvent(AuthzChangedEvent.catalog());
     recordInheritance(actor, id, juniorId, AuditEventTypes.ROLE_INHERITANCE_ADDED);
   }
 
@@ -237,7 +261,9 @@ public class DddRoleService implements RoleUseCase {
     access.require(actor, "role.manage");
     scoped(actor, id);
     scoped(actor, juniorId);
+    invalidator.requireWritable();
     store.removeInheritance(id, juniorId);
+    events.publishEvent(AuthzChangedEvent.catalog());
     recordInheritance(actor, id, juniorId, AuditEventTypes.ROLE_INHERITANCE_REMOVED);
   }
 

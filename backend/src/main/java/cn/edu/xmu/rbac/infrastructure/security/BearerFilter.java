@@ -77,6 +77,7 @@ public class BearerFilter extends OncePerRequestFilter {
       String path = request.getRequestURI();
       if (path.equals("/auth/login")
           || path.equals("/actuator/health")
+          || path.startsWith("/actuator/metrics")
           || path.equals("/test-support/backfill")) {
         chain.doFilter(request, response);
         return;

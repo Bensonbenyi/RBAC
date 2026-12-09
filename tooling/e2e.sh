@@ -7,8 +7,10 @@ cd "$ROOT"
 
 CONTAINER="rbac-e2e-db-$$"
 MONGO_CONTAINER="rbac-e2e-mongo-$$"
+REDIS_CONTAINER="rbac-e2e-redis-$$"
 DB_PORT="${E2E_DB_PORT:-13306}"
 MONGO_PORT="${E2E_MONGO_PORT:-13307}"
+REDIS_PORT="${E2E_REDIS_PORT:-13308}"
 API_PORT="${E2E_API_PORT:-18080}"
 DB_NAME="rbac_e2e"
 DB_USER="rbac"
@@ -22,7 +24,7 @@ cleanup() {
     kill "$BACKEND_PID" 2>/dev/null || true
     wait "$BACKEND_PID" 2>/dev/null || true
   fi
-  docker rm -f "$CONTAINER" "$MONGO_CONTAINER" >/dev/null 2>&1 || true
+  docker rm -f "$CONTAINER" "$MONGO_CONTAINER" "$REDIS_CONTAINER" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT INT TERM
 
@@ -76,6 +78,10 @@ docker run -d --name "$MONGO_CONTAINER" --rm \
   -p "127.0.0.1:${MONGO_PORT}:27017" \
   mongo:8.0 >/dev/null
 
+docker run -d --name "$REDIS_CONTAINER" --rm \
+  -p "127.0.0.1:${REDIS_PORT}:6379" \
+  redis:7.4-alpine >/dev/null
+
 echo "等待 Mongo 127.0.0.1:${MONGO_PORT}"
 for _ in $(seq 1 60); do
   if docker exec "$MONGO_CONTAINER" mongosh --quiet --eval 'db.adminCommand({ping:1})' \
@@ -91,6 +97,19 @@ if ! docker exec "$MONGO_CONTAINER" mongosh --quiet --eval 'db.adminCommand({pin
   exit 1
 fi
 
+echo "等待 Redis 127.0.0.1:${REDIS_PORT}"
+for _ in $(seq 1 60); do
+  if docker exec "$REDIS_CONTAINER" redis-cli ping 2>/dev/null | grep -q PONG; then
+    break
+  fi
+  sleep 1
+done
+if ! docker exec "$REDIS_CONTAINER" redis-cli ping 2>/dev/null | grep -q PONG; then
+  docker logs "$REDIS_CONTAINER" >&2 || true
+  echo 'Redis 未能就绪。' >&2
+  exit 1
+fi
+
 DB_URL="jdbc:mysql://127.0.0.1:${DB_PORT}/${DB_NAME}?serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
 echo "启动后端 127.0.0.1:${API_PORT}"
 SERVER_PORT="$API_PORT" \
@@ -103,6 +122,12 @@ SERVER_PORT="$API_PORT" \
   BACKEND_STRATEGY="${BACKEND_STRATEGY:-structured}" \
   APP_TEST_SUPPORT=true \
   MONGODB_URI="mongodb://127.0.0.1:${MONGO_PORT}/rbac_e2e_audit" \
+  SPRING_DATA_REDIS_HOST=127.0.0.1 \
+  SPRING_DATA_REDIS_PORT="$REDIS_PORT" \
+  SPRING_DATA_REDIS_PASSWORD= \
+  AUTHZ_CACHE_TTL=60s \
+  AUTHZ_CACHE_BYPASS=30s \
+  AUTHZ_CACHE_PROBE=5s \
   java -jar "$JAR" >.runtime/e2e-backend.log 2>&1 &
 BACKEND_PID=$!
 

@@ -21,12 +21,12 @@ RBAC_PUBLIC_URL=http://113.44.144.119 ./tooling/build-images.sh
 在 Manager 创建以下外部 Secret。`SECRET_DIR` 指向权限为 700 的凭据目录，其文件权限为 600；文件保存各自的值。
 
 ```sh
-for name in mysql_root_password rbac_db_password course_db_password private_key public_key aes_key hmac_key mongo_root_password mongo_rbac_password; do
+for name in mysql_root_password rbac_db_password course_db_password private_key public_key aes_key hmac_key mongo_root_password mongo_rbac_password redis_password; do
   docker secret create "rbac_v33_$name" "$SECRET_DIR/$name"
 done
 ```
 
-`private_key`、`public_key` 是同一组 RSA PEM；`aes_key`、`hmac_key` 是 Base64 编码的 32 字节密钥，四者均可由 `tooling/generate-keys.sh` 生成到 `.runtime/`，该目录已被 `.gitignore` 排除。两个 Mongo 密码使用 `openssl rand -hex 24` 一类只含十六进制字符的随机值，避免连接串转义问题。密钥只从 Docker Secret 挂载到 `/run/secrets/`，不写入镜像、仓库和日志。`demo_phone` 是合成演示账号手机号。MySQL 首次启动脚本分别创建 `rbac`、`course_project` 数据库及专用账号，数据库迁移由应用启动执行，随后 Hibernate 校验 Spring Data JPA 的实体映射。`mongo` 首次启动时从 Secret 读取 root 密码，创建 `rbac_audit` 库及只含 `readWrite` 的应用账号；`rbac` 服务入口从同一 Secret 拼接连接串。已有卷沿用原数据库和密码；Secret 变更需要同步数据库账号。
+`private_key`、`public_key` 是同一组 RSA PEM；`aes_key`、`hmac_key` 是 Base64 编码的 32 字节密钥，四者均可由 `tooling/generate-keys.sh` 生成到 `.runtime/`，该目录已被 `.gitignore` 排除。两个 Mongo 密码使用 `openssl rand -hex 24` 一类只含十六进制字符的随机值，避免连接串转义问题。`redis_password` 同样建议使用十六进制随机值，Redis 只保存可重建的授权缓存，不持久化。密钥只从 Docker Secret 挂载到 `/run/secrets/`，不写入镜像、仓库和日志。`demo_phone` 是合成演示账号手机号。MySQL 首次启动脚本分别创建 `rbac`、`course_project` 数据库及专用账号，数据库迁移由应用启动执行，随后 Hibernate 校验 Spring Data JPA 的实体映射。`mongo` 首次启动时从 Secret 读取 root 密码，创建 `rbac_audit` 库及只含 `readWrite` 的应用账号；`rbac` 服务入口从同一 Secret 拼接连接串。已有卷沿用原数据库和密码；Secret 变更需要同步数据库账号。
 
 给数据库节点标记 `rbac.db=true`，然后在 Manager 的仓库根目录部署。
 
@@ -38,6 +38,8 @@ docker stack services rbac_v33
 ```
 
 先部署 `mongo` 并等待健康，再部署 `rbac`，避免启动回填期间审计写入失败。默认 `BACKEND_STRATEGY=structured`。设置为 `ddd` 后重部署，可同时选择平台与教师应用各自的 DDD 实现。两种实现使用相同接口和数据库。Stack 更新为 stop-first；等待新任务的环境与 health 都符合目标配置，再执行验收。入口 `/platform/`、`/course/`，反向代理将 `/course-api/auth/*` 转到平台认证接口，其余 `/course-api/*` 去掉前缀后交给教师后端。
+
+`redis` 服务与 `rbac` 应用同节点，使用 `redis:7.4-alpine`，密码来自 Secret，`maxmemory 96mb`、`volatile-lru`，不持久化。授权缓存与版本键都在 Redis 中；Redis 重启后缓存自然回源 MySQL。`rbac` 容器入口从 `/run/secrets/redis_password` 导出 `SPRING_DATA_REDIS_PASSWORD`，Stack 只声明主机、端口和 TTL。Redis 读失败时鉴权自动回源数据库，写请求探活失败返回 503，恢复后递增目录版本并丢弃旧键。
 
 Manager 上两套后端容器的内存上限各为 512 MiB，权限后端的 Java 堆上限为 192 MiB。容器上限为堆、类元数据、JIT 和线程栈预留空间。
 

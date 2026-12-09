@@ -95,6 +95,9 @@ class SecurityBoundaryTest {
             .getContentAsString()
             .contains("SERVICE_UNAVAILABLE"));
     assertStatus(200, "/actuator/health", null);
+    assertStatus(200, "/actuator/metrics", null);
+    assertStatus(200, "/actuator/metrics/rbac.cache.permissions.hit", null);
+    assertStatus(401, "/actuator/info", null);
   }
 
   @Test

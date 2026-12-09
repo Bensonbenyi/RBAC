@@ -236,6 +236,7 @@ abstract class IdentityContract extends ContractFixture {
     assertTrue(
         expect(200, "GET", "/auth/api-permissions/TC", null, course).get("allowed").asBoolean());
     store.revokePermission(roleId("reviewer"), permissionId("course-project-management", "CR"));
+    flushCache();
     assertTrue(
         expect(200, "GET", "/auth/permissions/MCOR", null, course).get("allowed").asBoolean());
     assertFalse(
@@ -246,6 +247,7 @@ abstract class IdentityContract extends ContractFixture {
         expect(200, "GET", "/auth/api-permissions/CR", null, course).get("allowed").asBoolean());
     store.grantPermission(roleId("reviewer"), permissionId("course-project-management", "CR"));
     store.revokePermission(roleId("reviewer"), permissionId("course-project-management", "MCOR"));
+    flushCache();
     assertFalse(
         expect(200, "GET", "/auth/permissions/MCOR", null, course).get("allowed").asBoolean());
     assertTrue(
@@ -265,10 +267,12 @@ abstract class IdentityContract extends ContractFixture {
     for (String code : new String[] {"role.manage", "system.manage", "permission.manage"}) {
       store.revokePermission(roleId("admin"), permissionId("rbac", code));
     }
+    flushCache();
     expect(200, "GET", "/api/roles/options", null, token);
     expect(403, "GET", "/api/roles", null, token);
     expect(403, "GET", "/api/systems/options", null, token);
     store.grantPermission(roleId("admin"), permissionId("rbac", "role.manage"));
+    flushCache();
     expect(200, "GET", "/api/systems/options", null, token);
     long system = systemId("rbac");
     expect(200, "GET", "/api/permissions/options?systemId=" + system, null, token);
@@ -297,6 +301,7 @@ abstract class IdentityContract extends ContractFixture {
     new ResourceDatabasePopulator(new ClassPathResource("db/migration/V2__ui_permissions.sql"))
         .execute(dataSource);
     backfill.run();
+    flushCache();
     assertTrue(
         expect(200, "GET", "/auth/permissions/ui.users", null, token).get("allowed").asBoolean());
     assertTrue(
@@ -304,6 +309,7 @@ abstract class IdentityContract extends ContractFixture {
             .get("allowed")
             .asBoolean());
     store.revokePermission(roleId("admin"), permissionId("rbac", "ui.users"));
+    flushCache();
     assertFalse(
         expect(200, "GET", "/auth/permissions/ui.users", null, token).get("allowed").asBoolean());
     assertTrue(

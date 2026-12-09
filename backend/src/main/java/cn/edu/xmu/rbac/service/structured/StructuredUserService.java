@@ -7,6 +7,7 @@ import cn.edu.xmu.rbac.service.constraint.RbacConstraintViolationException;
 import cn.edu.xmu.rbac.service.port.AuditEvent;
 import cn.edu.xmu.rbac.service.port.AuditEventTypes;
 import cn.edu.xmu.rbac.service.port.AuditRecorder;
+import cn.edu.xmu.rbac.service.port.AuthzInvalidator;
 import cn.edu.xmu.rbac.service.port.Data;
 import cn.edu.xmu.rbac.service.port.ManagementStore;
 import cn.edu.xmu.rbac.service.port.UserUseCase;
@@ -30,6 +31,7 @@ public class StructuredUserService implements UserUseCase {
   private final AccessPolicy access;
   private final Rbac2Policy policy;
   private final AuditRecorder audit;
+  private final AuthzInvalidator invalidator;
 
   /**
    * 注入用户所需的协作组件.
@@ -38,13 +40,19 @@ public class StructuredUserService implements UserUseCase {
    * @param access 检查目标许可和部门归属的组件
    * @param policy 校验关系约束的领域策略
    * @param audit 审计事件写入端口
+   * @param invalidator 写前探活与提交后版本递增
    */
   public StructuredUserService(
-      ManagementStore store, AccessPolicy access, Rbac2Policy policy, AuditRecorder audit) {
+      ManagementStore store,
+      AccessPolicy access,
+      Rbac2Policy policy,
+      AuditRecorder audit,
+      AuthzInvalidator invalidator) {
     this.store = store;
     this.access = access;
     this.policy = policy;
     this.audit = audit;
+    this.invalidator = invalidator;
   }
 
   /**
@@ -96,6 +104,7 @@ public class StructuredUserService implements UserUseCase {
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void assign(Data.Identity actor, Long userId, Long roleId) {
     access.require(actor, "user.role.assign");
+    invalidator.requireWritable();
     store.lockUser(userId);
     Data.User user = scoped(actor, userId);
     store.lockRole(roleId);
@@ -111,6 +120,7 @@ public class StructuredUserService implements UserUseCase {
       throw e;
     }
     store.assignRole(userId, roleId);
+    invalidator.afterUserChange(userId);
     record(actor, user, roleId, current, AuditEventTypes.USER_ROLE_ASSIGNED, true, null);
   }
 
@@ -124,6 +134,7 @@ public class StructuredUserService implements UserUseCase {
   @Transactional(isolation = Isolation.READ_COMMITTED)
   public void revoke(Data.Identity actor, Long userId, Long roleId) {
     access.require(actor, "user.role.assign");
+    invalidator.requireWritable();
     store.lockUser(userId);
     Data.User user = scoped(actor, userId);
     store.lockRole(roleId);
@@ -139,6 +150,7 @@ public class StructuredUserService implements UserUseCase {
       throw e;
     }
     store.revokeRole(userId, roleId);
+    invalidator.afterUserChange(userId);
     record(actor, user, roleId, current, AuditEventTypes.USER_ROLE_REVOKED, false, null);
   }
 

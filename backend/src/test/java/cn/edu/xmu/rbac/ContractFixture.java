@@ -30,11 +30,14 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.redis.core.RedisCallback;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.mongodb.MongoDBContainer;
 import org.testcontainers.mysql.MySQLContainer;
 import tools.jackson.databind.JsonNode;
@@ -49,6 +52,8 @@ abstract class ContractFixture {
 
   static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("rbac_test");
   static final MongoDBContainer MONGO = new MongoDBContainer("mongo:8.0");
+  static final GenericContainer<?> REDIS =
+      new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379);
   static final Path KEYS;
 
   static {
@@ -68,6 +73,7 @@ abstract class ContractFixture {
       Files.writeString(KEYS.resolve("hmac.key"), Base64.getEncoder().encodeToString(hmac) + "\n");
       MYSQL.start();
       MONGO.start();
+      REDIS.start();
     } catch (Exception e) {
       throw new ExceptionInInitializerError(e);
     }
@@ -91,6 +97,8 @@ abstract class ContractFixture {
     p.add("spring.datasource.username", MYSQL::getUsername);
     p.add("spring.datasource.password", MYSQL::getPassword);
     p.add("spring.mongodb.uri", () -> MONGO.getConnectionString() + "/rbac_test_audit");
+    p.add("spring.data.redis.host", REDIS::getHost);
+    p.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
     p.add("app.jwt.private-key", () -> KEYS.resolve("private.pem").toUri().toString());
     p.add("app.jwt.public-key", () -> KEYS.resolve("public.pem").toUri().toString());
     p.add("app.crypto.aes-key", () -> "file:" + KEYS.resolve("aes.key"));
@@ -104,6 +112,7 @@ abstract class ContractFixture {
   @Autowired PlatformTransactionManager transactions;
   @Autowired DataSource dataSource;
   @Autowired MongoTemplate mongo;
+  @Autowired StringRedisTemplate redis;
   @Autowired ManagementStore store;
   @Autowired EffectiveAccessStore effectiveAccess;
   @Autowired CryptoBackfill backfill;
@@ -151,6 +160,17 @@ abstract class ContractFixture {
     new ResourceDatabasePopulator(new ClassPathResource("demo.sql")).execute(dataSource);
     backfill.run();
     mongo.remove(new Query(), AuditLogDocument.class);
+    flushCache();
+  }
+
+  /** 清除 Redis 中的授权缓存与版本键；直接改库的测试必须调用. */
+  void flushCache() {
+    redis.execute(
+        (RedisCallback<Void>)
+            connection -> {
+              connection.serverCommands().flushDb();
+              return null;
+            });
   }
 
   HttpResponse<String> call(String method, String path, String body, String credential)
@@ -246,6 +266,7 @@ abstract class ContractFixture {
     var populator = new ResourceDatabasePopulator(resource);
     populator.setSqlScriptEncoding("UTF-8");
     populator.execute(dataSource);
+    flushCache();
   }
 
   long departmentId(String name) {

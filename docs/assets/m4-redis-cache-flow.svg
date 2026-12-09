@@ -1,0 +1,69 @@
+<svg viewBox="0 0 760 454" width="760" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    text { font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-purple" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#a855f7"/>
+    </marker>
+  </defs>
+
+  <text x="380" y="32" font-size="16" fill="#1e293b" text-anchor="middle">授权读缓存与提交后失效</text>
+
+  <!-- 左组：x=15, y=40, width=350, height=389, bottom=429 -->
+  <rect x="15" y="40" width="350" height="389" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6,4"/>
+  <text x="25" y="54" font-size="11" fill="#64748b">鉴权读路径</text>
+
+  <!-- 右组：x=415, y=40, width=330, height=389, bottom=429 -->
+  <rect x="415" y="40" width="330" height="389" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="6,4"/>
+  <text x="425" y="54" font-size="11" fill="#64748b">写事务边界</text>
+
+  <!-- 左列纵向箭头 -->
+  <path d="M190,124 L190,134" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M190,194 L190,204" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M190,264 L190,274" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M190,334 L190,344" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 右列纵向箭头 -->
+  <path d="M580,124 L580,134" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M580,194 L580,204" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M580,264 L580,274" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M580,334 L580,344" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- 版本递增：右列 box4 左边缘 430 → 左列 box3 右边缘 350 -->
+  <path d="M425,307 C 400,307 385,237 361,237" fill="none" stroke="#a855f7" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow-purple)"/>
+
+  <!-- 左列 box：x=30, width=320 -->
+  <rect x="30" y="65" width="320" height="54" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <rect x="30" y="145" width="320" height="44" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+  <rect x="30" y="215" width="320" height="44" rx="6" fill="#f3e8ff" stroke="#a855f7"/>
+  <rect x="30" y="285" width="320" height="44" rx="6" fill="#d1fae5" stroke="#22c55e"/>
+  <rect x="30" y="355" width="320" height="54" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+
+  <text x="190" y="87" font-size="12" fill="#1e40af" text-anchor="middle">读请求：BearerFilter / AccessPolicy</text>
+  <text x="190" y="105" font-size="12" fill="#1e40af" text-anchor="middle">AuthService.me</text>
+  <text x="190" y="171" font-size="12" fill="#b45309" text-anchor="middle">AuthzRequestCache（请求作用域）</text>
+  <text x="190" y="241" font-size="12" fill="#6b21a8" text-anchor="middle">MGET rbac:authz:uv / cv</text>
+  <text x="190" y="311" font-size="12" fill="#166534" text-anchor="middle">GET 缓存值（权限码 / 角色名，TTL 60s）</text>
+  <text x="190" y="377" font-size="12" fill="#b45309" text-anchor="middle">未命中：单飞回源 MySQL</text>
+  <text x="190" y="395" font-size="12" fill="#b45309" text-anchor="middle">写缓存 TTL 60s</text>
+
+  <!-- 右列 box：x=430, width=300 -->
+  <rect x="430" y="65" width="300" height="54" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <rect x="430" y="145" width="300" height="44" rx="6" fill="#fce7f3" stroke="#ec4899"/>
+  <rect x="430" y="215" width="300" height="44" rx="6" fill="#d1fae5" stroke="#22c55e"/>
+  <rect x="430" y="285" width="300" height="44" rx="6" fill="#f3e8ff" stroke="#a855f7"/>
+  <rect x="430" y="355" width="300" height="44" rx="6" fill="#d1fae5" stroke="#22c55e"/>
+
+  <text x="580" y="87" font-size="12" fill="#1e40af" text-anchor="middle">写用例（提交前探活）</text>
+  <text x="580" y="105" font-size="12" fill="#1e40af" text-anchor="middle">授权 · 撤权 · 继承 · 角色</text>
+  <text x="580" y="171" font-size="12" fill="#9d174d" text-anchor="middle">PING 探活；失败 503 回滚</text>
+  <text x="580" y="241" font-size="12" fill="#166534" text-anchor="middle">MySQL 提交</text>
+  <text x="580" y="311" font-size="12" fill="#6b21a8" text-anchor="middle">afterCommit INCR uv / cv</text>
+  <text x="580" y="377" font-size="12" fill="#166534" text-anchor="middle">旧键废弃，TTL 回收</text>
+
+  <text x="390" y="228" font-size="10" fill="#6b21a8" text-anchor="middle">版本递增</text>
+</svg>
