@@ -74,7 +74,7 @@ test.describe('部门、业务系统与权限目录', () => {
     const totalNodes = treeNodeCount(codes);
     const uiDescendants = treeNodeCount(codes, 'ui.');
 
-    await expect(page.getByText('共 20 个权限')).toBeVisible();
+    await expect(page.getByText('共 23 个权限')).toBeVisible();
     await expectTableRows(page, totalNodes);
     await expect(page.getByRole('cell', { name: 'ui.users', exact: true })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'user.view', exact: true })).toBeVisible();

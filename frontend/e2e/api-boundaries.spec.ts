@@ -164,8 +164,8 @@ fixtureTest.describe('接口边界与鉴权边界（浏览器代理到后端与�
       );
       await expectProblem(
         await login({ username: 'admin', password: '1'.repeat(256), systems: ['rbac'] }),
-        401,
-        'UNAUTHORIZED',
+        400,
+        'INVALID_PASSWORD_LENGTH',
       );
       await expectProblem(
         await login({ username: 'admin', password: '13800000000', systems: [] }),

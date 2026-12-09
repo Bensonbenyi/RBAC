@@ -1,13 +1,19 @@
 package cn.edu.xmu.rbac.service.ddd;
 
 import cn.edu.xmu.rbac.service.constraint.Rbac2Policy;
+import cn.edu.xmu.rbac.service.constraint.RbacConstraintViolationException;
 import cn.edu.xmu.rbac.service.ddd.domain.User;
+import cn.edu.xmu.rbac.service.port.AuditEvent;
+import cn.edu.xmu.rbac.service.port.AuditEventTypes;
+import cn.edu.xmu.rbac.service.port.AuditRecorder;
 import cn.edu.xmu.rbac.service.port.Data;
 import cn.edu.xmu.rbac.service.port.ManagementStore;
 import cn.edu.xmu.rbac.service.port.UserUseCase;
 import cn.edu.xmu.rbac.service.security.AccessPolicy;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -22,6 +28,7 @@ public class DddUserService implements UserUseCase {
   private final ManagementStore store;
   private final AccessPolicy access;
   private final Rbac2Policy policy;
+  private final AuditRecorder audit;
 
   /**
    * 注入用户所需的协作组件.
@@ -29,11 +36,14 @@ public class DddUserService implements UserUseCase {
    * @param store 管理数据读写端口
    * @param access 检查目标许可和部门归属的组件
    * @param policy 校验关系约束的领域策略
+   * @param audit 审计事件写入端口
    */
-  public DddUserService(ManagementStore store, AccessPolicy access, Rbac2Policy policy) {
+  public DddUserService(
+      ManagementStore store, AccessPolicy access, Rbac2Policy policy, AuditRecorder audit) {
     this.store = store;
     this.access = access;
     this.policy = policy;
+    this.audit = audit;
   }
 
   /**
@@ -86,13 +96,20 @@ public class DddUserService implements UserUseCase {
   public void assign(Data.Identity actor, Long userId, Long roleId) {
     access.require(actor, "user.role.assign");
     store.lockUser(userId);
-    User user = new User(scoped(actor, userId));
+    Data.User userData = scoped(actor, userId);
+    User user = new User(userData);
     store.lockRole(roleId);
     Data.Role role = store.role(roleId);
     Set<Long> current =
         store.userRoles(userId).stream().map(Data.Role::id).collect(Collectors.toSet());
-    user.assign(role, current, policy, actor);
+    try {
+      user.assign(role, current, policy, actor);
+    } catch (RbacConstraintViolationException e) {
+      record(actor, userData, roleId, current, AuditEventTypes.USER_ROLE_ASSIGNED, true, e);
+      throw e;
+    }
     store.assignRole(userId, roleId);
+    record(actor, userData, roleId, current, AuditEventTypes.USER_ROLE_ASSIGNED, true, null);
   }
 
   /**
@@ -106,12 +123,64 @@ public class DddUserService implements UserUseCase {
   public void revoke(Data.Identity actor, Long userId, Long roleId) {
     access.require(actor, "user.role.assign");
     store.lockUser(userId);
-    User user = new User(scoped(actor, userId));
+    Data.User userData = scoped(actor, userId);
+    User user = new User(userData);
     store.lockRole(roleId);
     Data.Role role = store.role(roleId);
     Set<Long> current =
         store.userRoles(userId).stream().map(Data.Role::id).collect(Collectors.toSet());
-    user.revoke(role, current, policy, actor);
+    try {
+      user.revoke(role, current, policy, actor);
+    } catch (RbacConstraintViolationException e) {
+      record(actor, userData, roleId, current, AuditEventTypes.USER_ROLE_REVOKED, false, e);
+      throw e;
+    }
     store.revokeRole(userId, roleId);
+    record(actor, userData, roleId, current, AuditEventTypes.USER_ROLE_REVOKED, false, null);
+  }
+
+  /**
+   * 写入用户角色变更结果；约束拒绝时前后集合相同.
+   *
+   * @param actor 当前已认证账号及其系统、部门和会话
+   * @param user 目标用户
+   * @param roleId 目标角色编号
+   * @param current 变更前角色集合
+   * @param eventType 事件类型
+   * @param add 是否为添加关系
+   * @param violation 约束拒绝；成功时为 null
+   */
+  private void record(
+      Data.Identity actor,
+      Data.User user,
+      Long roleId,
+      Set<Long> current,
+      String eventType,
+      boolean add,
+      RbacConstraintViolationException violation) {
+    List<Long> before = current.stream().sorted().toList();
+    List<Long> after;
+    if (violation != null) {
+      after = before;
+    } else {
+      Set<Long> changed = new TreeSet<>(current);
+      if (add) {
+        changed.add(roleId);
+      } else {
+        changed.remove(roleId);
+      }
+      after = List.copyOf(changed);
+    }
+    audit.record(
+        AuditEvent.builder()
+            .event(eventType, violation == null ? AuditEventTypes.SUCCESS : AuditEventTypes.DENY)
+            .actor(actor.userId(), store.user(actor.userId()).username(), actor.departmentId())
+            .targetSystem(actor.systemKey())
+            .scope(user.departmentId())
+            .action(add ? "assignRole" : "revokeRole")
+            .target("USER_ROLE", user.id() + ":" + roleId)
+            .changes(Map.of("roleIds", before), Map.of("roleIds", after))
+            .reason(violation == null ? null : violation.constraintKey())
+            .build());
   }
 }

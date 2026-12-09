@@ -7,11 +7,15 @@ import cn.edu.xmu.rbac.core.constraint.ConstraintParameterRegistry;
 import cn.edu.xmu.rbac.core.constraint.ConstraintRegistry;
 import cn.edu.xmu.rbac.core.constraint.RelationConstraint;
 import cn.edu.xmu.rbac.core.constraint.UnknownConstraintTypeException;
+import cn.edu.xmu.rbac.service.port.AuditEvent;
+import cn.edu.xmu.rbac.service.port.AuditEventTypes;
+import cn.edu.xmu.rbac.service.port.AuditRecorder;
 import cn.edu.xmu.rbac.service.port.BusinessException;
 import cn.edu.xmu.rbac.service.port.ConstraintStore;
 import cn.edu.xmu.rbac.service.port.ConstraintUseCase;
 import cn.edu.xmu.rbac.service.port.Data;
 import cn.edu.xmu.rbac.service.security.AccessPolicy;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -31,6 +35,7 @@ public class ConstraintManagementService implements ConstraintUseCase {
   private final AccessPolicy access;
   private final ConstraintRegistry constraints;
   private final ConstraintParameterRegistry parameters;
+  private final AuditRecorder audit;
 
   /**
    * 注入约束存储、权限检查和两个注册表.
@@ -39,16 +44,19 @@ public class ConstraintManagementService implements ConstraintUseCase {
    * @param access 检查目标许可和部门归属的组件
    * @param constraints 约束求值策略注册表
    * @param parameters 参数解析器注册表
+   * @param audit 审计事件写入端口
    */
   public ConstraintManagementService(
       ConstraintStore store,
       AccessPolicy access,
       ConstraintRegistry constraints,
-      ConstraintParameterRegistry parameters) {
+      ConstraintParameterRegistry parameters,
+      AuditRecorder audit) {
     this.store = store;
     this.access = access;
     this.constraints = constraints;
     this.parameters = parameters;
+    this.audit = audit;
   }
 
   /**
@@ -107,18 +115,21 @@ public class ConstraintManagementService implements ConstraintUseCase {
             null,
             command.enabled());
     try {
-      return store.createConstraint(
-          new Data.Constraint(
-              null,
-              command.key(),
-              command.name(),
-              command.type(),
-              command.relationType(),
-              command.scopeType(),
-              command.scopeRef(),
-              parsed,
-              command.enabled(),
-              command.description()));
+      Data.Constraint created =
+          store.createConstraint(
+              new Data.Constraint(
+                  null,
+                  command.key(),
+                  command.name(),
+                  command.type(),
+                  command.relationType(),
+                  command.scopeType(),
+                  command.scopeRef(),
+                  parsed,
+                  command.enabled(),
+                  command.description()));
+      record(actor, AuditEventTypes.CONSTRAINT_CREATED, "createConstraint", null, created);
+      return created;
     } catch (DataIntegrityViolationException e) {
       String message = e.getMostSpecificCause().getMessage();
       if (message != null && message.contains(KEY_CONSTRAINT)) {
@@ -156,7 +167,7 @@ public class ConstraintManagementService implements ConstraintUseCase {
             name,
             id,
             enabled);
-    store.updateConstraint(
+    Data.Constraint updated =
         new Data.Constraint(
             id,
             current.key(),
@@ -167,7 +178,9 @@ public class ConstraintManagementService implements ConstraintUseCase {
             current.scopeRef(),
             parsed,
             enabled,
-            description));
+            description);
+    store.updateConstraint(updated);
+    record(actor, AuditEventTypes.CONSTRAINT_UPDATED, "updateConstraint", current, updated);
   }
 
   /**
@@ -179,8 +192,9 @@ public class ConstraintManagementService implements ConstraintUseCase {
   @Override
   public void delete(Data.Identity actor, Long id) {
     access.require(actor, PERMISSION);
-    store.constraint(id);
+    Data.Constraint current = store.constraint(id);
     store.deleteConstraint(id);
+    record(actor, AuditEventTypes.CONSTRAINT_DELETED, "deleteConstraint", current, null);
   }
 
   /**
@@ -252,6 +266,66 @@ public class ConstraintManagementService implements ConstraintUseCase {
     if ("SYSTEM".equals(scopeType) && !"ROLE_PERMISSION".equals(relationType)) {
       throw invalid("scopeType", "系统作用域只适用于角色权限关系");
     }
+  }
+
+  /**
+   * 写入约束定义变更的审计.
+   *
+   * @param actor 当前已认证账号及其系统、部门和会话
+   * @param eventType 事件类型
+   * @param action 用例动作
+   * @param before 变更前定义；新建时为 null
+   * @param after 变更后定义；删除时为 null
+   */
+  private void record(
+      Data.Identity actor,
+      String eventType,
+      String action,
+      Data.Constraint before,
+      Data.Constraint after) {
+    Data.Constraint target = after == null ? before : after;
+    audit.record(
+        AuditEvent.builder()
+            .event(eventType, AuditEventTypes.SUCCESS)
+            .actor(actor.userId(), null, actor.departmentId())
+            .targetSystem(actor.systemKey())
+            .scope(scopeOf(target))
+            .action(action)
+            .target("CONSTRAINT", String.valueOf(target.id()))
+            .changes(fields(before), fields(after))
+            .build());
+  }
+
+  /**
+   * 部门作用域的约束归入部门事件，其余为系统级.
+   *
+   * @param constraint 约束定义
+   * @return 部门编号或 null
+   */
+  private static Long scopeOf(Data.Constraint constraint) {
+    return "DEPARTMENT".equals(constraint.scopeType()) ? constraint.scopeRef() : null;
+  }
+
+  /**
+   * 约束定义的白名单字段.
+   *
+   * @param constraint 约束定义
+   * @return 字段映射；输入为 null 时返回 null
+   */
+  private static Map<String, Object> fields(Data.Constraint constraint) {
+    if (constraint == null) {
+      return null;
+    }
+    Map<String, Object> fields = new LinkedHashMap<>();
+    fields.put("constraintKey", constraint.key());
+    fields.put("constraintName", constraint.name());
+    fields.put("constraintType", constraint.type());
+    fields.put("relationType", constraint.relationType());
+    fields.put("scopeType", constraint.scopeType());
+    fields.put("scopeRef", constraint.scopeRef());
+    fields.put("enabled", constraint.enabled());
+    fields.put("parameters", constraint.parameters());
+    return fields;
   }
 
   /**

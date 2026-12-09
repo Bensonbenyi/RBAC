@@ -2,6 +2,9 @@ package cn.edu.xmu.rbac.infrastructure.security;
 
 import cn.edu.xmu.rbac.core.crypto.DataIntegrityException;
 import cn.edu.xmu.rbac.service.auth.AuthService;
+import cn.edu.xmu.rbac.service.port.AuditEvent;
+import cn.edu.xmu.rbac.service.port.AuditEventTypes;
+import cn.edu.xmu.rbac.service.port.AuditRecorder;
 import cn.edu.xmu.rbac.service.port.BusinessException;
 import cn.edu.xmu.rbac.service.port.Data;
 import cn.edu.xmu.rbac.service.port.EffectiveAccessStore;
@@ -32,6 +35,7 @@ public class BearerFilter extends OncePerRequestFilter {
   private final SessionStore sessions;
   private final ManagementStore store;
   private final EffectiveAccessStore effectiveAccess;
+  private final AuditRecorder audit;
 
   /**
    * 构造请求鉴权过滤器，账号、会话及当前授权分别查询.
@@ -40,16 +44,19 @@ public class BearerFilter extends OncePerRequestFilter {
    * @param sessions 查询和撤销登录会话的端口
    * @param store 管理数据读写端口
    * @param effectiveAccess 查询角色继承与有效权限的端口
+   * @param audit 审计事件写入端口
    */
   public BearerFilter(
       JwtDecoder decoder,
       SessionStore sessions,
       ManagementStore store,
-      EffectiveAccessStore effectiveAccess) {
+      EffectiveAccessStore effectiveAccess,
+      AuditRecorder audit) {
     this.decoder = decoder;
     this.sessions = sessions;
     this.store = store;
     this.effectiveAccess = effectiveAccess;
+    this.audit = audit;
   }
 
   /**
@@ -68,7 +75,9 @@ public class BearerFilter extends OncePerRequestFilter {
     long start = System.nanoTime();
     try {
       String path = request.getRequestURI();
-      if (path.equals("/auth/login") || path.equals("/actuator/health")) {
+      if (path.equals("/auth/login")
+          || path.equals("/actuator/health")
+          || path.equals("/test-support/backfill")) {
         chain.doFilter(request, response);
         return;
       }
@@ -102,6 +111,19 @@ public class BearerFilter extends OncePerRequestFilter {
       if (!token.getAudience().contains(target)
           || (!logout
               && !effectiveAccess.permissionsForUser(user.id(), target).contains("login"))) {
+        audit.record(
+            AuditEvent.builder()
+                .event(AuditEventTypes.AUTHORIZATION_DENIED, AuditEventTypes.DENY)
+                .actor(user.id(), user.username(), user.departmentId())
+                .targetSystem(target)
+                .scope(user.departmentId())
+                .action(request.getMethod() + " " + path)
+                .target("SYSTEM", target)
+                .reason(
+                    token.getAudience().contains(target)
+                        ? "LOGIN_NOT_ALLOWED"
+                        : "TARGET_NOT_ALLOWED")
+                .build());
         throw BusinessException.forbidden();
       }
       Data.Identity identity =

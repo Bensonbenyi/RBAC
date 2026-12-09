@@ -17,6 +17,7 @@ import cn.edu.xmu.rbac.service.auth.AuthService;
 import cn.edu.xmu.rbac.service.auth.OperationPermissions;
 import cn.edu.xmu.rbac.service.auth.SelectionService;
 import cn.edu.xmu.rbac.service.auth.UiPermissions;
+import cn.edu.xmu.rbac.service.port.AuditRecorder;
 import cn.edu.xmu.rbac.service.port.BusinessException;
 import cn.edu.xmu.rbac.service.port.Data;
 import cn.edu.xmu.rbac.service.port.EffectiveAccessStore;
@@ -40,8 +41,10 @@ class SecurityBoundaryTest {
   private final SessionStore sessions = mock(SessionStore.class);
   private final ManagementStore store = mock(ManagementStore.class);
   private final EffectiveAccessStore permissions = mock(EffectiveAccessStore.class);
-  private final AccessPolicy access = new AccessPolicy(permissions);
-  private final BearerFilter bearer = new BearerFilter(decoder, sessions, store, permissions);
+  private final AuditRecorder audit = mock(AuditRecorder.class);
+  private final AccessPolicy access = new AccessPolicy(permissions, audit);
+  private final BearerFilter bearer =
+      new BearerFilter(decoder, sessions, store, permissions, audit);
   private final Data.Identity actor = new Data.Identity(1L, 2L, "rbac", "session");
   private final Instant expires = Instant.now().plusSeconds(120);
 
@@ -160,6 +163,16 @@ class SecurityBoundaryTest {
         request, response, (req, res) -> assertEquals(actor, new CurrentIdentity().get()));
     assertEquals(200, response.getStatus());
     assertNull(SecurityContextHolder.getContext().getAuthentication());
+  }
+
+  @Test
+  void letsTestSupportBackfillThroughWithoutToken() throws Exception {
+    var response = new MockHttpServletResponse();
+    bearer.doFilter(
+        new MockHttpServletRequest("POST", "/test-support/backfill"),
+        response,
+        (request, result) -> {});
+    assertEquals(200, response.getStatus());
   }
 
   @Test

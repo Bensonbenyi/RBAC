@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import cn.edu.xmu.rbac.service.port.AuditEvent;
@@ -37,7 +36,7 @@ class AuthServiceTest {
           store,
           effectiveAccess,
           sessions,
-          new AccessPolicy(effectiveAccess),
+          new AccessPolicy(effectiveAccess, audit),
           mock(JwtEncoder.class),
           Duration.ofMinutes(30),
           "rbac",
@@ -54,7 +53,7 @@ class AuthServiceTest {
         assertThrows(
             BusinessException.class, () -> service.changePassword(actor, null, "new-password"));
     assertEquals(401, error.status());
-    verifyNoInteractions(audit);
+    assertDenied();
   }
 
   @Test
@@ -67,7 +66,7 @@ class AuthServiceTest {
             BusinessException.class,
             () -> service.changePassword(actor, "old-password", "new-password"));
     assertEquals(401, error.status());
-    verifyNoInteractions(audit);
+    assertDenied();
   }
 
   @Test
@@ -80,7 +79,7 @@ class AuthServiceTest {
             BusinessException.class,
             () -> service.changePassword(actor, "wrong-password", "new-password"));
     assertEquals(401, error.status());
-    verifyNoInteractions(audit);
+    assertDenied();
   }
 
   @Test
@@ -101,5 +100,13 @@ class AuthServiceTest {
     assertEquals("PASSWORD_CHANGED", event.getValue().eventType());
     assertEquals("SUCCESS", event.getValue().outcome());
     assertEquals(1L, event.getValue().actorId());
+  }
+
+  private void assertDenied() {
+    ArgumentCaptor<AuditEvent> event = ArgumentCaptor.forClass(AuditEvent.class);
+    verify(audit).record(event.capture());
+    assertEquals("PASSWORD_CHANGED", event.getValue().eventType());
+    assertEquals("DENY", event.getValue().outcome());
+    assertEquals("INVALID_CREDENTIALS", event.getValue().reasonCode());
   }
 }

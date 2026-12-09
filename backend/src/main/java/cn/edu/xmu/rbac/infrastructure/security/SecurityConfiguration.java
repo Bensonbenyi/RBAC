@@ -1,5 +1,6 @@
 package cn.edu.xmu.rbac.infrastructure.security;
 
+import cn.edu.xmu.rbac.service.port.AuditRecorder;
 import cn.edu.xmu.rbac.service.port.EffectiveAccessStore;
 import cn.edu.xmu.rbac.service.port.ManagementStore;
 import cn.edu.xmu.rbac.service.port.SessionStore;
@@ -26,6 +27,7 @@ public class SecurityConfiguration {
    * @param sessions 查询和撤销登录会话的端口
    * @param store 管理数据读写端口
    * @param effectiveAccess 查询角色继承与有效权限的端口
+   * @param audit 审计事件写入端口
    * @param allowedOrigins 允许跨域访问统一身份接口的网页来源
    * @return 用于当前 HTTP 请求的 Spring Security 过滤链
    * @throws Exception 安全配置或密钥加载失败
@@ -37,6 +39,7 @@ public class SecurityConfiguration {
       SessionStore sessions,
       ManagementStore store,
       EffectiveAccessStore effectiveAccess,
+      AuditRecorder audit,
       @Value("${app.cors.allowed-origins:}") List<String> allowedOrigins)
       throws Exception {
     // 接入网页发送 Bearer 令牌，预检由 Spring 处理，业务请求继续经过鉴权。
@@ -51,7 +54,7 @@ public class SecurityConfiguration {
         .sessionManagement(c -> c.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(c -> c.anyRequest().permitAll())
         .addFilterBefore(
-            new BearerFilter(decoder, sessions, store, effectiveAccess),
+            new BearerFilter(decoder, sessions, store, effectiveAccess, audit),
             UsernamePasswordAuthenticationFilter.class)
         .build();
   }

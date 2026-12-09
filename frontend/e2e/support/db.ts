@@ -57,6 +57,10 @@ export async function resetDatabase(): Promise<void> {
     fs.readFileSync(ROUND3_SQL, 'utf8'),
   ].join('\n');
   await connection().query(sql);
+  // 重建后密码哈希和 HMAC 为空，调用仅测试环境开放的回填入口。
+  const api = process.env.E2E_API_URL ?? 'http://127.0.0.1:18080';
+  const backfill = await fetch(`${api}/test-support/backfill`, { method: 'POST' });
+  if (!backfill.ok) throw new Error(`测试数据回填失败：${backfill.status}`);
 }
 
 /** 查询多行，供测试直接核对数据库落库结果。 */

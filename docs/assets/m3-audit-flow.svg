@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" width="1000" height="470" role="img" aria-labelledby="title desc">
+  <title id="title">MongoDB 审计写入与查询流程</title>
+  <desc id="desc">业务用例同步写入审计文档，插入失败返回 503 并回滚 MySQL；查询按权限和部门范围筛选并支持 CSV 导出。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .title { font: 600 19px 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #0f172a; }
+      .section { font: 600 15px 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #334155; }
+      .box-title { font: 600 14px 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #0f172a; }
+      .box-sub { font: 12px 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #475569; }
+      .label { font: 12px 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #475569; }
+      .note { font: 12px 'PingFang SC', 'Microsoft YaHei', sans-serif; fill: #64748b; }
+      .box { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+      .mongo { fill: #ecfdf5; stroke: #6ee7b7; }
+      .fail { fill: #fef2f2; stroke: #fecaca; }
+      .mysql { fill: #eff6ff; stroke: #bfdbfe; }
+      .line { fill: none; stroke: #475569; stroke-width: 1.4; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <text x="500" y="38" text-anchor="middle" class="title">MongoDB 审计：同步写入，失败即回滚</text>
+
+  <text x="60" y="76" class="section">写入路径</text>
+  <rect x="60" y="96" width="160" height="60" rx="8" class="box"/>
+  <text x="140" y="120" text-anchor="middle" class="box-title">业务用例</text>
+  <text x="140" y="140" text-anchor="middle" class="box-sub">分配角色 / 登录 / 约束变更</text>
+
+  <rect x="270" y="96" width="160" height="60" rx="8" class="box"/>
+  <text x="350" y="120" text-anchor="middle" class="box-title">MongoAuditRecorder</text>
+  <text x="350" y="140" text-anchor="middle" class="box-sub">同步插入，不异步</text>
+
+  <rect x="480" y="96" width="160" height="60" rx="8" class="box"/>
+  <text x="560" y="120" text-anchor="middle" class="box-title">AuditSanitizer</text>
+  <text x="560" y="140" text-anchor="middle" class="box-sub">白名单 · 脱敏 · 截断</text>
+
+  <rect x="700" y="96" width="200" height="60" rx="8" class="mongo"/>
+  <text x="800" y="120" text-anchor="middle" class="box-title">audit_log 集合</text>
+  <text x="800" y="140" text-anchor="middle" class="box-sub">MongoDB · 一条事件一个文档</text>
+
+  <line x1="220" y1="126" x2="266" y2="126" class="line"/>
+  <line x1="430" y1="126" x2="476" y2="126" class="line"/>
+  <line x1="640" y1="126" x2="696" y2="126" class="line"/>
+
+  <rect x="450" y="206" width="220" height="62" rx="8" class="fail"/>
+  <text x="560" y="230" text-anchor="middle" class="box-title">AuditUnavailableException</text>
+  <text x="560" y="250" text-anchor="middle" class="box-sub">HTTP 503 AUDIT_UNAVAILABLE</text>
+  <line x1="560" y1="156" x2="560" y2="202" class="line"/>
+  <text x="572" y="184" class="label">插入异常</text>
+
+  <rect x="240" y="206" width="170" height="62" rx="8" class="fail"/>
+  <text x="325" y="230" text-anchor="middle" class="box-title">MySQL 事务回滚</text>
+  <text x="325" y="250" text-anchor="middle" class="box-sub">无关联写入，登录不返回令牌</text>
+  <line x1="460" y1="237" x2="414" y2="237" class="line"/>
+  <text x="430" y="226" class="label">抛出</text>
+
+  <rect x="700" y="206" width="200" height="62" rx="8" class="mysql"/>
+  <text x="800" y="230" text-anchor="middle" class="box-title">MySQL 提交</text>
+  <text x="800" y="250" text-anchor="middle" class="box-sub">插入成功后才提交业务事务</text>
+  <line x1="800" y1="156" x2="800" y2="202" class="line"/>
+  <text x="812" y="184" class="label">插入成功</text>
+
+  <line x1="60" y1="296" x2="940" y2="296" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="60" y="332" class="section">查询与导出</text>
+  <rect x="60" y="352" width="180" height="60" rx="8" class="box"/>
+  <text x="150" y="376" text-anchor="middle" class="box-title">AuditController</text>
+  <text x="150" y="396" text-anchor="middle" class="box-sub">GET /api/audit-logs</text>
+
+  <rect x="290" y="352" width="190" height="60" rx="8" class="box"/>
+  <text x="385" y="376" text-anchor="middle" class="box-title">AuditQueryService</text>
+  <text x="385" y="396" text-anchor="middle" class="box-sub">audit.view · 部门范围</text>
+
+  <rect x="530" y="352" width="200" height="60" rx="8" class="box"/>
+  <text x="630" y="376" text-anchor="middle" class="box-title">MongoAuditLogStore</text>
+  <text x="630" y="396" text-anchor="middle" class="box-sub">筛选 · 分页 · 时间倒序</text>
+
+  <rect x="780" y="352" width="160" height="60" rx="8" class="mongo"/>
+  <text x="860" y="376" text-anchor="middle" class="box-title">audit_log</text>
+  <text x="860" y="396" text-anchor="middle" class="box-sub">同一集合</text>
+
+  <line x1="240" y1="382" x2="286" y2="382" class="line"/>
+  <line x1="480" y1="382" x2="526" y2="382" class="line"/>
+  <line x1="730" y1="382" x2="776" y2="382" class="line"/>
+
+  <text x="60" y="450" class="note">导出复用同一筛选条件，CSV 最多 10,000 行；无 audit.view.all 时只查询操作者所属部门，系统级事件仅全量权限可见。</text>
+</svg>

@@ -1,6 +1,7 @@
 package cn.edu.xmu.rbac.service.auth;
 
 import cn.edu.xmu.rbac.service.port.AuditEvent;
+import cn.edu.xmu.rbac.service.port.AuditEventTypes;
 import cn.edu.xmu.rbac.service.port.AuditRecorder;
 import cn.edu.xmu.rbac.service.port.BusinessException;
 import cn.edu.xmu.rbac.service.port.Data;
@@ -108,18 +109,22 @@ public class AuthService {
   @Transactional
   public LoginResult login(String username, String password, List<String> systems) {
     PasswordPolicy.requireValid(password);
+    long start = System.nanoTime();
     Data.Credential credential;
     try {
       credential = store.credentials(username);
     } catch (BusinessException e) {
+      auditLoginFailure(username, systems, null, "INVALID_CREDENTIALS", start);
       throw badCredentials();
     }
     if (!PasswordPolicy.isSupportedHash(credential.passwordHash())
         || !passwords.matches(password, credential.passwordHash())) {
+      auditLoginFailure(username, systems, credential.user(), "INVALID_CREDENTIALS", start);
       throw badCredentials();
     }
     Data.User user = credential.user();
     if (!systems.stream().allMatch(system -> access.allowed(user.id(), system, "login"))) {
+      auditLoginFailure(username, systems, user, "LOGIN_NOT_ALLOWED", start);
       throw BusinessException.forbidden();
     }
     String id = UUID.randomUUID().toString();
@@ -141,7 +146,56 @@ public class AuthService {
                 JwtEncoderParameters.from(
                     JwsHeader.with(SignatureAlgorithm.RS256).keyId("rbac-v3").build(), claims))
             .getTokenValue();
+    audit.record(
+        AuditEvent.builder()
+            .event(AuditEventTypes.LOGIN_SUCCESS, AuditEventTypes.SUCCESS)
+            .actor(user.id(), user.username(), user.departmentId())
+            .targetSystem(systems.getFirst())
+            .scope(user.departmentId())
+            .action("login")
+            .target("USER", user.id().toString())
+            .duration(millis(start))
+            .build());
     return new LoginResult(token, "Bearer", lifetime.toSeconds());
+  }
+
+  /**
+   * 登录失败同样写入安全事件；审计不可用时由记录器抛出 503.
+   *
+   * @param username 提交的登录账号
+   * @param systems 目标系统列表
+   * @param user 已确认身份的用户；账号不存在时为 null
+   * @param reason 失败原因码
+   * @param start 登录开始时的纳秒时刻
+   */
+  private void auditLoginFailure(
+      String username, List<String> systems, Data.User user, String reason, long start) {
+    AuditEvent.Builder builder =
+        AuditEvent.builder()
+            .event(AuditEventTypes.LOGIN_FAILURE, AuditEventTypes.DENY)
+            .actor(
+                user == null ? null : user.id(),
+                username,
+                user == null ? null : user.departmentId())
+            .targetSystem(systems.getFirst())
+            .action("login")
+            .target("USER", username)
+            .reason(reason)
+            .duration(millis(start));
+    if (user != null) {
+      builder.scope(user.departmentId());
+    }
+    audit.record(builder.build());
+  }
+
+  /**
+   * 计算从开始时刻到现在的毫秒数.
+   *
+   * @param start 开始时的纳秒时刻
+   * @return 经过的毫秒数
+   */
+  private static long millis(long start) {
+    return (System.nanoTime() - start) / 1_000_000;
   }
 
   /**
@@ -159,6 +213,16 @@ public class AuthService {
     if (currentPassword == null
         || !PasswordPolicy.isSupportedHash(credential.passwordHash())
         || !passwords.matches(currentPassword, credential.passwordHash())) {
+      audit.record(
+          AuditEvent.builder()
+              .event(AuditEventTypes.PASSWORD_CHANGED, AuditEventTypes.DENY)
+              .actor(actor.userId(), credential.user().username(), actor.departmentId())
+              .targetSystem(actor.systemKey())
+              .scope(actor.departmentId())
+              .action("changePassword")
+              .target("USER", actor.userId().toString())
+              .reason("INVALID_CREDENTIALS")
+              .build());
       throw badCredentials();
     }
     PasswordPolicy.requireValid(newPassword);
@@ -168,14 +232,14 @@ public class AuthService {
     store.updatePassword(actor.userId(), passwords.encode(newPassword));
     sessions.revokeAllForUser(actor.userId(), actor.sessionId(), Instant.now());
     audit.record(
-        new AuditEvent(
-            "PASSWORD_CHANGED",
-            "SUCCESS",
-            "USER",
-            actor.userId().toString(),
-            actor.userId(),
-            actor.systemKey(),
-            null));
+        AuditEvent.builder()
+            .event(AuditEventTypes.PASSWORD_CHANGED, AuditEventTypes.SUCCESS)
+            .actor(actor.userId(), credential.user().username(), actor.departmentId())
+            .targetSystem(actor.systemKey())
+            .scope(actor.departmentId())
+            .action("changePassword")
+            .target("USER", actor.userId().toString())
+            .build());
   }
 
   /**
@@ -223,6 +287,15 @@ public class AuthService {
   @Transactional
   public void logout(Data.Identity actor) {
     sessions.revoke(actor.sessionId(), Instant.now());
+    audit.record(
+        AuditEvent.builder()
+            .event(AuditEventTypes.LOGOUT, AuditEventTypes.SUCCESS)
+            .actor(actor.userId(), null, actor.departmentId())
+            .targetSystem(actor.systemKey())
+            .scope(actor.departmentId())
+            .action("logout")
+            .target("SESSION", null)
+            .build());
   }
 
   /**

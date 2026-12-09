@@ -82,6 +82,26 @@ export interface Permission extends Named {
   code: string;
 }
 
+/** MongoDB 审计记录，编号以字符串传输以保留精度。 */
+export interface AuditLog {
+  id: string;
+  occurredAt: string;
+  eventType: string;
+  outcome: string;
+  actorId: string | null;
+  actorUsername: string | null;
+  actorDepartmentId: string | null;
+  targetSystem: string | null;
+  action: string;
+  targetType: string;
+  targetId: string;
+  reasonCode: string | null;
+  requestId: string;
+  traceId: string;
+  clientIp: string | null;
+  durationMs: number | null;
+}
+
 /** RBAC2 约束定义，scopeRef 以字符串传输以保留编号精度。 */
 export interface Constraint extends Named {
   key: string;

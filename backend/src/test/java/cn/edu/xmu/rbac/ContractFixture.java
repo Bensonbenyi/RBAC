@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import cn.edu.xmu.rbac.core.crypto.AesGcmCipher;
 import cn.edu.xmu.rbac.core.crypto.HmacSigner;
+import cn.edu.xmu.rbac.infrastructure.audit.AuditLogDocument;
 import cn.edu.xmu.rbac.infrastructure.crypto.CryptoBackfill;
 import cn.edu.xmu.rbac.infrastructure.persistence.repository.UserCryptoJpaRepository;
 import cn.edu.xmu.rbac.service.port.EffectiveAccessStore;
@@ -27,11 +28,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.mongodb.MongoDBContainer;
 import org.testcontainers.mysql.MySQLContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -44,6 +48,7 @@ abstract class ContractFixture {
   static final String API_PERMISSIONS = "/auth/api-permissions/";
 
   static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4").withDatabaseName("rbac_test");
+  static final MongoDBContainer MONGO = new MongoDBContainer("mongo:8.0");
   static final Path KEYS;
 
   static {
@@ -62,6 +67,7 @@ abstract class ContractFixture {
       Files.writeString(KEYS.resolve("aes.key"), Base64.getEncoder().encodeToString(aes) + "\n");
       Files.writeString(KEYS.resolve("hmac.key"), Base64.getEncoder().encodeToString(hmac) + "\n");
       MYSQL.start();
+      MONGO.start();
     } catch (Exception e) {
       throw new ExceptionInInitializerError(e);
     }
@@ -84,6 +90,7 @@ abstract class ContractFixture {
     p.add("spring.datasource.url", MYSQL::getJdbcUrl);
     p.add("spring.datasource.username", MYSQL::getUsername);
     p.add("spring.datasource.password", MYSQL::getPassword);
+    p.add("spring.mongodb.uri", () -> MONGO.getConnectionString() + "/rbac_test_audit");
     p.add("app.jwt.private-key", () -> KEYS.resolve("private.pem").toUri().toString());
     p.add("app.jwt.public-key", () -> KEYS.resolve("public.pem").toUri().toString());
     p.add("app.crypto.aes-key", () -> "file:" + KEYS.resolve("aes.key"));
@@ -96,6 +103,7 @@ abstract class ContractFixture {
   @PersistenceContext EntityManager entities;
   @Autowired PlatformTransactionManager transactions;
   @Autowired DataSource dataSource;
+  @Autowired MongoTemplate mongo;
   @Autowired ManagementStore store;
   @Autowired EffectiveAccessStore effectiveAccess;
   @Autowired CryptoBackfill backfill;
@@ -142,6 +150,7 @@ abstract class ContractFixture {
             });
     new ResourceDatabasePopulator(new ClassPathResource("demo.sql")).execute(dataSource);
     backfill.run();
+    mongo.remove(new Query(), AuditLogDocument.class);
   }
 
   HttpResponse<String> call(String method, String path, String body, String credential)

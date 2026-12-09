@@ -6,6 +6,7 @@ import cn.edu.xmu.rbac.infrastructure.persistence.entity.RolePermissionEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.UserEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.UserRoleEntity;
 import cn.edu.xmu.rbac.service.port.AuditEvent;
+import cn.edu.xmu.rbac.service.port.AuditEventTypes;
 import cn.edu.xmu.rbac.service.port.AuditRecorder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,14 +71,12 @@ public class DataIntegrityGuard {
     if (!valid) {
       try {
         audit.record(
-            new AuditEvent(
-                "INTEGRITY_VIOLATION",
-                "ERROR",
-                targetType,
-                targetId,
-                null,
-                null,
-                "DATA_INTEGRITY_VIOLATION"));
+            AuditEvent.builder()
+                .event(AuditEventTypes.INTEGRITY_VIOLATION, AuditEventTypes.ERROR)
+                .action("verifyIntegrity")
+                .target(targetType, targetId)
+                .reason("DATA_INTEGRITY_VIOLATION")
+                .build());
       } catch (RuntimeException e) {
         // 审计不可用时仍必须拒绝数据，不能把完整性失败降级成其他错误。
         log.warn(

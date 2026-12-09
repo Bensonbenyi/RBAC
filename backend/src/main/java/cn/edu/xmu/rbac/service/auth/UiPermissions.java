@@ -20,7 +20,8 @@ public final class UiPermissions {
           "ui.departments",
           "ui.systems",
           "ui.permissions",
-          "ui.constraints");
+          "ui.constraints",
+          "ui.audit");
   private static final Set<String> COURSE =
       Set.of(
           "MCO", "MTR", "MTE", "MLG", "MCOR", "MCOE", "MCOD", "MCOT", "MTRC", "MTRE", "MTRD",

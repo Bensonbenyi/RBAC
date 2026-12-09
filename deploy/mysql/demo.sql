@@ -42,7 +42,10 @@ INSERT INTO permission(system_id, code, name) VALUES
     (@system, 'ui.departments', '部门菜单'),
     (@system, 'ui.systems', '业务系统菜单'),
     (@system, 'ui.permissions', '权限目录菜单'),
-    (@system, 'ui.constraints', '约束菜单');
+    (@system, 'ui.constraints', '约束菜单'),
+    (@system, 'audit.view', '查看本部门审计日志'),
+    (@system, 'audit.view.all', '查看全部审计日志'),
+    (@system, 'ui.audit', '审计菜单');
 INSERT INTO role_permission(role_id, permission_id)
 SELECT r.id, p.id FROM `role` r CROSS JOIN permission p
 WHERE r.department_id = @dept AND r.name = 'admin' AND p.system_id = @system;

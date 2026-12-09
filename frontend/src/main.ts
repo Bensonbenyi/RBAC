@@ -7,6 +7,7 @@ import CatalogView from './views/CatalogView.vue';
 import ProfileView from './views/ProfileView.vue';
 import DepartmentView from './views/DepartmentView.vue';
 import ConstraintsView from './views/ConstraintsView.vue';
+import AuditView from './views/AuditView.vue';
 import { auth, refresh } from './auth';
 import './style.css';
 import { canEnter } from './permissions';
@@ -20,6 +21,7 @@ const router = createRouter({
     { path: '/systems', component: CatalogView, props: { kind: 'systems' } },
     { path: '/permissions', component: CatalogView, props: { kind: 'permissions' } },
     { path: '/constraints', component: ConstraintsView },
+    { path: '/audit', component: AuditView },
     { path: '/profile', component: ProfileView },
   ],
 });

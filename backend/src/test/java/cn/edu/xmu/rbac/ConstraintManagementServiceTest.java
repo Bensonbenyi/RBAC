@@ -14,6 +14,7 @@ import cn.edu.xmu.rbac.core.constraint.ConstraintParameterRegistry;
 import cn.edu.xmu.rbac.core.constraint.ConstraintRegistry;
 import cn.edu.xmu.rbac.service.constraint.CardinalityConstraint;
 import cn.edu.xmu.rbac.service.constraint.ConstraintManagementService;
+import cn.edu.xmu.rbac.service.port.AuditRecorder;
 import cn.edu.xmu.rbac.service.port.BusinessException;
 import cn.edu.xmu.rbac.service.port.ConstraintStore;
 import cn.edu.xmu.rbac.service.port.Data;
@@ -29,13 +30,14 @@ class ConstraintManagementServiceTest {
 
   private final ConstraintStore store = mock(ConstraintStore.class);
   private final AccessPolicy access = mock(AccessPolicy.class);
+  private final AuditRecorder audit = mock(AuditRecorder.class);
   private final ConstraintRegistry constraints =
       new ConstraintRegistry(List.of(new CardinalityConstraint()));
   private final ConstraintParameterRegistry parameters =
       new ConstraintParameterRegistry(List.of(new CardinalityParameterParser()));
 
   private ConstraintManagementService service() {
-    return new ConstraintManagementService(store, access, constraints, parameters);
+    return new ConstraintManagementService(store, access, constraints, parameters, audit);
   }
 
   private static Data.Constraint command(
@@ -67,7 +69,7 @@ class ConstraintManagementServiceTest {
   void reportsUnknownTypeWhenParserIsMissing() {
     var onlyConstraint =
         new ConstraintManagementService(
-            store, access, constraints, new ConstraintParameterRegistry(List.of()));
+            store, access, constraints, new ConstraintParameterRegistry(List.of()), audit);
     when(store.constraintKeyExists("k")).thenReturn(false);
     var error =
         assertThrows(
@@ -85,7 +87,7 @@ class ConstraintManagementServiceTest {
 
     var onlyParser =
         new ConstraintManagementService(
-            store, access, new ConstraintRegistry(List.of()), parameters);
+            store, access, new ConstraintRegistry(List.of()), parameters, audit);
     var second =
         assertThrows(
             BusinessException.class,

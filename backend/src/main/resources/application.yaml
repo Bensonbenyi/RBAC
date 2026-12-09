@@ -12,6 +12,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/rbac_audit}
+  data:
+    mongodb:
+      auto-index-creation: false
   jackson:
     deserialization:
       fail-on-unknown-properties: true

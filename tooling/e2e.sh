@@ -6,7 +6,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 CONTAINER="rbac-e2e-db-$$"
+MONGO_CONTAINER="rbac-e2e-mongo-$$"
 DB_PORT="${E2E_DB_PORT:-13306}"
+MONGO_PORT="${E2E_MONGO_PORT:-13307}"
 API_PORT="${E2E_API_PORT:-18080}"
 DB_NAME="rbac_e2e"
 DB_USER="rbac"
@@ -20,7 +22,7 @@ cleanup() {
     kill "$BACKEND_PID" 2>/dev/null || true
     wait "$BACKEND_PID" 2>/dev/null || true
   fi
-  docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  docker rm -f "$CONTAINER" "$MONGO_CONTAINER" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT INT TERM
 
@@ -70,6 +72,25 @@ if ! docker exec "$CONTAINER" mysqladmin ping -h 127.0.0.1 -u"$DB_USER" -p"$DB_P
   exit 1
 fi
 
+docker run -d --name "$MONGO_CONTAINER" --rm \
+  -p "127.0.0.1:${MONGO_PORT}:27017" \
+  mongo:8.0 >/dev/null
+
+echo "等待 Mongo 127.0.0.1:${MONGO_PORT}"
+for _ in $(seq 1 60); do
+  if docker exec "$MONGO_CONTAINER" mongosh --quiet --eval 'db.adminCommand({ping:1})' \
+    >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+if ! docker exec "$MONGO_CONTAINER" mongosh --quiet --eval 'db.adminCommand({ping:1})' \
+  >/dev/null 2>&1; then
+  docker logs "$MONGO_CONTAINER" >&2 || true
+  echo 'Mongo 未能就绪。' >&2
+  exit 1
+fi
+
 DB_URL="jdbc:mysql://127.0.0.1:${DB_PORT}/${DB_NAME}?serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
 echo "启动后端 127.0.0.1:${API_PORT}"
 SERVER_PORT="$API_PORT" \
@@ -80,6 +101,8 @@ SERVER_PORT="$API_PORT" \
   JWT_PUBLIC_KEY="file:${ROOT}/.runtime/public.pem" \
   APP_CORS_ALLOWED_ORIGINS="http://127.0.0.1:15173,http://localhost:15173" \
   BACKEND_STRATEGY="${BACKEND_STRATEGY:-structured}" \
+  APP_TEST_SUPPORT=true \
+  MONGODB_URI="mongodb://127.0.0.1:${MONGO_PORT}/rbac_e2e_audit" \
   java -jar "$JAR" >.runtime/e2e-backend.log 2>&1 &
 BACKEND_PID=$!
 
