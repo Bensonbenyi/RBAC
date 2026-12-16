@@ -1,6 +1,6 @@
 = 统一权限管理系统需求与详细设计说明书
 OOAD 课程项目组
-v3.9.0, 2026-11-23
+v4.0.0, 2026-12-16
 :doctype: book
 :lang: zh-CN
 :toc:
@@ -21,7 +21,7 @@ v3.9.0, 2026-11-23
 
 本文规定当前基线的需求、数据结构、各功能交互、HTTP 契约和双实现设计，供课程评审、开发与验收使用。独立《概要设计说明书》说明系统骨架及 ATAM 评估，本文保存字段字典和各功能详细设计。
 
-本次版本为 3.9.0，基于 v3.2.2 和 2026-11-17 确认决定修订。代码与文档共用功能编号和配置名称，验证结果见实施报告。
+本次版本为 4.0.0，基于 v3.2.2 和 2026-11-17 确认决定修订。代码与文档共用功能编号和配置名称，验证结果见实施报告。
 
 === 背景与术语
 
@@ -80,11 +80,17 @@ v3.9.0, 2026-11-23
 |REQ-F-05 |两个业务系统目录
 |REQ-F-06 |各系统权限目录查询
 |REQ-F-07 |课程师生登录、我的课程、教师目录与管理操作
+|REQ-F-08 |RBAC2 基数、互斥、共现约束管理和求值
+|REQ-F-09 |BCrypt 密码、AES-GCM 姓名电话、HMAC 签名与改密
 |REQ-N-01 |安全与部门隔离
 |REQ-N-02 |性能可测量与有界查询
 |REQ-N-03 |应用可用性与手动数据恢复
 |REQ-N-04 |双实现可切换与契约一致性
 |REQ-N-05 |容器部署与可重复构建
+|REQ-N-06 |MongoDB 审计查询、导出与故障一致性
+|REQ-N-07 |Redis 授权读缓存、版本失效与故障回源
+|REQ-N-08 |满血模型响应式高频 API 与契约一致
+|REQ-N-10 |约束扩展开闭原则
 |===
 
 
@@ -107,6 +113,12 @@ v3.9.0, 2026-11-23
 |BR-13 |界面码与 API 码分别授予；界面展示和接口执行分别检查，统一复用 RBAC 表。
 |BR-14 |RBAC1 角色继承限同部门，支持多级多路径，禁止环；权限按可达角色去重取并集。
 |BR-12 |本版功能为单项维护和授权，范围按已确认的精简设计执行。
+|BR-15 |RBAC2 约束作用于用户角色和角色权限写入，违规返回 409 并携带 constraintKey。
+|BR-16 |密码采用 BCrypt，姓名和电话采用 AES-GCM，用户及两类关系采用 HMAC-SHA256。
+|BR-17 |用户、用户角色、角色权限被直接篡改时读取返回 500 DATA_INTEGRITY_VIOLATION。
+|BR-18 |关键认证与管理事件同步写入 MongoDB 审计；Mongo 不可用时写事务回滚。
+|BR-19 |授权读路径使用 Redis 版本化缓存；写事务提交后递增版本，撤权 3 秒内生效。
+|BR-20 |满血模型使用 WebFlux + R2DBC 提供高频 API，共用 MySQL 表、密钥与 HTTP 契约。
 |===
 
 
@@ -196,6 +208,11 @@ image::v33/schema.svg[数据库表关系图,width=100%]
 高级角色通过 role_inheritance 指向基础角色，获得其直接与间接权限。角色层次与部门层次独立；所有继承边限定同部门。新增边前从基础角色逐层读取继承关系。能走回高级角色时返回 409 ROLE_CYCLE。有效权限查询复用相同的遍历，多路径通过集合去重。移除一条边时其他路径继续有效。
 
 
+=== 第三轮数据迁移与字段
+
+Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 为 app_user 增加 password_hash、user_hmac，为 user_role、role_permission 增加 hmac，并扩展 name、phone 列保存 v1: 前缀密文；V12 登记审计查询、审计导出权限与界面码。历史数据由启动回填 CryptoBackfill 补齐 BCrypt、AES 和 HMAC。字段字典在下方列出全部结构。
+
+
 === 索引、事务与删除
 
 数据库采用 MySQL 8.4 InnoDB，文本使用区分大小写的排序规则。用户名和系统标识建立唯一索引，角色名及权限编码采用所属范围内的联合唯一索引。两组授权和角色继承关联表使用联合主键，并为反向关联列建立索引。
@@ -235,8 +252,10 @@ image::v33/schema.svg[数据库表关系图,width=100%]
 |字段 |类型 |可空 |约束 |含义
 |id |BIGINT |否 |主键，自增 |用户编号
 |username |VARCHAR(64) |否 |全局唯一，区分大小写 |创建后固定的登录名
-|name |VARCHAR(100) |否 |非空文本 |用户姓名
-|phone |VARCHAR(20) |否 |ASCII，初始化时采用 11 位手机号 |手机号，本版登录凭据
+|name |VARCHAR(600) |否 |AES-GCM 密文，v1: 前缀 |用户姓名密文
+|phone |VARCHAR(512) |否 |AES-GCM 密文，v1: 前缀 |手机号密文
+|password_hash |VARCHAR(60) |是 |BCrypt 哈希，$2 前缀 |登录密码哈希
+|user_hmac |CHAR(64) |是 |HMAC-SHA256 |用户资料签名
 |department_id |BIGINT |否 |外键 department.id |唯一所属部门，创建后固定
 |===
 
@@ -282,6 +301,7 @@ image::v33/schema.svg[数据库表关系图,width=100%]
 |字段 |类型 |可空 |约束 |含义
 |user_id |BIGINT |否 |联合主键，外键 app_user.id |被授权用户
 |role_id |BIGINT |否 |联合主键，外键 role.id |用户持有的角色
+|hmac |CHAR(64) |是 |HMAC-SHA256 |用户角色关系签名
 |===
 
 
@@ -292,6 +312,7 @@ image::v33/schema.svg[数据库表关系图,width=100%]
 |字段 |类型 |可空 |约束 |含义
 |role_id |BIGINT |否 |联合主键，外键 role.id |持有权限的角色
 |permission_id |BIGINT |否 |联合主键，外键 permission.id |授予角色的权限
+|hmac |CHAR(64) |是 |HMAC-SHA256 |角色权限关系签名
 |===
 
 
@@ -304,6 +325,24 @@ image::v33/schema.svg[数据库表关系图,width=100%]
 |user_id |BIGINT |否 |外键 app_user.id |当前登录用户
 |expires_at |TIMESTAMP(6) |否 |UTC 到期时刻 |到期后拒绝认证
 |revoked_at |TIMESTAMP(6) |是 |撤销时刻 |为空表示尚未撤销
+|===
+
+
+==== rbac_constraint 关系约束
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|id |BIGINT |否 |主键，自增 |约束编号
+|constraint_key |VARCHAR(64) |否 |全局唯一 |稳定标识
+|name |VARCHAR(100) |否 |非空 |约束名称
+|constraint_type |VARCHAR(32) |否 |基数/互斥/共现 |约束类型
+|relation_type |VARCHAR(32) |否 |USER_ROLE/ROLE_PERMISSION |作用关系
+|scope_type |VARCHAR(32) |否 |GLOBAL/DEPARTMENT/SYSTEM |作用域类型
+|scope_ref |BIGINT |是 |部门或系统编号 |作用域对象
+|parameters |JSON |否 |JSON_VALID |规范化参数
+|enabled |BOOLEAN |否 |默认 TRUE |是否参与求值
+|description |VARCHAR(255) |是 |可空 |说明
 |===
 
 
@@ -342,6 +381,17 @@ image::v33/architecture.svg[总体分层架构,width=100%]
 image::v33/packages.svg[系统包依赖概览,width=100%,link={imagesdir}/v33/packages.svg]
 --
 
+
+
+[.diagram.plate]
+--
+[[fig-round3-architecture]]
+.第三轮三模块架构
+image::v33/round3-architecture.svg[第三轮三模块架构,width=100%,link={imagesdir}/v33/round3-architecture.svg]
+--
+
+
+第三轮保持统一分层架构，新增 rbac-core 共享内核、MongoDB 审计、Redis 授权缓存与 backend-full 响应式实现。结构化、DDD 与满血模型共用 HTTP 契约、MySQL 表和密钥；函数式视角体现在 rbac-core 的约束与加密纯函数。
 
 === 两套架构设计
 
@@ -1485,7 +1535,7 @@ image::v33/user-08-ddd.svg[USER-08 DDD 详细交互,width=100%]
 |===
 |图中处理／实际方法 |调用说明 URL |功能
 |`AuthController.check` |`GET /auth/permissions/{permission}` |系统标识取自 audience；仅检查已登记界面码；API 码在此接口返回 false。
-|`AuthController.api` |`GET /auth/api-permissions/{operationId}` |返回 operationId 和 allowed。AuthService 将两系统 operationId 映射到 API 权限；未知操作返回 404 API_OPERATION_NOT_FOUND。
+|`AuthController.api` |`GET /auth/api-permissions/{operationId}` |返回 operationId 和 allowed。AuthService 同时接受课程系统 AuthorityCodes 权限码与旧 operationId：权限码直接判断，旧 operationId 按映射转换；未知值返回 404 API_OPERATION_NOT_FOUND。
 |`IdentityUserController.get` |`GET /auth/users/{userId}` |返回 userId、no、name。平台限定本部门，课程端要求 TEC，不存在返回 IDENTITY_USER_NOT_FOUND。
 |`IdentityDepartmentController.list` |`GET /auth/departments` |按 parentId 逐层展开，按名称或编码搜索，并返回 hasChildren。
 |`IdentityDepartmentController.users` |`GET /auth/departments/{departmentId}/users` |按姓名或账号分页查询部门直接成员。平台限定本部门，响应仅包含身份字段。
@@ -1512,7 +1562,7 @@ image::v33/auth-05-shared.svg[AUTH-05 详细交互,width=100%]
 
 ===== AUTH-06 检查接入 API 权限
 
-返回 operationId 和 allowed。AuthService 将两系统 operationId 映射到 API 权限；未知操作返回 404 API_OPERATION_NOT_FOUND。
+返回 operationId 和 allowed。AuthService 同时接受课程系统 AuthorityCodes 权限码与旧 operationId：权限码直接判断，旧 operationId 按映射转换；未知值返回 404 API_OPERATION_NOT_FOUND。
 
 输入：路径 operationId；由映射表定位权限码。
 
@@ -1759,6 +1809,122 @@ image::v33/class-hierarchy-ddd.svg[RBAC1 DDD 角色继承类图,width=100%]
 --
 
 
+==== RBAC2 约束管理
+
+用例 CONSTRAINT-001 维护约束定义：管理员分页查看基数、互斥、共现约束，按类型切换表单字段，保存后刷新列表；可以启停或删除。约束类型、关系类型和作用域创建后固定，编辑只允许名称、参数、启用状态和说明。删除确认提示“已有授权不会回滚，但后续写入不再检查该约束”。
+
+
+[cols="1,4,3,5",options="header"]
+|===
+|编号 |方法与路径 |操作许可 |说明
+|CON-01 |GET /api/constraints |constraint.manage |按 relationType、enabled 过滤并从第 0 页分页。
+|CON-02 |GET /api/constraints/{id} |constraint.manage |返回约束定义与规范化参数。
+|CON-03 |POST /api/constraints |constraint.manage |校验类型、关系、作用域和参数；标识重复返回 409。
+|CON-04 |PATCH /api/constraints/{id} |constraint.manage |仅修改名称、参数、启用状态和说明；参数错误返回 400 INVALID_CONSTRAINT_PARAMETERS。
+|CON-05 |DELETE /api/constraints/{id} |constraint.manage |删除后该约束不再参与后续写入求值。
+|===
+
+[.diagram.plate]
+--
+[[fig-round3-constraint-class]]
+.RBAC2 约束类图
+image::v33/round3-constraint-class.svg[RBAC2 约束类图,width=100%,link={imagesdir}/v33/round3-constraint-class.svg]
+--
+
+[.diagram.plate]
+--
+[[fig-round3-constraint-activity]]
+.约束求值活动图
+image::v33/round3-constraint-activity.svg[约束求值活动图,width=100%,link={imagesdir}/v33/round3-constraint-activity.svg]
+--
+==== 约束拒绝的授权变更
+
+用例 GRANT-003 在用户角色和角色权限写入时求值已启用约束。结构化服务在事务内取得关系快照后调用 Rbac2Policy；DDD 服务在聚合校验后调用同一策略；满血服务在 TransactionalOperator 事务内调用同一策略。违规返回 409，响应含 message、constraintKey、constraintType 和 details，事务回滚且不写审计成功事件。
+
+参数校验在创建或修改约束时进行：基数 max 为 0 至 1000000 的整数；互斥 memberIds 至少两个且不重复；共现 ifMemberId 必须在 requireMemberIds 之外，依赖成员不重复。前端只做必填、数字范围和成员不重复提示，最终以服务端 400 为准。
+
+==== 修改密码
+
+用例 AUTH-005 调用 PUT /auth/password，输入 currentPassword 和 newPassword。当前密码校验失败返回 401；新密码按 UTF-8 字节长度校验为 8 至 72，且不能等于当前密码；成功后写入 BCrypt 哈希并撤销该账号其他设备的会话，返回 204。个人资料页提交时禁用按钮，成功提示“密码已修改，其他设备的会话已退出”。
+
+
+[.diagram.plate]
+--
+[[fig-round3-crypto-flow]]
+.加密、哈希与签名数据流
+image::v33/round3-crypto-flow.svg[加密、哈希与签名数据流,width=100%,link={imagesdir}/v33/round3-crypto-flow.svg]
+--
+==== 审计查询与导出
+
+用例 AUDIT-001 允许按权限范围查询审计日志：audit.view.all 可查看全部事件，audit.view 仅查看操作者所属部门事件，系统级和无法归属事件只对全量权限可见。筛选条件包括时间范围、事件类型、结果、操作者、目标类型和目标编号；分页从第 0 页开始且 size 最大 100。用例 AUDIT-002 复用同一筛选导出 UTF-8 CSV 附件，最多一万行，包含时间、事件、结果、操作者、部门和目标等字段，不导出变更前后字段。
+
+
+[cols="1,4,3,5",options="header"]
+|===
+|编号 |方法与路径 |操作许可 |说明
+|AUD-01 |GET /api/audit-logs |audit.view.all 或 audit.view |按筛选条件倒序分页查询 MongoDB audit_log。
+|AUD-02 |GET /api/audit-logs/export |audit.view.all 或 audit.view |导出 CSV 附件，格式只支持 csv。
+|===
+
+[.diagram.plate]
+--
+[[fig-round3-audit-sequence]]
+.MongoDB 审计写入时序
+image::v33/round3-audit-sequence.svg[MongoDB 审计写入时序,width=100%,link={imagesdir}/v33/round3-audit-sequence.svg]
+--
+==== 授权读缓存与版本失效
+
+鉴权读路径先读取 Redis 中的目录版本键 uv（用户维度）和 cv（角色维度），再读取对应版本的缓存键；未命中时单飞回源 MySQL 并写入默认 TTL 60 秒的缓存。写事务提交前执行 Redis PING 探活，失败返回 503 并回滚；提交后通过 afterCommit 递增版本键，旧缓存键不再命中并由 TTL 回收。Redis 读故障时熔断并回源 MySQL；失效递增失败时打开熔断，本实例回源已提交 MySQL 数据，恢复后递增版本键。
+
+
+[.diagram.plate]
+--
+[[fig-round3-cache-sequence]]
+.Redis 授权缓存与失效时序
+image::v33/round3-cache-sequence.svg[Redis 授权缓存与失效时序,width=100%,link={imagesdir}/v33/round3-cache-sequence.svg]
+--
+==== 满血模型与响应式 API
+
+满血模型 backend-full 使用 Spring WebFlux、R2DBC、响应式 Redis 和响应式 Mongo，以 RouterFunction 与 Handler 组织 HTTP 端点。登录、/auth/me、权限检查、API 权限检查、管理写操作、约束管理和审计查询均在响应式链路完成。它与 MVC 两套实现共用 MySQL 表、约束定义、密钥、Mongo 审计集合和 Redis 版本键，不执行 Flyway 迁移，启动时校验表和列存在。Nginx 将 /full-api/ 去前缀转发到 full 服务。
+
+
+[.diagram.plate]
+--
+[[fig-round3-reactive-login]]
+.满血模型响应式登录时序
+image::v33/round3-reactive-login.svg[满血模型响应式登录时序,width=100%,link={imagesdir}/v33/round3-reactive-login.svg]
+--
+==== 四模型定义与调用链
+
+以下四模型定义以当前代码为准。结构化实现把约束检查放在 StructuredUserService.assign 脚本中；DDD 实现把同一检查放在 User.assign 聚合方法；两者调用同一个 Rbac2Policy，因此规则只有一份，差异在规则由谁触发、状态由谁维护。满血模型在 AuthHandler 的响应式链路中调用同一策略，事务由 TransactionalOperator 管理，审计写入使用 ReactiveMongoTemplate。函数式设计把约束求值写成 RelationSnapshot × ProposedChange → Optional<Violation> 的纯函数，由注册表组合，不执行 I/O。
+
+
+[cols="2,4,4,3",options="header"]
+|===
+|模型 |本轮定义 |代码位置 |是否可部署
+|结构化设计 |以事务脚本编排权限检查、约束校验、存储和审计 |service.structured：StructuredUserService、StructuredRoleService |是，BACKEND_STRATEGY=structured
+|领域驱动设计 |以聚合和领域方法表达不变量，应用服务编排用例 |service.ddd：User、Role、DddUserService、DddRoleService |是，BACKEND_STRATEGY=ddd
+|满血模型设计 |用 WebFlux + R2DBC + 响应式 Redis/Mongo 实现全部要求，函数式路由组织 HTTP 端点 |backend-full：AuthRoutes、AuthHandler、ReactiveAuthService、Reactive*Repository |是，rbac_v33_full 的 full 服务
+|函数式设计 |以纯函数、不可变数据、显式结果和副作用边界组织规则，不做 I/O |rbac-core：ConstraintRegistry、AesGcmCipher、HmacSigner、RelationConstraint |否，作为内核和设计视角
+|===
+
+[cols="2,3,3,3,3",options="header"]
+|===
+|维度 |结构化 |DDD |满血模型 |函数式
+|主要组织单位 |用例方法、事务脚本 |聚合、实体、值对象、应用服务 |Handler、R2DBC 仓储、响应式缓存与审计 |纯函数、不可变记录、组合子
+|不变量位置 |Service 中显式检查并调用共享策略 |聚合方法内调用共享策略 |共用 rbac-core 约束策略，响应式服务编排 |约束求值函数 RelationSnapshot × ProposedChange → Optional<Violation>
+|状态与事务 |可变记录，@Transactional 包住脚本 |聚合状态迁移，应用服务事务保存 |不可变 Mono/Flux，TransactionalOperator |无共享可变状态，事务在外层边界
+|依赖方向 |Service → Store 端口 |Domain ← Application → Port |Handler → Reactive Port → R2DBC |内核不依赖框架
+|扩展新约束 |新增策略 Bean，Service 不改 |新增策略 Bean，聚合不改 |共用策略 Bean，Handler 不改 |新增纯函数并组合
+|审计失败处理 |事务内同步写 Mongo，失败 503 回滚 |同左，由应用服务统一处理 |响应式事务内插入，失败返回 503 |纯函数只表示结果，失败语义在外层
+|缓存失效 |提交前探活、afterCommit 递增版本 |同左 |响应式版本键与 ReactiveCacheInvalidator |版本计算是纯函数，Redis 操作在边界
+|真实调用链 |UserController.assign → StructuredUserService.assign → Rbac2Policy.evaluate → JpaManagementStore → MongoAuditRecorder |UserController.assign → DddUserService.assign → User.assign → Rbac2Policy.evaluate → JpaManagementStore |AuthRoutes.login → AuthHandler → ReactiveAuthService.login → UserR2dbcRepository / ReactiveAuthzCache / ReactiveAuditRecorder |ConstraintRegistry.evaluate → CardinalityConstraint.evaluate；AesGcmCipher.encrypt；HmacSigner.sign
+|测试证据 |Structured*ContractTest、ConstraintContract |Ddd*ContractTest、领域对象测试 |FullContractTest、FullBlockHoundIntegration |ConstraintEngineTest、CryptoPrimitivesTest
+|适用场景 |规则简单、交付优先、MVC 运维成熟 |规则复杂、生命周期和状态迁移明显 |高并发读、长连接、响应式链路 |规则密集、需要高可测性和可组合性
+|不选择理由 |复杂规则会让事务脚本膨胀 |简单 CRUD 增加对象映射成本 |双栈维护和调试成本高于 MVC |不能独立承载事务、HTTP 和持久化
+|===
+
+
 ==== 课程管理系统接入
 
 需求 REQ-F-07。课程前端使用老师原版 web，调用 POST /course-api/login。老师后端先校验本地工号或学号，再用账号、手机号和目标系统调用平台 /auth/login。老师的业务规则保留，适配层完成验签、实时身份与 API 权限查询。
@@ -2002,9 +2168,9 @@ JWT 使用 RS256，携带 iss、sub、aud、jti、iat 和 exp，默认有效期 
 |403 |FORBIDDEN |目标系统登录许可、操作权限或部门边界不通过。
 |404 |NOT_FOUND |有操作权限后查找的对象不存在。
 |405 |METHOD_NOT_ALLOWED |HTTP 方法不符合接口定义；响应携带 Allow。
-|409 |CONFLICT / ROLE_CYCLE |唯一约束、重复分配、引用冲突或角色继承成环。
-|500 |INTERNAL_ERROR |未预期错误，写事务回滚。
-|503 |SERVICE_UNAVAILABLE |数据库不可用；课程端使用 IDENTITY_SERVICE_UNAVAILABLE 表达身份依赖故障。
+|409 |CONFLICT / ROLE_CYCLE / CONSTRAINT_VIOLATED |唯一约束、重复分配、引用冲突、角色继承成环或违反 RBAC2 约束（携带 constraintKey、constraintType）。
+|500 |INTERNAL_ERROR / DATA_INTEGRITY_VIOLATION |未预期错误或密文、签名完整性校验失败；写事务回滚。
+|503 |SERVICE_UNAVAILABLE / AUDIT_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE |数据库、Mongo 审计或 Redis 不可用；课程端使用 IDENTITY_SERVICE_UNAVAILABLE。
 |===
 
 
@@ -2101,6 +2267,14 @@ Flyway V2 在现有 permission 与 role_permission 中补齐旧版既有界面�
 |ROLE-11 |POST /api/roles/{id}/inherited-roles |role.manage |201
 |ROLE-12 |DELETE /api/roles/{id}/inherited-roles/{juniorId} |role.manage |204
 |ROLE-13 |GET /api/roles/{id}/effective-permissions |role.manage |200 List<Permission>
+|AUTH-10 |PUT /auth/password |有效登录 |204
+|CON-01 |GET /api/constraints |constraint.manage |200 Page<Constraint>
+|CON-02 |GET /api/constraints/{id} |constraint.manage |200 Constraint
+|CON-03 |POST /api/constraints |constraint.manage |201 Constraint
+|CON-04 |PATCH /api/constraints/{id} |constraint.manage |204
+|CON-05 |DELETE /api/constraints/{id} |constraint.manage |204
+|AUD-01 |GET /api/audit-logs |audit.view.all 或 audit.view |200 Page<AuditLog>
+|AUD-02 |GET /api/audit-logs/export |audit.view.all 或 audit.view |200 CSV
 |===
 
 
@@ -2141,19 +2315,7 @@ Flyway V2 在现有 permission 与 role_permission 中补齐旧版既有界面�
 旧版连接复用调整前，1,000 次请求出现 2 次 504（0.2%），网关记录上游连接超时。Nginx 启用 keepalive 后，表中全部请求成功；原始结果及配置见原实施报告。
 
 
-=== v3.9.0 现行部署复测
-
-权限库含 10,004 个账号、114 个部门及两个业务系统。客户端通过公网 HTTP 查询当前界面许可及管理员本部门用户页，请求各占一半。每种实现预热 100 次，以 8 并发计时 1,000 次。用户页只命中本部门账号，因此本轮结果对应分页授权负载。
-
-
-
-[cols="3,2,2,2,1",options="header"]
-|===
-|业务实现 |计时请求 |吞吐 req/s |P95 ms |错误数
-|structured |1000 |57.6 |165.16 |0
-|ddd |1000 |56.47 |168.53 |0
-|===
-
+第三轮引入 Redis 授权读缓存与满血模型后，发布验收分别对 structured、ddd、full 执行同一压测脚本并归档报告；缓存命中率、回源次数、P95 与故障演练结果写入 docs/implementation/。
 
 == 运行需求
 
@@ -2169,8 +2331,14 @@ Flyway V2 在现有 permission 与 role_permission 中补齐旧版既有界面�
 |JWT_PRIVATE_KEY / JWT_PUBLIC_KEY |持久化 RSA 签名密钥和校验公钥的 Resource 路径。
 |app.jwt.lifetime |令牌及数据库会话的有效期，默认 30 分钟。
 |logging.config / LOG_PATH |Logback 及滚动日志目录。
+|APP_AES_KEY / APP_HMAC_KEY |AES-GCM 与 HMAC 密钥 Resource 路径，来自环境变量或 /run/secrets。
+|MONGODB_URI / SPRING_MONGODB_URI |MongoDB 审计库连接串，来自环境变量或 Secret。
+|SPRING_DATA_REDIS_HOST / PORT / PASSWORD |Redis 授权缓存连接与密码。
+|AUTHZ_CACHE_TTL / AUTHZ_CACHE_BYPASS |授权缓存 TTL 默认 60s 与熔断窗口。
 |===
 
+
+满血模型独立服务使用 SPRING_R2DBC_URL 连接同一 MySQL 数据库，不执行 Flyway 迁移，启动时由 SchemaValidator 校验 V10–V12 关键表和列存在后对外提供 /full-api/。数据库迁移只前进；回填后的密文不能被旧版本读取，回滚前必须恢复备份。
 
 源码构建使用 Java 21、Spring Boot 4.1.2 和 CloneFactory 0.0.2；前端使用 Vue 3.5、TypeScript 5.7 与 Vite 6。Maven Wrapper 固定版本并使用 HTTPS 镜像。构建与检查入口为 tooling/test.sh。
 
@@ -2206,31 +2374,35 @@ Flyway V2 在现有 permission 与 role_permission 中补齐旧版既有界面�
 
 === 需求到测试方法与页面行为
 
-共同契约按 IdentityContract、ManagementContract 与 RbacContract 分组，两个配置运行相同方法，共用 ContractFixture 的 MySQL 测试库和初始化数据。
+共同契约按 IdentityContract、ManagementContract 与 RbacContract 分组，两个配置运行相同方法，共用 ContractFixture 的 MySQL 测试库和初始化数据。第三轮约束、加密、审计、缓存与满血模型分别由 ConstraintContract、IdentityContract、AuditContract、CacheContract 与 FullContractTest 验证。
 
 
 [cols="3,7,5",options="header"]
 |===
 |需求 |具体测试方法 / 复现 |前端可观察结果
-|REQ-F-01 认证与鉴权 |authenticatesAndRejectsBadCredentials；tokensContainIdentityAndAudienceWithoutPermissions；logoutAndExpiryInvalidateSession。 |用户名手机号登录；错误凭据提示；退出后受保护页面拒绝访问。
+|REQ-F-01 认证与鉴权 |authenticatesAndRejectsBadCredentials；tokensContainIdentityAndAudienceWithoutPermissions；logoutAndExpiryInvalidateSession。 |用户名密码登录；错误凭据提示；退出后受保护页面拒绝访问。
 |REQ-F-01 身份目录 |listsIdentityDepartmentsByLevelAndKeyword、listsOnlyIdentityFieldsForDepartmentUsers、looksUpIdentityUserUnderTeacherCreationPermission、authenticatesEachRequestedAudienceAndRevokesWholeToken。 |逐层查询部门及所属候选人，按目标系统判权。
 |REQ-F-02 用户 |assignsAndRevokesRoleWithConflictAndIdempotence；validatesInputAndRemovedEndpoints。 |分页查看本部门账号，分配或撤销本部门角色。
 |REQ-F-03 角色与权限 |readsCatalogsWithoutWriteEndpoints；revocationIsVisibleToExistingTokenAndSystemsAreIsolated。 |角色权限配置、引用冲突提示；旧令牌按当前许可执行。
 |REQ-F-03 RBAC1 |inheritsAcrossMultiplePathsAndRevokesForExistingTokens；rejectsHierarchyCyclesScopeAndReferences。 |配置继承、有效权限并集、解除继承；自环和间接环 409，跨部门 403。
 |REQ-F-04 部门 |enforcesDirectDepartmentScope；readsCatalogsWithoutWriteEndpoints。 |部门树只表达组织；管理员管理本部门直接成员。
-|REQ-F-05 系统 / REQ-F-06 权限目录 |readsCatalogsWithoutWriteEndpoints；isolatesUiAndApiPermissionsAndSupportsNarrowSelections。 |系统与权限目录只读；授权下拉分页完整加载，不依赖无关目录管理权。
+|REQ-F-05 系统 / REQ-F-06 权限目录 |readsCatalogsWithoutWriteEndpoints；isolatesUiAndApiPermissionsAndSupportsNarrowSelections。 |系统与权限目录只读；授权下拉分页完整加载。
 |REQ-F-07 课程接入 |tooling/acceptance.py 验证两种身份登录、课程归属、教师目录、学期维护与撤权。 |师生进入各自工作台，管理菜单和按钮依据界面码启用。
-|REQ-F-07 课程跨域 |authorizesCourseOriginBeforeBearerAuthentication；部署验收对三个身份接口分别验证 OPTIONS、授权后的 GET 和无凭据的 GET。 |课程网页读取当前菜单许可和新增教师的组织目录。
-|REQ-N-01 安全 |isolatesUiAndApiPermissionsAndSupportsNarrowSelections；upgradesExistingGrantsOnceAndKeepsUiRevocationIndependent；frontend/src/permissions.test.ts。 |无菜单码时禁用菜单，无按钮码时禁用按钮；仅有 API 码也不能启用控件。
-|REQ-N-02 性能 |tooling/benchmark.py；测量环境、样本量与结果见性能需求。 |用户列表限定本部门并分页返回。
-|REQ-N-03 可用性 |Swarm 健康检查和历史会话恢复记录。 |依赖故障拒绝业务；恢复后刷新页面与会话。
-|REQ-N-04 可修改性 |Structured 与 Ddd 的六个契约测试类；tooling/check-architecture.py；Swarm 同镜像切换业务策略。 |切换后同一套页面和 HTTP 请求继续工作。
-|REQ-N-05 交付与运行 |Maven verify、tooling/check-copy-artifact.py、build-api.py、build-design.sh；Swarm 镜像与服务记录。 |两个前端、API 文档、覆盖率报告可访问；菜单请求对应后端日志。
+|REQ-F-08 RBAC2 约束 |ConstraintEngineTest、ConstraintContract、ConstraintManagementServiceTest、OcpConstraintTest、CustomConstraintTest。 |约束页增删改查、启停；违规写入提示约束名称与 key。
+|REQ-F-09 密码与敏感数据 |PasswordPolicyTest、CryptoPrimitivesTest、IdentityContract、CryptoBackfillTest。 |登录页密码输入与改密表单；DB 仅存 BCrypt、AES 密文与 HMAC。
+|REQ-N-01 安全 |isolatesUiAndApiPermissionsAndSupportsNarrowSelections；frontend/src/permissions.test.ts；DataIntegrityGuard 篡改用例。 |无菜单码禁用菜单，无按钮码禁用按钮；篡改数据返回 500。
+|REQ-N-02 性能 |tooling/benchmark.py；缓存命中率与三策略压测报告。 |列表有界分页；撤权 3 秒内生效。
+|REQ-N-03 可用性 |Swarm 健康检查和历史会话恢复记录；Mongo/Redis/MySQL 故障演练脚本。 |依赖故障拒绝业务或回源；恢复后刷新页面与会话。
+|REQ-N-04 可修改性 |Structured 与 Ddd 的共同契约测试类；OcpConstraintTest；tooling/check-architecture.py。 |切换策略后同一套页面和 HTTP 请求继续工作；新增约束类型不改业务服务。
+|REQ-N-05 交付与运行 |Maven verify、check-copy-artifact.py、build-api.py、build-design.sh；Swarm 镜像与服务记录。 |两个前端、API 文档、覆盖率报告可访问。
+|REQ-N-06 审计 |AuditContract、AuditQueryServiceTest、AuditFaultContractTest。 |审计页筛选、分页、导出 CSV；部门隔离。
+|REQ-N-07 缓存 |CacheContract、CacheFaultContract、TransactionalAuthzInvalidatorTest、StructuredCacheTtlContractTest。 |授权后立即可见、撤权 3 秒内拒绝；Redis 故障回源。
+|REQ-N-08 满血模型 |FullContractTest、FullBlockHoundIntegration、tooling/test-full.sh。 |/full-api/ 入口提供与 MVC 一致的响应式契约。
 |===
 
 === 本轮测试与交付入口
 
-v3.9.0 平台后端测试 56 项、CloneFactory 测试 5 项、平台前端测试 3 项、课程后端测试 497 项、课程前端测试 56 项全部通过。JaCoCo 0.8.14 的平台行覆盖率为 100.0%，分支覆盖率为 100.0%。生成的 CloneFactory 工具类由拷贝测试与运行包检查单独验证，覆盖率按手写代码计算。
+v4.0.0 平台后端测试 268 项、rbac-core 测试 27 项、满血模型测试 58 项全部通过。生成的 CloneFactory 工具类由拷贝测试与运行包检查单独验证，覆盖率按手写代码计算。三模块覆盖率门槛为行与分支遗漏数均为 0。
 
 
 [cols="3,7",options="header"]
@@ -2238,8 +2410,9 @@ v3.9.0 平台后端测试 56 项、CloneFactory 测试 5 项、平台前端测�
 |产物 |访问与复现
 |权限后台 |/platform/
 |老师原版课程前端 |/course/
+|满血模型入口 |/full-api/（Nginx 去前缀转发 full:8080）
 |平台 API 文档 |运行 npm ci --prefix docs/api 后执行 python3 tooling/build-api.py。
 |覆盖率报告 |执行 ./mvnw verify 生成 backend/target/site/jacoco/。
-|部署与验收证据 |本版 Swarm 部署及线上联调见 docs/implementation/deployment-v3.9.0.json。本版契约回归见 docs/implementation/test-summary-v3.9.0.json。结构化与 DDD 各通过 100 项线上 HTTP 检查。
+|部署与验收证据 |本版契约回归见 docs/implementation/test-summary-4.0.0.json。 部署后的三策略验收、压测与故障演练证据按阶段 09 写入 docs/implementation/。
 |课程提交 |代码推送 GitHub，由已配置的自动同步更新 Gitee；课程网站提交与口试预约由组员完成。
 |===

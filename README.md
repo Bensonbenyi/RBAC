@@ -1,6 +1,6 @@
 # 统一权限管理系统
 
-当前实现版本见 [VERSION](docs/redesign/VERSION)。结构化和 DDD 业务实现共用 HTTP 接口、存储端口、认证、Spring Data JPA 仓储及 MySQL 数据库，通过 `BACKEND_STRATEGY=structured` 或 `ddd` 选择。
+当前实现版本见 [VERSION](docs/redesign/VERSION)（4.0.0）。结构化和 DDD 业务实现共用 HTTP 接口、存储端口、认证、Spring Data JPA 仓储及 MySQL 数据库，通过 `BACKEND_STRATEGY=structured` 或 `ddd` 选择；满血模型位于 `backend-full`，使用 Spring WebFlux + R2DBC + 响应式 Redis/Mongo。第三轮实现 RBAC2 基数/互斥/共现约束、BCrypt 密码、AES-GCM 姓名电话、HMAC 签名、MongoDB 审计与 Redis 版本化授权缓存。
 
 ## 课程验收
 
@@ -8,17 +8,17 @@
 | --- | --- |
 | [统一权限管理后台](http://113.44.144.119/platform/) | 登录、用户角色分配、角色权限与继承、部门、业务系统和权限目录 |
 | [课程项目管理系统](http://113.44.144.119/course/) | 教师和学生登录、我的课程、教师目录与菜单权限 |
-| [JaCoCo 测试覆盖率报告](http://113.44.144.119/coverage/) | v3.9.0 平台后端行覆盖率与分支覆盖率均为 100% |
-| [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 37 项接口，其中 8 项是老师约定的统一身份接口 |
+| [JaCoCo 测试覆盖率报告](http://113.44.144.119/coverage/) | v4.0.0 平台后端、rbac-core 与满血模型行/分支遗漏均为 0 |
+| [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 37 项接口，含约束、改密、审计与 8 项统一身份接口（线上同步在 4.0.0 发布后执行） |
 | [概要设计 AsciiDoc](docs/redesign/统一权限管理系统概要设计说明书.adoc) / [需求与详细设计 AsciiDoc](docs/redesign/统一权限管理系统需求与详细设计说明书.adoc) | 总体架构、数据库表设计、功能、接口及 UML |
 | [结构化完整包图](http://113.44.144.119/design/packages-full-structured.svg) / [DDD 完整包图](http://113.44.144.119/design/packages-full-ddd.svg) | 原尺寸四列 SVG，箭头旁标出调用、实现或数据读取 |
 | [设计交付目录](docs/redesign/README.md) / [评分办法 V4](docs/OOAD_Grading_2026_V4.pdf) | PDF、StarUML 图稿和课程验收要求 |
 
 ### 两个系统怎么测
 
-下表使用课程环境的合成演示账号。权限后台填写「用户名」和「手机号」，课程系统按角色入口填写工号或学号及密码。切换账号前先退出。课程页右上角选择「2026 秋季课程演示」。
+下表使用课程环境的合成演示账号。权限后台填写「用户名」和「密码」（演示账号初始密码为手机号，登录后可在个人资料页修改），课程系统按角色入口填写工号或学号及密码。切换账号前先退出。课程页右上角选择「2026 秋季课程演示」。
 
-| 系统与登录入口 | 用户名、工号或学号 | 手机号或密码 | 操作和预期结果 |
+| 系统与登录入口 | 用户名、工号或学号 | 密码 | 操作和预期结果 |
 | --- | --- | --- | --- |
 | 权限后台 | `admin` | `13800000000` | 点「业务系统」，看到统一权限管理后台和课程管理系统。点「权限目录」，在「所属系统」选课程管理系统，查看课程权限码。再点「用户」「角色」「部门」查看对应列表。 |
 | 课程系统 教师登录 | `ooad-load-2026-00001` | `19900000001` | 点「我的课程」和「统一身份联调演示课」，看到「身份联调演示班」。 |
@@ -38,16 +38,19 @@ docker stack services rbac_v33
 docker stack ps rbac_v33 --filter desired-state=running
 ```
 
-`docker node ls` 显示三个节点都是 `Ready / Active`，其中 `course-manager` 为 `Leader`。服务列表中四项均为 `1/1`，任务列表显示当前任务为 `Running`。
+`docker node ls` 显示三个节点都是 `Ready / Active`，其中 `course-manager` 为 `Leader`。4.0.0 发布后服务列表为七项：`db`、`mongo`、`redis`、`rbac`、`full`、`course`、`web`，均为 `1/1`，任务列表显示当前任务为 `Running`。
 
 | 服务 | 部署节点 | 内容 |
 | --- | --- | --- |
-| `rbac_v33_web` | `course-manager` | Nginx 发布 `/platform/` 和 `/course/` 两个前端 |
-| `rbac_v33_rbac` | `course-manager` | 统一权限后端 |
+| `rbac_v33_web` | `course-manager` | Nginx 发布 `/platform/`、`/course/`、`/api-docs/`、`/coverage/` |
+| `rbac_v33_rbac` | `course-manager` | 统一权限后端（结构化/DDD） |
+| `rbac_v33_full` | `course-manager` | 满血模型（WebFlux + R2DBC，`/full-api/`） |
 | `rbac_v33_course` | `course-manager` | 课程管理后端 |
+| `rbac_v33_redis` | `course-manager` | Redis 授权读缓存 |
 | `rbac_v33_db` | `course-node1` | 两套应用使用的 MySQL |
+| `rbac_v33_mongo` | `course-node1` | MongoDB 审计日志 |
 
-两套网页的登录和页面操作可用来验证服务对外可用。[部署与联调记录](docs/implementation/deployment-v3.9.0.json)
+两套网页的登录和页面操作可用来验证服务对外可用。[部署与联调记录](docs/implementation/deployment-v3.9.0.json)（4.0.0 发布后生成 deployment-v4.0.0.json）
 
 用户和角色两个用例各有结构化和 DDD 实现。Controller 通过下表的用例接口调用服务，配置 `BACKEND_STRATEGY` 在启动时选择实现。
 
@@ -89,11 +92,12 @@ docker service logs --tail 0 --follow rbac_v33_rbac
 ```sh
 ./tooling/generate-keys.sh
 ./tooling/test.sh
+./tooling/test-full.sh
 ./tooling/e2e.sh
 ./mvnw package -DskipTests
 ```
 
-测试使用 Testcontainers 启动独立 MySQL，验证两套实现的相同契约。`./tooling/e2e.sh` 另起一次性 MySQL、后端和 Vite，用 Playwright 从浏览器表单一路验证到数据库落库；用例分类和运行参数见 [前端端到端测试](frontend/e2e/README.md)。执行 `./mvnw clean verify` 可重跑测试，打开 `backend/target/site/jacoco/index.html` 看覆盖率。构建要求平台后端行与分支均无遗漏。CloneFactory 生成代码沿用原先的统计排除规则。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-v3.9.0.json)
+测试使用 Testcontainers 启动独立 MySQL，验证两套实现的相同契约。`./tooling/e2e.sh` 另起一次性 MySQL、后端和 Vite，用 Playwright 从浏览器表单一路验证到数据库落库；用例分类和运行参数见 [前端端到端测试](frontend/e2e/README.md)。执行 `./mvnw clean verify` 可重跑测试，打开 `backend/target/site/jacoco/index.html` 看覆盖率。构建要求平台后端行与分支均无遗漏。CloneFactory 生成代码沿用原先的统计排除规则。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-4.0.0.json)
 
 ## 运行
 
@@ -119,4 +123,4 @@ VITE_API_BASE_URL=/course-api VITE_IDENTITY_BASE_URL=http://113.44.144.119 VITE_
 
 ## 部署与设计交付
 
-`deploy/stack.yaml` 使用 Overlay 网络、Docker Secret 和持久卷。部署、演示数据导入及线上测试命令见[部署说明](deploy/README.md)。执行 `./tooling/build-design.sh` 可重建两份 PDF、AsciiDoc、黑白图稿及可编辑 StarUML 模型。 [设计交付目录](docs/redesign/README.md) [v3.9.0 课程联调记录](docs/implementation/整改报告-v3.9.0.md)
+`deploy/stack.yaml` 使用 Overlay 网络、Docker Secret 和持久卷。部署、演示数据导入及线上测试命令见[部署说明](deploy/README.md)。执行 `./tooling/build-design.sh` 可重建两份 PDF、AsciiDoc、黑白图稿及可编辑 StarUML 模型。 [设计交付目录](docs/redesign/README.md) [v4.0.0 整改报告](docs/implementation/整改报告-v4.0.0.md) [v3.9.0 课程联调记录](docs/implementation/整改报告-v3.9.0.md)

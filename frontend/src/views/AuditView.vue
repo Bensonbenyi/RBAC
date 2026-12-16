@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { auth, request, type AuditLog, type Page } from '../auth';
+import { auth, request, PAGE_SIZE, type AuditLog, type Page } from '../auth';
 
 const EVENT_TYPES = [
   'LOGIN_SUCCESS',
@@ -34,7 +34,7 @@ const TARGET_TYPES = [
 ];
 const records = ref<AuditLog[]>([]),
   page = ref(0),
-  size = ref(20),
+  size = ref(PAGE_SIZE),
   total = ref(0),
   from = ref(localInput(new Date(Date.now() - 24 * 60 * 60 * 1000))),
   to = ref(localInput(new Date())),
@@ -72,7 +72,8 @@ async function load(next = 0) {
     total.value = data.total;
   } catch (e) {
     // 保留当前列表，只展示审计服务不可用的原因。
-    error.value = (e as Error).message;
+    const message = (e as Error).message;
+    error.value = /^503\b/.test(message) ? '审计服务暂不可用，请稍后重试' : message;
   } finally {
     busy.value = false;
   }
@@ -87,14 +88,17 @@ async function exportCsv() {
     });
     if (!response.ok) {
       const problem = await response.json().catch(() => ({ message: '导出失败' }));
+      if (response.status === 503) {
+        throw new Error('审计服务暂不可用，请稍后重试');
+      }
       throw new Error(`${response.status} ${problem.message || '导出失败'}`);
     }
     const blob = await response.blob();
     const disposition = response.headers.get('Content-Disposition') ?? '';
-    const matched = /filename=([^;]+)/.exec(disposition);
+    const matched = /filename="?([^";]+)"?/i.exec(disposition);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = matched ? matched[1] : 'audit.csv';
+    link.download = matched ? matched[1].replace(/["']/g, '').trim() : 'audit.csv';
     link.click();
     URL.revokeObjectURL(link.href);
   } catch (e) {
@@ -147,7 +151,7 @@ onMounted(() => load(0));
     <button class="btn btn-primary" :disabled="busy">查询</button>
     <button type="button" class="btn" :disabled="busy" @click="exportCsv">导出 CSV</button>
   </form>
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0">
     <table>
       <thead>
         <tr>

@@ -3,7 +3,7 @@ SVG/PNG previews and native StarUML models are generated from the same diagram d
 """
 from pathlib import Path
 from html import escape
-import json, math, subprocess
+import json, math, shutil, subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'assets'/'v33'
@@ -123,7 +123,8 @@ class D:
   defs='<defs><marker id="open" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L10,6 L1,11" fill="none" stroke="black"/></marker><marker id="filled" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L10,6 L1,11 Z" fill="black"/></marker><marker id="triangle" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L14,8 L1,15 Z" fill="white" stroke="black"/></marker></defs>'
   text=f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" viewBox="0 0 {self.w} {self.h}"><style>text{{font-family:{FONT};fill:black}}</style>{defs}<rect width="100%" height="100%" fill="white"/>'+''.join(self.svg)+'</svg>'
   (OUT/(self.stem+'.svg')).write_text(text)
-  subprocess.run(['rsvg-convert','-z','1.3',str(OUT/(self.stem+'.svg')),'-o',str(OUT/(self.stem+'.png'))],check=True)
+  if shutil.which('rsvg-convert'):
+   subprocess.run(['rsvg-convert','-z','1.3',str(OUT/(self.stem+'.svg')),'-o',str(OUT/(self.stem+'.png'))],check=True)
 
 # UML elements are shared by views and messages. Coordinates are explicitly authored.
 CLASSES={}

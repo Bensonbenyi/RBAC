@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Execute SSH operations; read the password once without storing or logging it."""
+"""Execute SSH operations; use the configured key, prompting for a password only when required."""
 import argparse,getpass,json,sys
 import pexpect
 p=argparse.ArgumentParser();p.add_argument('host',nargs='?');p.add_argument('--command');p.add_argument('--copy',nargs=2);p.add_argument('--download',nargs=2);p.add_argument('--batch');a=p.parse_args()
-password=getpass.getpass('SSH password: ')
+password=None
 opts=['-o','StrictHostKeyChecking=accept-new','-o','ConnectTimeout=10','-o','ServerAliveInterval=15']
 operations=json.load(open(a.batch)) if a.batch else [{'host':a.host,'command':a.command,'copy':a.copy,'download':a.download}]
 for operation in operations:
@@ -15,10 +15,10 @@ for operation in operations:
     child.expect(r'(?i)password:|$',timeout=2)
     # Use a read-only logfile: SSH credential input never enters the log.
     child.logfile_read=sys.stdout
-    if 'password:' in (child.after or '').lower():child.sendline(password)
+    if 'password:' in (child.after or '').lower():password=getpass.getpass('SSH password: ');child.sendline(password)
     while True:
         i=child.expect([r'(?i)password:',pexpect.EOF,pexpect.TIMEOUT],timeout=30)
-        if i==0:child.sendline(password)
+        if i==0:password=password or getpass.getpass('SSH password: ');child.sendline(password)
         elif i==1:break
     child.close()
     code=child.exitstatus or child.signalstatus or 0

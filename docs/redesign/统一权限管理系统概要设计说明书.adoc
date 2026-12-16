@@ -1,6 +1,6 @@
 = 统一权限管理系统概要设计说明书
 OOAD 课程项目组
-v3.9.0, 2026-11-23
+v4.0.0, 2026-12-16
 :doctype: book
 :lang: zh-CN
 :toc:
@@ -69,11 +69,17 @@ v3.9.0, 2026-11-23
 |REQ-F-05 |两个业务系统目录
 |REQ-F-06 |各系统权限目录查询
 |REQ-F-07 |课程师生登录、我的课程、教师目录与管理操作
+|REQ-F-08 |RBAC2 基数、互斥、共现约束管理和求值
+|REQ-F-09 |BCrypt 密码、AES-GCM 姓名电话、HMAC 签名与改密
 |REQ-N-01 |安全与部门隔离
 |REQ-N-02 |性能可测量与有界查询
 |REQ-N-03 |应用可用性与手动数据恢复
 |REQ-N-04 |双实现可切换与契约一致性
 |REQ-N-05 |容器部署与可重复构建
+|REQ-N-06 |MongoDB 审计查询、导出与故障一致性
+|REQ-N-07 |Redis 授权读缓存、版本失效与故障回源
+|REQ-N-08 |满血模型响应式高频 API 与契约一致
+|REQ-N-10 |约束扩展开闭原则
 |===
 
 
@@ -113,6 +119,27 @@ image::v33/architecture.svg[OV-ARCH-01 系统总体分层结构,width=100%]
 |AD-05 |MySQL 单实例、事务和约束、有界连接池 |REQ-N-02；REQ-N-03 |一致性、资源控制与性能
 |AD-06 |现有 Swarm 上按资源约束放置容器 |REQ-N-03；REQ-N-05 |应用重启与部署隔离
 |AD-07 |课程适配层固定老师契约和权限码 |REQ-F-07；REQ-N-01 |接入正确性与接口可修改性
+|===
+
+
+
+[.diagram.plate]
+--
+[[fig-round3-architecture]]
+.OV-ARCH-02 第三轮三模块架构
+image::v33/round3-architecture.svg[OV-ARCH-02 第三轮三模块架构,width=100%,link={imagesdir}/v33/round3-architecture.svg]
+--
+==== 第三轮架构决策
+
+
+[cols="1,4,3,3",options="header"]
+|===
+|决策 |内容 |需求依据 |质量目标
+|AD-08 |RBAC2 约束集中于 rbac-core，策略 Bean 注册可扩展 |REQ-F-08；REQ-N-10 |开闭原则、规则一致性
+|AD-09 |BCrypt 密码、AES-GCM 姓名电话、HMAC 签名，密钥走 Secret |REQ-F-09；REQ-N-01 |机密性、完整性、密钥边界
+|AD-10 |MongoDB 同步审计与 MySQL 事务同成败 |REQ-N-06 |审计一致性、故障拒绝
+|AD-11 |Redis 版本化授权缓存与提交后递增 |REQ-N-07 |撤权 3 秒生效、故障回源
+|AD-12 |WebFlux + R2DBC 满血模型独立服务共用契约与表 |REQ-N-08 |高频响应式 API、契约一致
 |===
 
 
@@ -185,6 +212,68 @@ image::v33/architecture.svg[OV-ARCH-01 系统总体分层结构,width=100%]
 |===
 
 
+==== S5 安全 U-S2 直接改库篡改
+
+攻击者或误操作直接修改数据库中的用户资料、角色关系或签名列。平台读取时校验 AES-GCM 认证标签与 HMAC-SHA256 签名，校验失败返回 500 DATA_INTEGRITY_VIOLATION，不返回篡改后的数据或签发令牌。对应 REQ-N-01、REQ-F-09。
+
+
+[cols="2,7",options="header"]
+|===
+|ATAM 要素 |内容
+|刺激源 |直接修改数据库的越权者或误操作
+|刺激 |修改用户姓名、用户角色或角色权限字段或签名
+|环境 |正常运行，应用从 Secret 读取当前密钥
+|制品 |AesStringConverter、DataIntegrityGuard、HmacSigner
+|响应 |重新计算签名或解密失败，拒绝返回数据
+|响应度量 |篡改检测响应为 500 DATA_INTEGRITY_VIOLATION；越权数据返回数为 0
+|===
+==== S6 性能 U-P2 缓存命中与满血高频鉴权
+
+持续鉴权请求在 Redis 命中时直接使用版本化有效权限缓存，未命中时回源 MySQL；满血模型事件循环处理高频登录和鉴权。对应 REQ-N-02、REQ-N-07、REQ-N-08。
+
+
+[cols="2,7",options="header"]
+|===
+|ATAM 要素 |内容
+|刺激源 |负载发生器
+|刺激 |高频权限检查、/auth/me 与用户角色查询
+|环境 |与部署说明相同的资源限制，预置合成账号与授权
+|制品 |Redis 版本缓存、MySQL 关联查询、WebFlux 事件循环
+|响应 |命中返回缓存；未命中单飞回源并写缓存
+|响应度量 |记录命中率、回源次数、吞吐与 P95；错误率 0，撤权 3 秒内生效
+|===
+==== S7 可用性 U-A2 Mongo / Redis 故障
+
+Mongo 不可用时管理写返回 503 并回滚，登录返回 503 不签发令牌；Redis 读故障时熔断回源 MySQL，写前探活失败返回 503 并回滚；失效递增失败时熔断并在恢复后递增版本。对应 REQ-N-06、REQ-N-07、REQ-N-03。
+
+
+[cols="2,7",options="header"]
+|===
+|ATAM 要素 |内容
+|刺激源 |运维停止依赖服务或注入故障
+|刺激 |Mongo、Redis 停止或版本递增失败
+|环境 |正常运行中的 Swarm 服务
+|制品 |MongoAuditRecorder、CacheGuard、TransactionalAuthzInvalidator
+|响应 |按故障语义拒绝写事务或回源 MySQL，恢复后重新校验
+|响应度量 |Mongo 写失败 503 且 MySQL 无变化；Redis 读回源结果正确；不出现旧允许
+|===
+==== S8 可修改性 U-M2 新增约束类型
+
+开发者新增一个约束类型实现 Bean 并注册定义。Rbac2Policy、结构化服务、DDD 服务和满血服务不修改；测试配置注册自定义类型后，创建并触发违规写入返回 409。对应 REQ-F-08、REQ-N-04。
+
+
+[cols="2,7",options="header"]
+|===
+|ATAM 要素 |内容
+|刺激源 |开发者
+|刺激 |新增自定义 RelationConstraint 实现与参数解析器
+|环境 |编译与契约测试环境
+|制品 |ConstraintRegistry、Rbac2Policy、业务服务
+|响应 |注册表按类型调用新实现，既有服务无需改动
+|响应度量 |Rbac2Policy 与业务服务修改数为 0；CustomConstraintTest 通过
+|===
+
+
 === 轻量级 ATAM 评估
 
 ==== 质量属性效用树
@@ -216,6 +305,10 @@ image::v33/utility.svg[OV-UTILITY-01 质量属性效用树,width=100%]
 [cols="2,7",options="header"]
 |===
 |类型与编号 |决策、论证及质量影响
+|风险 R-04 |AD-10、AD-11 引入 MongoDB 与 Redis 依赖；依赖故障时按既定语义拒绝或回源，但不能继续写审计或缓存；降低故障期间的写可用性。
+|权衡 T-03 |版本化缓存提高高频鉴权吞吐，同时增加写事务探活与版本递增路径的复杂度。
+|非风险 N-03 |AD-08 将约束求值放在共享内核并由注册表组合；新增约束类型不修改策略与业务服务。
+|非风险 N-04 |AD-12 满血模型共用 MySQL 表、密钥和契约；独立服务故障不影响默认 /auth 链路。
 |风险 R-01 |AD-05 使用单实例 MySQL；实例失效会中断认证和业务读写；降低节点故障期间的可用性。
 |风险 R-02 |AD-06 两个 JVM 同置管理节点；节点失效同时影响入口和应用；应用进程重启不能覆盖节点损失。
 |风险 R-03 |AD-03 同步实时鉴权；数据库或身份网络变慢会增加课程调用等待；影响 P95 与吞吐。
@@ -440,6 +533,79 @@ image::v33/story-availability.svg[S3 / U-A1 应用恢复与会话,width=100%]
 --
 
 
+=== 第三轮扩展设计模型与四模型比较
+
+
+[.diagram.plate]
+--
+[[fig-round3-constraint-class]]
+.OV-CLASS-03 RBAC2 约束类图
+image::v33/round3-constraint-class.svg[OV-CLASS-03 RBAC2 约束类图,width=100%,link={imagesdir}/v33/round3-constraint-class.svg]
+--
+
+[.diagram.plate]
+--
+[[fig-round3-constraint-activity]]
+.OV-ACT-03 约束求值活动图
+image::v33/round3-constraint-activity.svg[OV-ACT-03 约束求值活动图,width=100%,link={imagesdir}/v33/round3-constraint-activity.svg]
+--
+
+[.diagram.plate]
+--
+[[fig-round3-crypto-flow]]
+.OV-DATA-04 加密、哈希与签名数据流
+image::v33/round3-crypto-flow.svg[OV-DATA-04 加密、哈希与签名数据流,width=100%,link={imagesdir}/v33/round3-crypto-flow.svg]
+--
+
+[.diagram.plate]
+--
+[[fig-round3-audit-sequence]]
+.OV-SEQ-01 MongoDB 审计写入时序
+image::v33/round3-audit-sequence.svg[OV-SEQ-01 MongoDB 审计写入时序,width=100%,link={imagesdir}/v33/round3-audit-sequence.svg]
+--
+
+[.diagram.plate]
+--
+[[fig-round3-cache-sequence]]
+.OV-SEQ-02 Redis 授权缓存与失效时序
+image::v33/round3-cache-sequence.svg[OV-SEQ-02 Redis 授权缓存与失效时序,width=100%,link={imagesdir}/v33/round3-cache-sequence.svg]
+--
+
+[.diagram.plate]
+--
+[[fig-round3-reactive-login]]
+.OV-SEQ-03 满血模型响应式登录时序
+image::v33/round3-reactive-login.svg[OV-SEQ-03 满血模型响应式登录时序,width=100%,link={imagesdir}/v33/round3-reactive-login.svg]
+--
+=== 四模型比较
+
+
+[cols="2,4,4,3",options="header"]
+|===
+|模型 |本轮定义 |代码位置 |是否可部署
+|结构化设计 |以事务脚本编排权限检查、约束校验、存储和审计 |service.structured：StructuredUserService、StructuredRoleService |是，BACKEND_STRATEGY=structured
+|领域驱动设计 |以聚合和领域方法表达不变量，应用服务编排用例 |service.ddd：User、Role、DddUserService、DddRoleService |是，BACKEND_STRATEGY=ddd
+|满血模型设计 |用 WebFlux + R2DBC + 响应式 Redis/Mongo 实现全部要求，函数式路由组织 HTTP 端点 |backend-full：AuthRoutes、AuthHandler、ReactiveAuthService、Reactive*Repository |是，rbac_v33_full 的 full 服务
+|函数式设计 |以纯函数、不可变数据、显式结果和副作用边界组织规则，不做 I/O |rbac-core：ConstraintRegistry、AesGcmCipher、HmacSigner、RelationConstraint |否，作为内核和设计视角
+|===
+
+[cols="2,3,3,3,3",options="header"]
+|===
+|维度 |结构化 |DDD |满血模型 |函数式
+|主要组织单位 |用例方法、事务脚本 |聚合、实体、值对象、应用服务 |Handler、R2DBC 仓储、响应式缓存与审计 |纯函数、不可变记录、组合子
+|不变量位置 |Service 中显式检查并调用共享策略 |聚合方法内调用共享策略 |共用 rbac-core 约束策略，响应式服务编排 |约束求值函数 RelationSnapshot × ProposedChange → Optional<Violation>
+|状态与事务 |可变记录，@Transactional 包住脚本 |聚合状态迁移，应用服务事务保存 |不可变 Mono/Flux，TransactionalOperator |无共享可变状态，事务在外层边界
+|依赖方向 |Service → Store 端口 |Domain ← Application → Port |Handler → Reactive Port → R2DBC |内核不依赖框架
+|扩展新约束 |新增策略 Bean，Service 不改 |新增策略 Bean，聚合不改 |共用策略 Bean，Handler 不改 |新增纯函数并组合
+|审计失败处理 |事务内同步写 Mongo，失败 503 回滚 |同左，由应用服务统一处理 |响应式事务内插入，失败返回 503 |纯函数只表示结果，失败语义在外层
+|缓存失效 |提交前探活、afterCommit 递增版本 |同左 |响应式版本键与 ReactiveCacheInvalidator |版本计算是纯函数，Redis 操作在边界
+|真实调用链 |UserController.assign → StructuredUserService.assign → Rbac2Policy.evaluate → JpaManagementStore → MongoAuditRecorder |UserController.assign → DddUserService.assign → User.assign → Rbac2Policy.evaluate → JpaManagementStore |AuthRoutes.login → AuthHandler → ReactiveAuthService.login → UserR2dbcRepository / ReactiveAuthzCache / ReactiveAuditRecorder |ConstraintRegistry.evaluate → CardinalityConstraint.evaluate；AesGcmCipher.encrypt；HmacSigner.sign
+|测试证据 |Structured*ContractTest、ConstraintContract |Ddd*ContractTest、领域对象测试 |FullContractTest、FullBlockHoundIntegration |ConstraintEngineTest、CryptoPrimitivesTest
+|适用场景 |规则简单、交付优先、MVC 运维成熟 |规则复杂、生命周期和状态迁移明显 |高并发读、长连接、响应式链路 |规则密集、需要高可测性和可组合性
+|不选择理由 |复杂规则会让事务脚本膨胀 |简单 CRUD 增加对象映射成本 |双栈维护和调试成本高于 MVC |不能独立承载事务、HTTP 和持久化
+|===
+
+
 == 接口设计
 
 === 外部接口
@@ -471,6 +637,16 @@ image::v33/story-availability.svg[S3 / U-A1 应用恢复与会话,width=100%]
 === 内部系统级接口
 
 前后端使用 HTTP/JSON；平台管理请求要求 rbac audience 与相应操作权限。以下按模块列出路由和数据类别，具体字段见详细设计文档。
+
+
+[cols="2,5,4,2",options="header"]
+|===
+|接口编号 |路由范围 |核心输入 / 输出 |需求
+|API-CON |/api/constraints 及 /{id} |类型、关系、作用域、参数 / 约束定义分页与详情 |REQ-F-08
+|API-AUD |/api/audit-logs 与 /export |时间、事件、结果、操作者、目标筛选 / 审计分页与 CSV |REQ-N-06
+|API-PWD |PUT /auth/password |当前密码与新密码 / 204 或 400/401/503 |REQ-F-09
+|===
+
 
 
 [cols="2,5,4,2",options="header"]
@@ -515,15 +691,18 @@ image::v33/schema.svg[数据库表关系图,width=100%]
 |表 |职责 |主要字段及主外键
 |role_inheritance |角色继承 |senior_role_id PK/FK；junior_role_id PK/FK
 |department |部门 |id PK；name；parent_id FK 自关联
-|app_user |用户账号 |id PK；username 唯一；name；phone；department_id FK 非空
+|app_user |用户账号 |id PK；username 唯一；name/phone 密文；password_hash；user_hmac；department_id FK 非空
 |role |角色 |id PK；name；department_id FK 非空
 |business_system |业务系统 |id PK；system_key 唯一；name
 |permission |操作权限 |id PK；system_id FK；code；name
-|user_role |用户角色 |user_id PK/FK；role_id PK/FK
-|role_permission |角色权限 |role_id PK/FK；permission_id PK/FK
+|user_role |用户角色 |user_id PK/FK；role_id PK/FK；hmac
+|role_permission |角色权限 |role_id PK/FK；permission_id PK/FK；hmac
+|rbac_constraint |关系约束定义 |id PK；constraint_key 唯一；constraint_type；relation_type；scope_type；scope_ref；parameters JSON；enabled
 |login_session |技术会话 |id PK；user_id FK；expires_at；revoked_at
 |===
 
+
+第三轮新增 rbac_constraint 表；app_user 增加 password_hash、user_hmac，name 与 phone 改为 v1: 前缀 AES-GCM 密文；user_role、role_permission 增加 hmac 列。迁移由 Flyway V10–V12 管理，启动时 CryptoBackfill 回填历史数据。
 
 === 存储与物理策略
 
@@ -539,13 +718,13 @@ MySQL InnoDB 保存业务数据和登录会话，利用事务、外键及唯一�
 
 === 部署图
 
-物理部署见 <<OV-DEPLOY-01>>。三台服务器维持现有 Swarm 角色，第四台用于辅助；原有 MongoDB、Java 应用及监控容器保留。
+物理部署见 <<OV-DEPLOY-02>>。三台服务器维持现有 Swarm 角色，第四台用于辅助；第三轮在现有栈中增加 MongoDB、Redis 与 full 服务。
 
 [.diagram.plate]
 --
-[[OV-DEPLOY-01]]
-.OV-DEPLOY-01 Docker Swarm 部署
-image::v33/deployment.svg[OV-DEPLOY-01 Docker Swarm 部署,width=100%]
+[[OV-DEPLOY-02]]
+.OV-DEPLOY-02 Docker Swarm 三节点与七服务
+image::v33/round3-deployment.svg[OV-DEPLOY-02 Docker Swarm 三节点与七服务,width=100%,link={imagesdir}/v33/round3-deployment.svg]
 --
 
 
@@ -554,10 +733,24 @@ image::v33/deployment.svg[OV-DEPLOY-01 Docker Swarm 部署,width=100%]
 [cols="2,5,4",options="header"]
 |===
 |节点 |资源与地址 |当前项目部署
-|Manager |2 vCPU，约 1.8 GiB 可见内存；113.44.144.119 |入口与前端，RBAC、课程应用
-|Worker 1 |2 vCPU，约 1.8 GiB；119.3.221.88 |MySQL 与独立数据卷
+|Manager |2 vCPU，约 1.8 GiB 可见内存；113.44.144.119 |入口与前端，rbac、full、course、web、redis
+|Worker 1 |2 vCPU，约 1.8 GiB；119.3.221.88 |db（MySQL）与 mongo（MongoDB）及独立数据卷
 |Worker 2 |2 vCPU，约 792 MiB；120.46.176.79 |保留已有服务，本轮不新增 JVM
 |辅助节点 |2 vCPU，约 792 MiB；1.92.106.198 |备份及验收辅助
+|===
+
+
+
+[cols="2,3,2,3,5",options="header"]
+|===
+|服务 |节点 |内存上限 |卷 |说明
+|db |db 节点 |512M |mysql_data |MySQL 8.4，Flyway 迁移
+|mongo |db 节点 |384M |mongo_data |MongoDB 8.0，审计集合
+|redis |manager |128M |无 |Redis 7.4，授权读缓存
+|rbac |manager |768M |rbac_logs |MVC structured / ddd
+|full |manager |512M |rbac_logs |WebFlux + R2DBC 满血模型
+|course |manager |512M |无 |课程系统后端
+|web |manager |64M |无 |Nginx 与两个前端
 |===
 
 
@@ -611,12 +804,20 @@ image::v33/deployment.svg[OV-DEPLOY-01 Docker Swarm 部署,width=100%]
 |REQ-F-05 |系统目录 |AD-01、AD-02、AD-03；S1 |System 用例、对应控制器 |API-S；INT-01、INT-02 |business_system
 |REQ-F-06 |权限目录 |AD-01、AD-02、AD-03；S1 |Permission 用例、对应控制器 |API-P；INT-01、INT-02 |permission
 |REQ-F-01 |认证与鉴权 |AD-01、AD-02、AD-03；S1 |Auth 用例、对应控制器 |EXT-01 至 EXT-08 |app_user、login_session、两组授权关联
+|REQ-F-03 |RBAC2 约束 |AD-01、AD-02、AD-03；S1 |Constraint 用例、对应控制器 |API-CON；INT-01、INT-02 |rbac_constraint
+|REQ-N-01 |审计日志 |AD-01、AD-02、AD-03；S1 |Audit 用例、对应控制器 |API-AUD；INT-01、INT-02 |MongoDB rbac_audit.audit_log
 |REQ-F-07 |课程接入 |AD-07；S1 |课程适配模块 |EXT-01 至 EXT-08；API-C；INT-04 |用户、角色、权限及关联
-|REQ-N-01 |安全 |AD-03、AD-04、AD-07；S1 |认证、AccessPolicy、课程适配 |EXT-01 至 EXT-08；全部 API |用户、会话、两组授权关联
-|REQ-N-02 |性能 |AD-05；S2 |授权查询、Spring Data JPA |INT-02；EXT-03、EXT-04 |关联索引、业务数据
-|REQ-N-03 |可用性 |AD-04、AD-05、AD-06；S3 |会话模块、部署和备份 |INT-03；全部 API |会话、全部业务表及数据卷
-|REQ-N-04 |可修改性 |AD-01、AD-02；S4 |两套业务实现、共享端口 |INT-01、INT-02 |共享表结构
+|REQ-F-08 |RBAC2 约束 |AD-08；S8 |rbac-core ConstraintRegistry、Rbac2Policy |API-CON；CON-01 至 CON-05 |rbac_constraint 与授权关系
+|REQ-F-09 |密码与敏感数据 |AD-09；S5 |CryptoConfiguration、AesGcmCipher、HmacSigner |API-PWD；AUTH-10 |app_user、user_role、role_permission
+|REQ-N-01 |安全 |AD-03、AD-04、AD-07、AD-09；S1、S5 |认证、AccessPolicy、DataIntegrityGuard |EXT-01 至 EXT-08；全部 API |用户、会话、两组授权关联
+|REQ-N-02 |性能 |AD-05、AD-11；S2、S6 |授权查询、Redis 版本缓存 |INT-02；EXT-03、EXT-04 |关联索引、业务数据
+|REQ-N-03 |可用性 |AD-04、AD-05、AD-06、AD-10、AD-11；S3、S7 |会话模块、部署、备份与降级 |INT-03；全部 API |会话、全部业务表、数据卷与 audit_log
+|REQ-N-04 |可修改性 |AD-01、AD-02、AD-08；S4、S8 |共享端口、约束注册表 |INT-01、INT-02 |共享表结构
 |REQ-N-05 |可重复部署 |AD-06、AD-07 |配置、镜像及教师适配 |INT-04；部署入口 |独立数据库与迁移版本
+|REQ-N-06 |MongoDB 审计 |AD-10；S7 |MongoAuditRecorder、AuditQueryService |API-AUD |MongoDB audit_log
+|REQ-N-07 |Redis 授权缓存 |AD-11；S6、S7 |CachedEffectiveAccessStore、TransactionalAuthzInvalidator |INT-02 |Redis 版本键与缓存键
+|REQ-N-08 |满血响应式模型 |AD-12；S6 |backend-full 路由、Handler 与 R2DBC 仓储 |/full-api/ 契约 |共享 MySQL 表、Mongo 与 Redis
+|REQ-N-10 |约束开闭原则 |AD-08；S8 |RelationConstraint、ConstraintRegistry |CON-01 至 CON-05 |rbac_constraint
 |===
 
 
@@ -636,31 +837,35 @@ image::v33/deployment.svg[OV-DEPLOY-01 Docker Swarm 部署,width=100%]
 
 === 需求到测试方法与页面行为
 
-共同契约按 IdentityContract、ManagementContract 与 RbacContract 分组，两个配置运行相同方法，共用 ContractFixture 的 MySQL 测试库和初始化数据。
+共同契约按 IdentityContract、ManagementContract 与 RbacContract 分组，两个配置运行相同方法，共用 ContractFixture 的 MySQL 测试库和初始化数据。第三轮约束、加密、审计、缓存与满血模型分别由 ConstraintContract、IdentityContract、AuditContract、CacheContract 与 FullContractTest 验证。
 
 
 [cols="3,7,5",options="header"]
 |===
 |需求 |具体测试方法 / 复现 |前端可观察结果
-|REQ-F-01 认证与鉴权 |authenticatesAndRejectsBadCredentials；tokensContainIdentityAndAudienceWithoutPermissions；logoutAndExpiryInvalidateSession。 |用户名手机号登录；错误凭据提示；退出后受保护页面拒绝访问。
+|REQ-F-01 认证与鉴权 |authenticatesAndRejectsBadCredentials；tokensContainIdentityAndAudienceWithoutPermissions；logoutAndExpiryInvalidateSession。 |用户名密码登录；错误凭据提示；退出后受保护页面拒绝访问。
 |REQ-F-01 身份目录 |listsIdentityDepartmentsByLevelAndKeyword、listsOnlyIdentityFieldsForDepartmentUsers、looksUpIdentityUserUnderTeacherCreationPermission、authenticatesEachRequestedAudienceAndRevokesWholeToken。 |逐层查询部门及所属候选人，按目标系统判权。
 |REQ-F-02 用户 |assignsAndRevokesRoleWithConflictAndIdempotence；validatesInputAndRemovedEndpoints。 |分页查看本部门账号，分配或撤销本部门角色。
 |REQ-F-03 角色与权限 |readsCatalogsWithoutWriteEndpoints；revocationIsVisibleToExistingTokenAndSystemsAreIsolated。 |角色权限配置、引用冲突提示；旧令牌按当前许可执行。
 |REQ-F-03 RBAC1 |inheritsAcrossMultiplePathsAndRevokesForExistingTokens；rejectsHierarchyCyclesScopeAndReferences。 |配置继承、有效权限并集、解除继承；自环和间接环 409，跨部门 403。
 |REQ-F-04 部门 |enforcesDirectDepartmentScope；readsCatalogsWithoutWriteEndpoints。 |部门树只表达组织；管理员管理本部门直接成员。
-|REQ-F-05 系统 / REQ-F-06 权限目录 |readsCatalogsWithoutWriteEndpoints；isolatesUiAndApiPermissionsAndSupportsNarrowSelections。 |系统与权限目录只读；授权下拉分页完整加载，不依赖无关目录管理权。
+|REQ-F-05 系统 / REQ-F-06 权限目录 |readsCatalogsWithoutWriteEndpoints；isolatesUiAndApiPermissionsAndSupportsNarrowSelections。 |系统与权限目录只读；授权下拉分页完整加载。
 |REQ-F-07 课程接入 |tooling/acceptance.py 验证两种身份登录、课程归属、教师目录、学期维护与撤权。 |师生进入各自工作台，管理菜单和按钮依据界面码启用。
-|REQ-F-07 课程跨域 |authorizesCourseOriginBeforeBearerAuthentication；部署验收对三个身份接口分别验证 OPTIONS、授权后的 GET 和无凭据的 GET。 |课程网页读取当前菜单许可和新增教师的组织目录。
-|REQ-N-01 安全 |isolatesUiAndApiPermissionsAndSupportsNarrowSelections；upgradesExistingGrantsOnceAndKeepsUiRevocationIndependent；frontend/src/permissions.test.ts。 |无菜单码时禁用菜单，无按钮码时禁用按钮；仅有 API 码也不能启用控件。
-|REQ-N-02 性能 |tooling/benchmark.py；测量环境、样本量与结果见性能需求。 |用户列表限定本部门并分页返回。
-|REQ-N-03 可用性 |Swarm 健康检查和历史会话恢复记录。 |依赖故障拒绝业务；恢复后刷新页面与会话。
-|REQ-N-04 可修改性 |Structured 与 Ddd 的六个契约测试类；tooling/check-architecture.py；Swarm 同镜像切换业务策略。 |切换后同一套页面和 HTTP 请求继续工作。
-|REQ-N-05 交付与运行 |Maven verify、tooling/check-copy-artifact.py、build-api.py、build-design.sh；Swarm 镜像与服务记录。 |两个前端、API 文档、覆盖率报告可访问；菜单请求对应后端日志。
+|REQ-F-08 RBAC2 约束 |ConstraintEngineTest、ConstraintContract、ConstraintManagementServiceTest、OcpConstraintTest、CustomConstraintTest。 |约束页增删改查、启停；违规写入提示约束名称与 key。
+|REQ-F-09 密码与敏感数据 |PasswordPolicyTest、CryptoPrimitivesTest、IdentityContract、CryptoBackfillTest。 |登录页密码输入与改密表单；DB 仅存 BCrypt、AES 密文与 HMAC。
+|REQ-N-01 安全 |isolatesUiAndApiPermissionsAndSupportsNarrowSelections；frontend/src/permissions.test.ts；DataIntegrityGuard 篡改用例。 |无菜单码禁用菜单，无按钮码禁用按钮；篡改数据返回 500。
+|REQ-N-02 性能 |tooling/benchmark.py；缓存命中率与三策略压测报告。 |列表有界分页；撤权 3 秒内生效。
+|REQ-N-03 可用性 |Swarm 健康检查和历史会话恢复记录；Mongo/Redis/MySQL 故障演练脚本。 |依赖故障拒绝业务或回源；恢复后刷新页面与会话。
+|REQ-N-04 可修改性 |Structured 与 Ddd 的共同契约测试类；OcpConstraintTest；tooling/check-architecture.py。 |切换策略后同一套页面和 HTTP 请求继续工作；新增约束类型不改业务服务。
+|REQ-N-05 交付与运行 |Maven verify、check-copy-artifact.py、build-api.py、build-design.sh；Swarm 镜像与服务记录。 |两个前端、API 文档、覆盖率报告可访问。
+|REQ-N-06 审计 |AuditContract、AuditQueryServiceTest、AuditFaultContractTest。 |审计页筛选、分页、导出 CSV；部门隔离。
+|REQ-N-07 缓存 |CacheContract、CacheFaultContract、TransactionalAuthzInvalidatorTest、StructuredCacheTtlContractTest。 |授权后立即可见、撤权 3 秒内拒绝；Redis 故障回源。
+|REQ-N-08 满血模型 |FullContractTest、FullBlockHoundIntegration、tooling/test-full.sh。 |/full-api/ 入口提供与 MVC 一致的响应式契约。
 |===
 
 === 本轮测试与交付入口
 
-v3.9.0 平台后端测试 56 项、CloneFactory 测试 5 项、平台前端测试 3 项、课程后端测试 497 项、课程前端测试 56 项全部通过。JaCoCo 0.8.14 的平台行覆盖率为 100.0%，分支覆盖率为 100.0%。生成的 CloneFactory 工具类由拷贝测试与运行包检查单独验证，覆盖率按手写代码计算。
+v4.0.0 平台后端测试 268 项、rbac-core 测试 27 项、满血模型测试 58 项全部通过。生成的 CloneFactory 工具类由拷贝测试与运行包检查单独验证，覆盖率按手写代码计算。三模块覆盖率门槛为行与分支遗漏数均为 0。
 
 
 [cols="3,7",options="header"]
@@ -668,8 +873,9 @@ v3.9.0 平台后端测试 56 项、CloneFactory 测试 5 项、平台前端测�
 |产物 |访问与复现
 |权限后台 |/platform/
 |老师原版课程前端 |/course/
+|满血模型入口 |/full-api/（Nginx 去前缀转发 full:8080）
 |平台 API 文档 |运行 npm ci --prefix docs/api 后执行 python3 tooling/build-api.py。
 |覆盖率报告 |执行 ./mvnw verify 生成 backend/target/site/jacoco/。
-|部署与验收证据 |本版 Swarm 部署及线上联调见 docs/implementation/deployment-v3.9.0.json。本版契约回归见 docs/implementation/test-summary-v3.9.0.json。结构化与 DDD 各通过 100 项线上 HTTP 检查。
+|部署与验收证据 |本版契约回归见 docs/implementation/test-summary-4.0.0.json。 部署后的三策略验收、压测与故障演练证据按阶段 09 写入 docs/implementation/。
 |课程提交 |代码推送 GitHub，由已配置的自动同步更新 Gitee；课程网站提交与口试预约由组员完成。
 |===

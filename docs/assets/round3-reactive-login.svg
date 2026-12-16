@@ -1,0 +1,49 @@
+<svg viewBox="0 0 900 510" width="900" xmlns="http://www.w3.org/2000/svg">
+  <style>
+    text { font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; }
+    .title { font-size: 16px; fill: #1e293b; font-weight: 600; }
+    .subtitle { font-size: 10px; fill: #64748b; }
+    .body { font-size: 12px; fill: #1e293b; }
+    .small { font-size: 10px; fill: #64748b; }
+    .label { font-size: 11px; fill: #334155; }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L8,4 L0,8 L2,4 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <text x="450" y="30" text-anchor="middle" class="title">满血模型响应式登录时序</text>
+  <rect x="18" y="58" width="116" height="44" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="76" y="84" text-anchor="middle" class="body">客户端</text>
+  <path d="M 76,104 L 76,420" stroke="#94a3b8" stroke-dasharray="4 4"/>
+  <rect x="161" y="58" width="128" height="44" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="225" y="84" text-anchor="middle" class="body">WebFilter</text>
+  <path d="M 225,104 L 225,420" stroke="#94a3b8" stroke-dasharray="4 4"/>
+  <rect x="324" y="58" width="132" height="44" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="390" y="84" text-anchor="middle" class="body">AuthHandler</text>
+  <path d="M 390,104 L 390,420" stroke="#94a3b8" stroke-dasharray="4 4"/>
+  <rect x="483" y="58" width="164" height="44" rx="6" fill="#f3e8ff" stroke="#a855f7"/>
+  <text x="565" y="84" text-anchor="middle" class="body">ReactiveAuthService</text>
+  <path d="M 565,104 L 565,420" stroke="#94a3b8" stroke-dasharray="4 4"/>
+  <rect x="661" y="58" width="208" height="44" rx="6" fill="#d1fae5" stroke="#22c55e"/>
+  <text x="765" y="84" text-anchor="middle" class="small">R2DBC / Redis / Mongo</text>
+  <path d="M 765,104 L 765,420" stroke="#94a3b8" stroke-dasharray="4 4"/>
+  <path d="M 82,142 L 379,142" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="233" y="136" text-anchor="middle" class="label">POST /full-api/auth/login（去前缀）</text>
+  <path d="M 231,182 L 379,182" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="307" y="176" text-anchor="middle" class="label">放行登录链路（免 Bearer 校验）</text>
+  <path d="M 396,222 L 554,222" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="477" y="216" text-anchor="middle" class="label">login(username, password, systems) 返回 Mono</text>
+  <path d="M 571,262 L 754,262" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="665" y="256" text-anchor="middle" class="label">Flux 查询用户、授权与会话（非阻塞 R2DBC）</text>
+  <path d="M 571,302 L 754,302" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="665" y="296" text-anchor="middle" class="label">读取 Redis 版本缓存；Mongo 写入审计</text>
+  <path d="M 759,342 L 576,342" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="665" y="336" text-anchor="middle" class="label">Mono 合并结果 / 约束与审计失败信号</text>
+  <path d="M 559,382 L 401,382" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="477" y="376" text-anchor="middle" class="label">JWT accessToken / 统一错误映射</text>
+  <path d="M 384,422 L 87,422" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="233" y="416" text-anchor="middle" class="label">200 LoginResult 或 401 / 403 / 409 / 503</text>
+  <text x="450" y="455" text-anchor="middle" class="small">全程 Mono / Flux 组合，不阻塞事件循环；事务由 TransactionalOperator 管理。</text>
+  <text x="450" y="477" text-anchor="middle" class="small">BlockHound 无告警；契约与 MVC 两条实现一致。</text>
+</svg>

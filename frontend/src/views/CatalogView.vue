@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
-import { request, allPages, type Page, type Named, type System } from '../auth';
+import { request, allPages, PAGE_SIZE, type Page, type Named, type System } from '../auth';
 const props = defineProps<{ kind: 'systems' | 'permissions' }>();
 interface Entry extends Named {
   systemKey?: string;
@@ -110,7 +110,7 @@ async function load() {
     treeTotal.value = items.length;
     return;
   }
-  const data = await request<Page<Entry>>(`/api/systems?page=${page.value}`);
+  const data = await request<Page<Entry>>(`/api/systems?page=${page.value}&size=${PAGE_SIZE}`);
   rows.value = data.items;
   total.value = data.total;
 }
@@ -213,7 +213,7 @@ onMounted(() =>
       ><span>第 {{ page + 1 }} 页 共 {{ total }} 条</span
       ><button
         class="btn btn-sm"
-        :disabled="busy || (page + 1) * 20 >= total"
+        :disabled="busy || (page + 1) * PAGE_SIZE >= total"
         @click="
           page++;
           run(load);

@@ -33,16 +33,12 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
         auth.me = null;
       });
     const problem = await response.json().catch(() => ({ message: '服务暂不可用' }));
-    const key = problem.constraintKey ? `（${problem.constraintKey}）` : '';
-    const hints: Record<string, string> = {
-      CARDINALITY: '请先移除多余的关系',
-      MUTUAL_EXCLUSION: '请先撤销冲突成员',
-      COEXISTENCE: '请先补齐或撤销依赖成员',
-    };
-    const hint = problem.constraintType ? (hints[problem.constraintType] ?? '') : '';
-    throw new Error(
-      `${response.status} ${problem.message || '请求失败'}${key}${hint ? `，${hint}` : ''}`,
-    );
+    if (problem.constraintKey) {
+      const message = problem.message || '写入违反关系约束';
+      const text = message.startsWith('违反约束：') ? message : `违反约束：${message}`;
+      throw new Error(`${text}（${problem.constraintKey}）`);
+    }
+    throw new Error(`${response.status} ${problem.message || '请求失败'}`);
   }
   const text = await response.text();
   return text ? (JSON.parse(text) as T) : (undefined as T);
@@ -102,7 +98,10 @@ export interface AuditLog {
   durationMs: number | null;
 }
 
-/** RBAC2 约束定义，scopeRef 以字符串传输以保留编号精度。 */
+/** 管理后台列表的默认每页记录数，与后端默认值一致并随请求显式传递。 */
+export const PAGE_SIZE = 20;
+
+/** RBAC2 约束定义；后端响应 VO 将 scopeRef 与 id 一样转为字符串以保留编号精度。 */
 export interface Constraint extends Named {
   key: string;
   type: string;

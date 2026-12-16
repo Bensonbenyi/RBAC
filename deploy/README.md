@@ -26,7 +26,7 @@ for name in mysql_root_password rbac_db_password course_db_password private_key 
 done
 ```
 
-`private_key`、`public_key` 是同一组 RSA PEM；`aes_key`、`hmac_key` 是 Base64 编码的 32 字节密钥，四者均可由 `tooling/generate-keys.sh` 生成到 `.runtime/`，该目录已被 `.gitignore` 排除。两个 Mongo 密码使用 `openssl rand -hex 24` 一类只含十六进制字符的随机值，避免连接串转义问题。`redis_password` 同样建议使用十六进制随机值，Redis 只保存可重建的授权缓存，不持久化。密钥只从 Docker Secret 挂载到 `/run/secrets/`，不写入镜像、仓库和日志。`demo_phone` 是合成演示账号手机号。MySQL 首次启动脚本分别创建 `rbac`、`course_project` 数据库及专用账号，数据库迁移由应用启动执行，随后 Hibernate 校验 Spring Data JPA 的实体映射。`mongo` 首次启动时从 Secret 读取 root 密码，创建 `rbac_audit` 库及只含 `readWrite` 的应用账号；`rbac` 服务入口从同一 Secret 拼接连接串。已有卷沿用原数据库和密码；Secret 变更需要同步数据库账号。
+`private_key`、`public_key` 是同一组 RSA PEM；`aes_key`、`hmac_key` 是 Base64 编码的 32 字节密钥，四者均可由 `tooling/generate-keys.sh` 生成到 `.runtime/`，该目录已被 `.gitignore` 排除。两个 Mongo 密码使用 `openssl rand -hex 24` 一类只含十六进制字符的随机值，避免连接串转义问题。`redis_password` 同样建议使用十六进制随机值，Redis 只保存可重建的授权缓存，不持久化。密钥只从 Docker Secret 挂载到 `/run/secrets/`，不写入镜像、仓库和日志。`demo_phone` 是合成演示账号手机号。MySQL 首次启动脚本分别创建 `rbac`、`course_project` 数据库及专用账号，数据库迁移由应用启动执行，随后 Hibernate 校验 Spring Data JPA 的实体映射。`mongo` 首次启动时从 Secret 读取 root 密码，创建 `rbac_audit` 库及只含 `readWrite` 的应用账号；`rbac` 与 `full` 服务入口从同一 Secret 拼接连接串。`redis` 从 Secret 读取密码，不持久化，重启后缓存自然回源 MySQL。已有卷沿用原数据库和密码；Secret 变更需要同步数据库账号。
 
 给数据库节点标记 `rbac.db=true`，然后在 Manager 的仓库根目录部署。
 
@@ -37,13 +37,13 @@ RBAC_VERSION="$(cat docs/redesign/VERSION)" RBAC_ALLOWED_ORIGINS=http://113.44.1
 docker stack services rbac_v33
 ```
 
-先部署 `mongo` 并等待健康，再部署 `rbac`，避免启动回填期间审计写入失败。默认 `BACKEND_STRATEGY=structured`。设置为 `ddd` 后重部署，可同时选择平台与教师应用各自的 DDD 实现。两种实现使用相同接口和数据库。满血模型独立为 `full` 服务，使用 `rbac/backend-full` 镜像、R2DBC 连接权限库，与 `rbac` 共用 Flyway 迁移后的表、JWT/AES/HMAC Secret、Mongo 审计集合和 Redis 版本键；它不执行迁移，启动时验证关键表和列存在后对外提供 `/full-api/` 入口。Stack 更新为 stop-first；等待新任务的环境与 health 都符合目标配置，再执行验收。入口 `/platform/`、`/course/`，反向代理将 `/course-api/auth/*` 转到平台认证接口，其余 `/course-api/*` 去掉前缀后交给教师后端；`/full-api/*` 去掉前缀后转发给满血模型。
+先部署 `mongo`、`redis` 并等待健康，再部署 `rbac`，避免启动回填期间审计和缓存依赖抖动。首次发布可暂不启动 `full`，待 `rbac` 完成 Flyway V10–V12 迁移和 `CryptoBackfill` 回填后再启动。默认 `BACKEND_STRATEGY=structured`。设置为 `ddd` 后重部署，可同时选择平台与教师应用各自的 DDD 实现。两种实现使用相同接口和数据库。满血模型独立为 `full` 服务，使用 `rbac/backend-full` 镜像、R2DBC 连接权限库，与 `rbac` 共用 Flyway 迁移后的表、JWT/AES/HMAC Secret、Mongo 审计集合和 Redis 版本键；它不执行迁移，启动时验证关键表和列存在后对外提供 `/full-api/` 入口。Stack 更新为 stop-first；等待新任务的环境与 health 都符合目标配置，再执行验收。入口 `/platform/`、`/course/`，反向代理将 `/course-api/auth/*` 转到平台认证接口，其余 `/course-api/*` 去掉前缀后交给教师后端；`/full-api/*` 去掉前缀后转发给满血模型。
 
 集群节点不能直连 Docker Hub，`mongo:8.0` 与 `redis:7.4-alpine` 从 `docker.m.daocloud.io` 镜像源拉取。
 
-`redis` 服务与 `rbac` 应用同节点，使用 `redis:7.4-alpine`，密码来自 Secret，`maxmemory 96mb`、`volatile-lru`，不持久化。授权缓存与版本键都在 Redis 中；Redis 重启后缓存自然回源 MySQL。`rbac` 容器入口从 `/run/secrets/redis_password` 导出 `SPRING_DATA_REDIS_PASSWORD`，Stack 只声明主机、端口和 TTL。Redis 读失败时鉴权自动回源数据库，写请求探活失败返回 503，恢复后递增目录版本并丢弃旧键。
+`redis` 服务与 `rbac` 应用同节点，使用 `redis:7.4-alpine`，密码来自 Secret，`maxmemory 96mb`、`volatile-lru`，不持久化。授权缓存与版本键都在 Redis 中；Redis 重启后缓存自然回源 MySQL。`rbac` 与 `full` 容器入口从 `/run/secrets/redis_password` 导出 `SPRING_DATA_REDIS_PASSWORD`，Stack 只声明主机、端口和 TTL。Redis 读失败时鉴权自动回源数据库，写请求探活失败返回 503，恢复后递增目录版本并丢弃旧键。
 
-Manager 上权限后端容器的内存上限为 768 MiB，课程后端为 512 MiB。权限后端的 Java 堆上限为 192 MiB，类元数据和代码缓存上限分别为 192 MiB 和 64 MiB；容器上限为堆、类元数据、JIT 和线程栈预留空间。
+Manager 上权限后端容器的内存上限为 768 MiB，课程后端为 512 MiB。权限后端的 Java 堆上限为 192 MiB，类元数据和代码缓存上限分别为 192 MiB 和 64 MiB；容器上限为堆、类元数据、JIT 和线程栈预留空间，并覆盖首次启动为 1 万演示用户生成 BCrypt 哈希的开销。Manager 上 `redis`、`rbac`、`full`、`course`、`web` 的 limits 合计 1984 MiB，高于 1800 MiB 节点内存；reservations 合计 1104 MiB，可以调度。部署前检查 Manager 可用内存，若不足按 `Round3-Plan/09-Swarm部署与发布.md` 第 4 节预案，首次回填或验收期间暂不启动 `course`，或把 `full` 调度到第三节点。
 
 `RBAC_ALLOWED_ORIGINS` 是逗号分隔的课程网页来源，填写协议、主机和端口。身份接口支持带 `Authorization` 的跨域 GET、POST 和对应的 OPTIONS 预检。正式请求按令牌和 RBAC 授权执行。老师仓库的前端和后端可分别使用同一个公布的权限平台基址配置 `VITE_IDENTITY_BASE_URL` 和 `IDENTITY_BASE_URL`。
 
@@ -66,7 +66,7 @@ Flyway V5 移除旧管理码和会话的目标系统列，V6 清理两类只读�
 
 ## API 文档同步
 
-Swarm 发布后，在 Apifox 的「统一权限管理系统」项目中，将 [线上 OpenAPI](http://113.44.144.119/api-docs/openapi.json) 导入当前 RBAC 模块。按请求方法和路径覆盖已有接口，沿用原模块和分享链接。将本版已下线的接口及专用模型移入回收站。
+Swarm 发布并在线上确认 OpenAPI 版本为 4.0.0 后，在 Apifox 的「统一权限管理系统」项目中，将 [线上 OpenAPI](http://113.44.144.119/api-docs/openapi.json) 导入当前 RBAC 模块。按请求方法和路径覆盖已有接口，沿用原模块和分享链接。将本版已下线的接口及专用模型移入回收站。
 
 更新模块名称和 OpenAPI 版本号。匿名打开公开文档，逐项与 `docs/api/openapi.json` 核对方法和路径，并抽查本版变更的请求或响应。 [Apifox 公开 API 文档](https://3wq8lbigke.apifox.cn/)
 
@@ -95,3 +95,51 @@ python3 tooling/benchmark.py --base http://入口地址 --strategy structured --
 ```
 
 脚本从环境变量 `RBAC_DEMO_PHONE` 读取合成手机号，报告保存指标和状态分布，令牌留在进程内。更换业务策略后等待新任务健康，再在相同数据、资源及日志配置下重复。当前测量使用公网 HTTP、每请求一个客户端连接，单轮 100 次预热及 1,000 次计时请求。
+
+
+## 4.0.0 发布前准备与回滚
+
+发布前在构建机执行以下检查，所有结果归档到 `docs/implementation/`：
+
+```sh
+./tooling/prepare-course.sh
+./tooling/test.sh
+./tooling/test-full.sh
+./tooling/generate-keys.sh
+RBAC_PUBLIC_URL=http://113.44.144.119 ./tooling/build-images.sh
+python3 tooling/build-api.py
+python3 docs/redesign/tools/bundle.py
+```
+
+镜像为 `rbac/backend:4.0.0`、`rbac/backend-full:4.0.0`、`rbac/course:4.0.0`、`rbac/web:4.0.0`，均核对 `Architecture=amd64`；MySQL 使用 `rbac/mysql:8.4.13-amd64`，MongoDB `docker.m.daocloud.io/library/mongo:8.0`，Redis `docker.m.daocloud.io/library/redis:7.4-alpine`。前四个镜像载入 Manager，MySQL 镜像载入数据库 Worker。
+
+数据库迁移顺序：
+
+1. 执行 `bash deploy/backup.sh` 备份 MySQL 两库。
+2. 部署 `mongo`、`redis` 并等待健康。
+3. 部署 `rbac`（首次发布可暂不启动 `full`），等待 Flyway V10、V11、V12 执行，应用启动后 `CryptoBackfill` 完成 BCrypt、AES 与 HMAC 回填。
+4. 在数据库 Worker 执行 `deploy/mysql/verify-backfill-v4.sql`，六项计数均为 0：五个回填项分别核对密码哈希、AES 密文（`v1:` 前缀）、用户 HMAC、用户角色 HMAC 与角色权限 HMAC；`invalid_constraint_rows` 按约束类型、作用域和参数结构检查 `rbac_constraint`。
+
+5. 按需导入 `deploy/mysql/round3-demo.sql` 演示约束；已有用户不重复导入 `demo.sql`。
+6. 启动 `full`，确认 `/full-api/actuator/health`。
+7. 部署 `web`，确认 `/platform/`、`/course/`、`/api-docs/`、`/full-api/` 入口。
+8. 执行 `smoke.py`、三策略 `acceptance.py`、压测与故障演练，登记证据文件。
+
+健康检查：
+
+```sh
+curl -fsS http://113.44.144.119/actuator/health
+curl -fsS http://113.44.144.119/full-api/actuator/health
+docker exec "$(docker ps -q --filter label=com.docker.swarm.service.name=rbac_v33_mongo)" \
+  mongosh --quiet --eval 'db.adminCommand({ping:1})'
+docker exec "$(docker ps -q --filter label=com.docker.swarm.service.name=rbac_v33_redis)" \
+  sh -c 'redis-cli -a "$(cat /run/secrets/redis_password)" ping'
+```
+
+故障演练覆盖停止 Mongo、停止 Redis（读与写路径）、Redis 失效递增失败、SQL 篡改关系、停止 MySQL、停止 full。回滚步骤如下：
+
+1. 恢复备份到 MySQL：`gzip -dc /绝对路径/备份.sql.gz | docker exec -i "$db" sh -c 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --default-character-set=utf8mb4'`。
+2. 将 `RBAC_VERSION` 改回 `3.10.0` 并部署旧镜像。
+3. 移除 `mongo`、`redis`、`full` 服务或保留不挂载；旧代码不读取这些服务。
+4. 旧代码无法读取 `v1:` 密文，必须先恢复备份再切回旧镜像；只回退镜像会导致登录失败。
+5. 回滚后重跑 v3.10 冒烟，确认两个系统可用。

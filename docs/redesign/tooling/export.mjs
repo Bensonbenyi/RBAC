@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const version=fs.readFileSync(path.join(root,'VERSION'),'utf8').trim();
-if(!/^3\.\d+\.\d+$/.test(version))throw Error('Expected semantic version 3.x.y');
+if(!/^[34]\.\d+\.\d+$/.test(version))throw Error('Expected semantic version 3.x.y or 4.x.y');
 const require=createRequire(import.meta.url);
 const asciidoctor=require('@asciidoctor/core')();
 // Both dependencies are installed locally for reproducible export.
@@ -20,7 +20,7 @@ if(doc.getRevisionNumber()!==version)throw Error('Document revision does not mat
 if(doc.getSections().length!==(title.includes('概要')?9:8))throw Error('Unexpected chapter count');
 let html=doc.convert();
 html=html.replace(`<h1>${title}</h1>`,`<h1>统一权限管理系统<br>${title.replace('统一权限管理系统','')}</h1>`)
- .replace(/version 3\.\d+\.\d+,?/,`版本 ${version}`)
+ .replace(/version [34]\.\d+\.\d+,?/,`版本 ${version}`)
  .replace(/(2026)-(\d{2})-(\d{2})<\/span>/g,'$1 年 $2 月 $3 日</span>')
  .replace(/(<h[234][^>]*>|<a href="#[^"]+">)(\d+(?:\.\d+)*)\. /g,'$1$2 ');
 // Use the source folder as HTML base; AsciiDoc remains portable with relative images.

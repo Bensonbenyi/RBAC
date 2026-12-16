@@ -6,6 +6,7 @@ import {
   auth,
   allowed,
   allPages,
+  PAGE_SIZE,
   type Page,
   type Role,
   type Permission,
@@ -42,7 +43,7 @@ async function run(action: () => Promise<void>) {
   }
 }
 async function load() {
-  const data = await request<Page<Role>>(`/api/roles?page=${page.value}`);
+  const data = await request<Page<Role>>(`/api/roles?page=${page.value}&size=${PAGE_SIZE}`);
   roles.value = data.items;
   total.value = data.total;
 }
@@ -197,7 +198,7 @@ onMounted(() => run(load));
     ><span>第 {{ page + 1 }} 页 共 {{ total }} 个</span
     ><button
       class="btn btn-sm"
-      :disabled="busy || (page + 1) * 20 >= total"
+      :disabled="busy || (page + 1) * PAGE_SIZE >= total"
       @click="
         page++;
         run(load);
@@ -256,7 +257,8 @@ onMounted(() => run(load));
         关闭
       </button>
     </form>
-    <h4>有效权限 直接授权与继承的并集</h4>
+    <h4>有效权限 直接权限与继承权限的并集</h4>
+    <p>上方「{{ hierarchyRole.name }} 的权限」区域维护直接授权；继承得到的权限只读展示在这里。</p>
     <div class="table-wrap">
       <table>
         <thead>
@@ -278,6 +280,7 @@ onMounted(() => run(load));
   </section>
   <section v-if="selected">
     <h3>{{ selected.name }} 的权限</h3>
+    <p>此处为直接权限；基础角色带来的权限不在此列出，可在配置继承中查看有效权限。</p>
     <div class="table-wrap">
       <table>
         <thead>

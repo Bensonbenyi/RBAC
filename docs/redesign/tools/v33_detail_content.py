@@ -2,13 +2,14 @@
 FIELD_TABLES = [
  ('role_inheritance 角色继承', [('senior_role_id','BIGINT','否','联合主键及外键 role.id','获得权限的高级角色'),('junior_role_id','BIGINT','否','联合主键及外键 role.id','提供权限的基础角色；禁止自环和间接环')]),
  ('department 部门', [('id','BIGINT','否','主键，自增','部门编号'),('name','VARCHAR(100)','否','非空文本','部门名称'),('parent_id','BIGINT','是','外键 department.id','父部门；根节点为空')]),
- ('app_user 用户', [('id','BIGINT','否','主键，自增','用户编号'),('username','VARCHAR(64)','否','全局唯一，区分大小写','创建后固定的登录名'),('name','VARCHAR(100)','否','非空文本','用户姓名'),('phone','VARCHAR(20)','否','ASCII，初始化时采用 11 位手机号','手机号，本版登录凭据'),('department_id','BIGINT','否','外键 department.id','唯一所属部门，创建后固定')]),
+ ('app_user 用户', [('id','BIGINT','否','主键，自增','用户编号'),('username','VARCHAR(64)','否','全局唯一，区分大小写','创建后固定的登录名'),('name','VARCHAR(600)','否','AES-GCM 密文，v1: 前缀','用户姓名密文'),('phone','VARCHAR(512)','否','AES-GCM 密文，v1: 前缀','手机号密文'),('password_hash','VARCHAR(60)','是','BCrypt 哈希，$2 前缀','登录密码哈希'),('user_hmac','CHAR(64)','是','HMAC-SHA256','用户资料签名'),('department_id','BIGINT','否','外键 department.id','唯一所属部门，创建后固定')]),
  ('role 角色', [('id','BIGINT','否','主键，自增','角色编号'),('name','VARCHAR(100)','否','部门内唯一','角色名称'),('department_id','BIGINT','否','外键 department.id','角色归属及可分配范围')]),
  ('business_system 业务系统', [('id','BIGINT','否','主键，自增','系统编号'),('system_key','VARCHAR(64)','否','ASCII，全局唯一','系统标识，创建后固定'),('name','VARCHAR(100)','否','非空文本','系统名称')]),
  ('permission 操作权限', [('id','BIGINT','否','主键，自增','权限编号'),('system_id','BIGINT','否','外键 business_system.id','权限所属系统，创建后固定'),('code','VARCHAR(100)','否','ASCII，系统内唯一','权限码，创建后固定'),('name','VARCHAR(100)','否','非空文本','操作名称')]),
- ('user_role 用户角色关联', [('user_id','BIGINT','否','联合主键，外键 app_user.id','被授权用户'),('role_id','BIGINT','否','联合主键，外键 role.id','用户持有的角色')]),
- ('role_permission 角色权限关联', [('role_id','BIGINT','否','联合主键，外键 role.id','持有权限的角色'),('permission_id','BIGINT','否','联合主键，外键 permission.id','授予角色的权限')]),
- ('login_session 技术会话', [('id','CHAR(36)','否','主键，ASCII UUID','对应 JWT jti'),('user_id','BIGINT','否','外键 app_user.id','当前登录用户'),('expires_at','TIMESTAMP(6)','否','UTC 到期时刻','到期后拒绝认证'),('revoked_at','TIMESTAMP(6)','是','撤销时刻','为空表示尚未撤销')])]
+ ('user_role 用户角色关联', [('user_id','BIGINT','否','联合主键，外键 app_user.id','被授权用户'),('role_id','BIGINT','否','联合主键，外键 role.id','用户持有的角色'),('hmac','CHAR(64)','是','HMAC-SHA256','用户角色关系签名')]),
+ ('role_permission 角色权限关联', [('role_id','BIGINT','否','联合主键，外键 role.id','持有权限的角色'),('permission_id','BIGINT','否','联合主键，外键 permission.id','授予角色的权限'),('hmac','CHAR(64)','是','HMAC-SHA256','角色权限关系签名')]),
+ ('login_session 技术会话', [('id','CHAR(36)','否','主键，ASCII UUID','对应 JWT jti'),('user_id','BIGINT','否','外键 app_user.id','当前登录用户'),('expires_at','TIMESTAMP(6)','否','UTC 到期时刻','到期后拒绝认证'),('revoked_at','TIMESTAMP(6)','是','撤销时刻','为空表示尚未撤销')]),
+ ('rbac_constraint 关系约束', [('id','BIGINT','否','主键，自增','约束编号'),('constraint_key','VARCHAR(64)','否','全局唯一','稳定标识'),('name','VARCHAR(100)','否','非空','约束名称'),('constraint_type','VARCHAR(32)','否','基数/互斥/共现','约束类型'),('relation_type','VARCHAR(32)','否','USER_ROLE/ROLE_PERMISSION','作用关系'),('scope_type','VARCHAR(32)','否','GLOBAL/DEPARTMENT/SYSTEM','作用域类型'),('scope_ref','BIGINT','是','部门或系统编号','作用域对象'),('parameters','JSON','否','JSON_VALID','规范化参数'),('enabled','BOOLEAN','否','默认 TRUE','是否参与求值'),('description','VARCHAR(255)','是','可空','说明')])]
 
 # key, title, requirement, operation keys, package, actor, description, trigger,
 # precondition, steps, extensions, postcondition, activity, module class plates

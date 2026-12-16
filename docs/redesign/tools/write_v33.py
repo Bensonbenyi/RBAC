@@ -4,10 +4,11 @@ import re,json
 from v33_catalog import OPS,MODULES,REQS
 from v33_detail_content import FIELD_TABLES, CASES, case_table, calls_table, operation_input, architecture_details
 from v35_content import deployment_results, verification
+import v4_content as v4
 R=Path(__file__).resolve().parents[1];VERSION=(R/'VERSION').read_text().strip()
 HEADER='''= {title}
 OOAD 课程项目组
-v{version}, 2026-11-23
+v{version}, 2026-12-16
 :doctype: book
 :lang: zh-CN
 :toc:
@@ -30,7 +31,7 @@ def table(headers, rows, cols=None, style=''):
  return '\n[' + attrs + ']\n|===\n' + heading + '\n' + body + '|===\n'
 
 def fig(stem,title,anchor=None):
- link=f',link={{imagesdir}}/v33/{stem}.svg' if stem.startswith('packages-') or stem=='packages' else ''
+ link=f',link={{imagesdir}}/v33/{stem}.svg' if stem.startswith('packages-') or stem.startswith('round3-') or stem=='packages' else ''
  return f'\n[.diagram.plate]\n--\n[[{anchor or "fig-"+stem}]]\n.{title}\nimage::v33/{stem}.svg[{title},width=100%{link}]\n--\n'
 def refs():return table(['参考资料','使用范围'],[
  ('GB/T 8567—2006《计算机软件文档编制规范》','概要设计的目的、结构、接口与数据设计组织；章节对应关系见本文。'),
@@ -57,9 +58,16 @@ CONSTRAINTS=[
  ('BR-11','结构化与 DDD 共用输入输出、存储端口和数据库约束；切换配置保持外部行为一致。'),
  ('BR-13','界面码与 API 码分别授予；界面展示和接口执行分别检查，统一复用 RBAC 表。'),
  ('BR-14','RBAC1 角色继承限同部门，支持多级多路径，禁止环；权限按可达角色去重取并集。'),
- ('BR-12','本版功能为单项维护和授权，范围按已确认的精简设计执行。')]
-TABLES=[('role_inheritance','角色继承','senior_role_id PK/FK；junior_role_id PK/FK','同部门无环有向图；高级角色继承基础角色'),('department','部门','id PK；name；parent_id FK 自关联','部门 0..1 父节点，0..* 子节点'),('app_user','用户账号','id PK；username 唯一；name；phone；department_id FK 非空','用户属于一个部门'),('role','角色','id PK；name；department_id FK 非空','部门内 name 唯一'),('business_system','业务系统','id PK；system_key 唯一；name','登记 rbac 和 course-project-management'),('permission','操作权限','id PK；system_id FK；code；name','system_id 与 code 联合唯一'),('user_role','用户角色','user_id PK/FK；role_id PK/FK','两列组成联合主键'),('role_permission','角色权限','role_id PK/FK；permission_id PK/FK','两列组成联合主键'),('login_session','技术会话','id PK；user_id FK；expires_at；revoked_at','会话有效性与撤销验证')]
-ERRORS=[('400','INVALID_ARGUMENT / BAD_REQUEST','字段、格式、分页或路径编号无效。'),('401','UNAUTHORIZED','账号凭据、签名、会话或有效期不通过。'),('403','FORBIDDEN','目标系统登录许可、操作权限或部门边界不通过。'),('404','NOT_FOUND','有操作权限后查找的对象不存在。'),('405','METHOD_NOT_ALLOWED','HTTP 方法不符合接口定义；响应携带 Allow。'),('409','CONFLICT / ROLE_CYCLE','唯一约束、重复分配、引用冲突或角色继承成环。'),('500','INTERNAL_ERROR','未预期错误，写事务回滚。'),('503','SERVICE_UNAVAILABLE','数据库不可用；课程端使用 IDENTITY_SERVICE_UNAVAILABLE 表达身份依赖故障。')]
+ ('BR-12','本版功能为单项维护和授权，范围按已确认的精简设计执行。'),
+ ('BR-15','RBAC2 约束作用于用户角色和角色权限写入，违规返回 409 并携带 constraintKey。'),
+ ('BR-16','密码采用 BCrypt，姓名和电话采用 AES-GCM，用户及两类关系采用 HMAC-SHA256。'),
+ ('BR-17','用户、用户角色、角色权限被直接篡改时读取返回 500 DATA_INTEGRITY_VIOLATION。'),
+ ('BR-18','关键认证与管理事件同步写入 MongoDB 审计；Mongo 不可用时写事务回滚。'),
+ ('BR-19','授权读路径使用 Redis 版本化缓存；写事务提交后递增版本，撤权 3 秒内生效。'),
+ ('BR-20','满血模型使用 WebFlux + R2DBC 提供高频 API，共用 MySQL 表、密钥与 HTTP 契约。')]
+TABLES=[('role_inheritance','角色继承','senior_role_id PK/FK；junior_role_id PK/FK','同部门无环有向图；高级角色继承基础角色'),('department','部门','id PK；name；parent_id FK 自关联','部门 0..1 父节点，0..* 子节点'),('app_user','用户账号','id PK；username 唯一；name/phone 密文；password_hash；user_hmac；department_id FK 非空','用户属于一个部门'),('role','角色','id PK；name；department_id FK 非空','部门内 name 唯一'),('business_system','业务系统','id PK；system_key 唯一；name','登记 rbac 和 course-project-management'),('permission','操作权限','id PK；system_id FK；code；name','system_id 与 code 联合唯一'),('user_role','用户角色','user_id PK/FK；role_id PK/FK；hmac','两列组成联合主键，关系带签名'),('role_permission','角色权限','role_id PK/FK；permission_id PK/FK；hmac','两列组成联合主键，关系带签名'),
+('rbac_constraint','关系约束定义','id PK；constraint_key 唯一；constraint_type；relation_type；scope_type；scope_ref；parameters JSON；enabled','基数、互斥、共现三类约束'),('login_session','技术会话','id PK；user_id FK；expires_at；revoked_at','会话有效性与撤销验证')]
+ERRORS=[('400','INVALID_ARGUMENT / BAD_REQUEST','字段、格式、分页或路径编号无效。'),('401','UNAUTHORIZED','账号凭据、签名、会话或有效期不通过。'),('403','FORBIDDEN','目标系统登录许可、操作权限或部门边界不通过。'),('404','NOT_FOUND','有操作权限后查找的对象不存在。'),('405','METHOD_NOT_ALLOWED','HTTP 方法不符合接口定义；响应携带 Allow。'),('409','CONFLICT / ROLE_CYCLE / CONSTRAINT_VIOLATED','唯一约束、重复分配、引用冲突、角色继承成环或违反 RBAC2 约束（携带 constraintKey、constraintType）。'),('500','INTERNAL_ERROR / DATA_INTEGRITY_VIOLATION','未预期错误或密文、签名完整性校验失败；写事务回滚。'),('503','SERVICE_UNAVAILABLE / AUDIT_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE','数据库、Mongo 审计或 Redis 不可用；课程端使用 IDENTITY_SERVICE_UNAVAILABLE。')]
 COURSE=[('listTerms','GET /terms','login','学期列表'),('createTerm','POST /terms','TC','新建学期'),('updateTerm','PATCH /terms/{termId}','TE','修改非当前学期'),('deleteTerm','DELETE /terms/{termId}','TD','删除非当前且无引用学期'),('listAdminCourses','GET /admin/courses','CV','从 1 开始分页的课程列表'),('getCourse','GET /courses/{courseId}','CV','课程详情，保留老师的对象规则'),('reviewCourse','POST /courses/{courseId}/review','CR','审核待审核课程')]
 
 def measured_rows():
@@ -113,6 +121,10 @@ Flyway 建表后，在空演示库手动导入 demo.sql。账号资料和部门�
  add(fig('chen','AN-CC-01 陈氏 ER 图','AN-CC-01'))
  add(fig('schema','数据库表关系图'))
  add('=== RBAC1 继承约束\n\n高级角色通过 role_inheritance 指向基础角色，获得其直接与间接权限。角色层次与部门层次独立；所有继承边限定同部门。新增边前从基础角色逐层读取继承关系。能走回高级角色时返回 409 ROLE_CYCLE。有效权限查询复用相同的遍历，多路径通过集合去重。移除一条边时其他路径继续有效。\n')
+ add('''=== 第三轮数据迁移与字段
+
+Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 为 app_user 增加 password_hash、user_hmac，为 user_role、role_permission 增加 hmac，并扩展 name、phone 列保存 v1: 前缀密文；V12 登记审计查询、审计导出权限与界面码。历史数据由启动回填 CryptoBackfill 补齐 BCrypt、AES 和 HMAC。字段字典在下方列出全部结构。
+''')
  add('''=== 索引、事务与删除
 
 数据库采用 MySQL 8.4 InnoDB，文本使用区分大小写的排序规则。用户名和系统标识建立唯一索引，角色名及权限编码采用所属范围内的联合唯一索引。两组授权和角色继承关联表使用联合主键，并为反向关联列建立索引。
@@ -133,7 +145,8 @@ Flyway 建表后，在空演示库手动导入 demo.sql。账号资料和部门�
 
 系统总体分层见 <<fig-architecture>>，包依赖见 <<fig-packages>>。API 通过用例端口调用启动配置选中的服务；所有应用数据访问由 Infrastructure 中的 Spring Data JPA 仓储处理，基础 CRUD 和分页由仓储生成，关联查询和定向更新使用 JPQL。认证为共享装配。
 ''')
- add(fig('architecture','总体分层架构'));add(fig('packages','系统包依赖概览'))
+ add(fig('architecture','总体分层架构'));add(fig('packages','系统包依赖概览'));add(fig('round3-architecture','第三轮三模块架构'))
+ add('第三轮保持统一分层架构，新增 rbac-core 共享内核、MongoDB 审计、Redis 授权缓存与 backend-full 响应式实现。结构化、DDD 与满血模型共用 HTTP 契约、MySQL 表和密钥；函数式视角体现在 rbac-core 的约束与加密纯函数。')
  add(architecture_details(fig,table))
  add('''== 功能需求与详细设计
 
@@ -168,6 +181,7 @@ Flyway 建表后，在空演示库手动导入 demo.sql。账号资料和部门�
    add('===== '+MODULES[module][0]+'模块类图')
    modes=[('shared','共享')] if module in ['Department','System','Permission'] else [('structured','结构化'),('ddd','DDD')]
    for mode,label in modes:add(fig('class-'+mode+'-'+module.lower(),MODULES[module][0]+' '+label+' 模块类图'))
+ add(v4.detail_round3(fig, table))
  add('==== 课程管理系统接入\n\n需求 REQ-F-07。课程前端使用老师原版 web，调用 POST /course-api/login。老师后端先校验本地工号或学号，再用账号、手机号和目标系统调用平台 /auth/login。老师的业务规则保留，适配层完成验签、实时身份与 API 权限查询。')
  add('登录后，GET /course-api/me 返回本地师生资料和当前界面权限。课程库 teacher 和 student 的 user_id 对应平台用户编号，工号或学号沿用平台用户名。演示数据将总公司的 190 名账号分配为教师，其余 9,810 名账号分配为学生，角色均归属各自部门。导入按实际用户编号关联两个库，在独立演示班绑定样例教师和学生。')
  add(case_table(('COURSE-001','课程系统接入','REQ-F-07',[],'课程管理系统','教师、学生及课程管理员','使用统一身份进入对应工作台，查看自己的课程并按授权执行管理操作。','用户进入课程演示入口。','课程名册存在对应工号或学号，平台授予目标系统 login 和入口所需角色。',[
@@ -264,11 +278,13 @@ JWT 使用 RS256，携带 iss、sub、aud、jti、iat 和 exp，默认有效期 
    (run['strategy'],run['requests'],run['requestsPerSecond'],run['p95Ms'],run['errors'])
    for run in deployment['performance']],'3,2,2,2,1'))
 
+ add('第三轮引入 Redis 授权读缓存与满血模型后，发布验收分别对 structured、ddd、full 执行同一压测脚本并归档报告；缓存命中率、回源次数、P95 与故障演练结果写入 docs/implementation/。')
  add('''== 运行需求
 
 === 配置与启动
 ''')
- add(table(['配置项','用途'],[('BACKEND_STRATEGY','structured 或 ddd，默认 structured，启动时装配。'),('DB_URL / DB_USER / DB_PASSWORD','RBAC 数据库连接，凭据由环境或 Secret 注入。'),('JWT_PRIVATE_KEY / JWT_PUBLIC_KEY','持久化 RSA 签名密钥和校验公钥的 Resource 路径。'),('app.jwt.lifetime','令牌及数据库会话的有效期，默认 30 分钟。'),('logging.config / LOG_PATH','Logback 及滚动日志目录。')],'3,5'))
+ add(table(['配置项','用途'],[('BACKEND_STRATEGY','structured 或 ddd，默认 structured，启动时装配。'),('DB_URL / DB_USER / DB_PASSWORD','RBAC 数据库连接，凭据由环境或 Secret 注入。'),('JWT_PRIVATE_KEY / JWT_PUBLIC_KEY','持久化 RSA 签名密钥和校验公钥的 Resource 路径。'),('app.jwt.lifetime','令牌及数据库会话的有效期，默认 30 分钟。'),('logging.config / LOG_PATH','Logback 及滚动日志目录。'),('APP_AES_KEY / APP_HMAC_KEY','AES-GCM 与 HMAC 密钥 Resource 路径，来自环境变量或 /run/secrets。'),('MONGODB_URI / SPRING_MONGODB_URI','MongoDB 审计库连接串，来自环境变量或 Secret。'),('SPRING_DATA_REDIS_HOST / PORT / PASSWORD','Redis 授权缓存连接与密码。'),('AUTHZ_CACHE_TTL / AUTHZ_CACHE_BYPASS','授权缓存 TTL 默认 60s 与熔断窗口。')],'3,5'))
+ add('满血模型独立服务使用 SPRING_R2DBC_URL 连接同一 MySQL 数据库，不执行 Flyway 迁移，启动时由 SchemaValidator 校验 V10–V12 关键表和列存在后对外提供 /full-api/。数据库迁移只前进；回填后的密文不能被旧版本读取，回滚前必须恢复备份。')
  add('''源码构建使用 Java 21、Spring Boot 4.1.2 和 CloneFactory 0.0.2；前端使用 Vue 3.5、TypeScript 5.7 与 Vite 6。Maven Wrapper 固定版本并使用 HTTPS 镜像。构建与检查入口为 tooling/test.sh。
 
 === Swarm 部署与恢复
@@ -324,6 +340,7 @@ RBAC 表达全部操作许可，部门限定账号、角色及管理范围。结
  add(fig('architecture','OV-ARCH-01 系统总体分层结构','OV-ARCH-01'))
  decisions=[('AD-01','分层单体，共享 API 和存储端口','REQ-N-04；REQ-N-05','可修改性、可重复构建'),('AD-02','结构化和 DDD 由启动配置选择','REQ-N-04','可修改性；保持外部契约一致'),('AD-03','用户角色与角色权限关系实时读取','REQ-F-01 至 REQ-F-06；REQ-N-01','安全；每请求增加数据库读取'),('AD-04','JWT 身份加 MySQL 登录会话','REQ-F-01；REQ-N-01；REQ-N-03','退出失效与重启后的会话验证'),('AD-05','MySQL 单实例、事务和约束、有界连接池','REQ-N-02；REQ-N-03','一致性、资源控制与性能'),('AD-06','现有 Swarm 上按资源约束放置容器','REQ-N-03；REQ-N-05','应用重启与部署隔离'),('AD-07','课程适配层固定老师契约和权限码','REQ-F-07；REQ-N-01','接入正确性与接口可修改性')]
  add('==== 关键架构决策\n'+table(['决策','内容','需求依据','质量目标'],decisions,'1,4,3,3'))
+ add(v4.outline_architecture(fig, table))
  add('''=== 架构故事
 
 以下四个场景分别对应效用树叶节点。安全使用确定的拒绝要求，可修改性使用配置切换与相同契约验证；性能和恢复时长先测量，结果随基线报告归档。
@@ -334,9 +351,10 @@ RBAC 表达全部操作许可，部门限定账号、角色及管理范围。结
  ('S3 可用性 U-A1','REQ-N-03','应用进程退出后，Swarm 重启应用。未过期且未撤销的令牌通过原签名密钥和数据库会话继续验证；依赖中断时拒绝受控操作。',[('刺激源','Swarm 任务退出或服务重启'),('刺激','应用进程退出或身份依赖暂时不可用'),('环境','数据库卷和签名密钥仍可用'),('制品','Swarm 任务、签名配置、数据库会话'),('响应','进程恢复后验证原会话；依赖故障返回 503'),('响应度量','记录首次失败请求至首个成功请求的秒数；原有效会话恢复成功，故障期间越权成功数为 0')]),
  ('S4 可修改性 U-M1','REQ-N-04','开发者把业务配置从 structured 改为 ddd 并重启应用。管理前端、外部课程系统及数据库结构保持相同契约，重复执行既有验收。',[('刺激源','开发者'),('刺激','更换业务策略配置'),('环境','相同镜像、相同数据库和接口'),('制品','用例端口、装配配置及两套业务服务'),('响应','仅装配选定实现，重复执行相同契约'),('响应度量','API、数据库迁移及前端修改数为 0；两套配置的共同契约用例全部通过')])]
  for title,req,text,rows in stories:add('==== '+title+'\n\n'+text+' 对应 '+req+'。\n'+table(['ATAM 要素','内容'],rows,'2,7'))
+ add(v4.outline_scenarios(table))
  add('=== 轻量级 ATAM 评估\n\n==== 质量属性效用树\n\n图 <<OV-UTILITY-01>> 从效用展开到四个场景，叶节点标记重要性与难度。\n'+fig('utility','OV-UTILITY-01 质量属性效用树','OV-UTILITY-01'))
  add('==== 架构方法与高优先级场景\n'+table(['叶节点','架构方法','效果及验证'],[('U-S1','AD-03 实时 RBAC；AD-07 课程端独立检查','旧令牌不携带旧权限；使用真实撤权请求验证。'),('U-P1','AD-05 有界分页、连接池及关联索引','控制内存和数据库排队，使用相同负载记录结果。'),('U-A1','AD-04 外置会话；AD-06 重启策略','进程恢复后重用持久化会话；记录实际恢复时长。'),('U-M1','AD-01、AD-02 共享端口和配置装配','用共同契约套件比较两种配置。')],'2,4,5'))
- findings=[('风险 R-01','AD-05 使用单实例 MySQL；实例失效会中断认证和业务读写；降低节点故障期间的可用性。'),('风险 R-02','AD-06 两个 JVM 同置管理节点；节点失效同时影响入口和应用；应用进程重启不能覆盖节点损失。'),('风险 R-03','AD-03 同步实时鉴权；数据库或身份网络变慢会增加课程调用等待；影响 P95 与吞吐。'),('非风险 N-01','AD-04 在数据库保存撤销记录，权限保存在当前 RBAC 关系；应用重启和旧令牌不会恢复已撤销权限。'),('非风险 N-02','AD-01、AD-02 两套实现共用契约和存储约束，配置切换可用同一套测试验证。'),('敏感点 SENS-01','数据库连接池上限和 SQL 索引显著影响请求排队及 P95。'),('敏感点 SENS-02','签名密钥持久化与数据库卷直接决定应用重启后的令牌及会话可验证性。'),('权衡 T-01','实时查权限提高撤权及时性，同时增加数据库访问量。'),('权衡 T-02','有限服务器上使用单副本降低内存占用，同时保留入口和数据库单点。')]
+ findings=[('风险 R-04','AD-10、AD-11 引入 MongoDB 与 Redis 依赖；依赖故障时按既定语义拒绝或回源，但不能继续写审计或缓存；降低故障期间的写可用性。'),('权衡 T-03','版本化缓存提高高频鉴权吞吐，同时增加写事务探活与版本递增路径的复杂度。'),('非风险 N-03','AD-08 将约束求值放在共享内核并由注册表组合；新增约束类型不修改策略与业务服务。'),('非风险 N-04','AD-12 满血模型共用 MySQL 表、密钥和契约；独立服务故障不影响默认 /auth 链路。'),('风险 R-01','AD-05 使用单实例 MySQL；实例失效会中断认证和业务读写；降低节点故障期间的可用性。'),('风险 R-02','AD-06 两个 JVM 同置管理节点；节点失效同时影响入口和应用；应用进程重启不能覆盖节点损失。'),('风险 R-03','AD-03 同步实时鉴权；数据库或身份网络变慢会增加课程调用等待；影响 P95 与吞吐。'),('非风险 N-01','AD-04 在数据库保存撤销记录，权限保存在当前 RBAC 关系；应用重启和旧令牌不会恢复已撤销权限。'),('非风险 N-02','AD-01、AD-02 两套实现共用契约和存储约束，配置切换可用同一套测试验证。'),('敏感点 SENS-01','数据库连接池上限和 SQL 索引显著影响请求排队及 P95。'),('敏感点 SENS-02','签名密钥持久化与数据库卷直接决定应用重启后的令牌及会话可验证性。'),('权衡 T-01','实时查权限提高撤权及时性，同时增加数据库访问量。'),('权衡 T-02','有限服务器上使用单副本降低内存占用，同时保留入口和数据库单点。')]
  add('==== 评估发现\n'+table(['类型与编号','决策、论证及质量影响'],findings,'2,7'))
  add('==== 改进结论\n'+table(['改进','落实情况'],[('持久化会话和签名密钥，统一检查目标系统、会话及实时权限','已纳入 AD-03、AD-04 与实现。'),('限定连接池、分页和容器内存，采集相同条件的性能基线','已纳入 AD-05、AD-06；数值结果见实施报告。'),('保留应用健康检查、Swarm 重启策略和手动备份恢复步骤','写入部署操作说明与可用性架构故事。')],'5,4'))
  add('''== 模块设计与逻辑架构
@@ -363,6 +381,8 @@ RBAC 表达全部操作许可，部门限定账号、角色及管理范围。结
  add(table(['加工','数据流到模块的映射','全局数据'],[('P1 认证会话','登录、退出、本人资料请求映射 AuthService','用户与授权关系、登录会话'),('P2 目录查询','目录请求映射用户、部门、系统、权限用例模块','用户、部门、系统和权限'),('P3 角色授权','授权请求映射角色用例和用户角色用例','角色及授权、继承关联'),('P4 身份鉴权','外部查询映射认证、AccessPolicy 与身份适配','用户、角色、权限、登录会话')],'2,5,4'))
  add('=== 关键运行时设计\n\n三张时序图使用模块为生命线，分别对应 S1/U-S1、S2/U-P1 和 S3/U-A1。图中展示跨模块消息及响应，详细功能交互见合订本对应功能。')
  for stem,title in [('security','S1 / U-S1 撤权后的调用'),('performance','S2 / U-P1 并发鉴权'),('availability','S3 / U-A1 应用恢复与会话')]:add(fig('story-'+stem,title))
+ add('=== 第三轮扩展设计模型与四模型比较')
+ add(v4.outline_models(fig, table))
  add('''== 接口设计
 
 === 外部接口
@@ -376,6 +396,7 @@ RBAC 表达全部操作许可，部门限定账号、角色及管理范围。结
  add('界面权限与 API 权限共用 RBAC 关系并分别授权。界面使用独立菜单和按钮码，接口按 operationId 对应的 API 码及对象规则决定是否执行。课程页面初始化调用 GET /course-api/me，按平台 userId 读取本地教师或学生资料。课程前端通过 VITE_IDENTITY_BASE_URL 直连平台读取菜单许可和教师候选。跨域预检按配置来源放行，业务请求继续执行 JWT 与 RBAC 检查。')
  add(table(['外部接口编号','路径','核心输入','核心输出'],[('EXT-01','POST /auth/login','用户名、手机号和目标系统','Bearer 凭据及有效期'),('EXT-02','GET /auth/me','Bearer','当前身份、角色、当前系统界面码'),('EXT-03','GET /auth/permissions/{permission}','Bearer 与独立界面码','allowed'),('EXT-04','GET /auth/api-permissions/{operationId}','Bearer 与操作编号','operationId、allowed'),('EXT-05','GET /auth/users/{userId}','Bearer 与用户标识','用户标识、工号和姓名'),('EXT-06','POST /auth/logout','Bearer','撤销结果'),('EXT-07','GET /auth/departments','Bearer、parentId、keyword、分页','部门及展开提示'),('EXT-08','GET /auth/departments/{departmentId}/users','Bearer、departmentId、keyword、分页','身份候选人')],'2,5,3,3'))
  add('=== 内部系统级接口\n\n前后端使用 HTTP/JSON；平台管理请求要求 rbac audience 与相应操作权限。以下按模块列出路由和数据类别，具体字段见详细设计文档。')
+ add(v4.interfaces_round3(table))
  add(table(['接口编号','路由范围','核心输入 / 输出','需求'],[('API-U','/api/users 及用户角色子资源','用户和角色编号 / 用户分页及已分配角色','REQ-F-02'),('API-R','/api/roles 及角色权限子资源','角色名称与权限标识 / 角色、权限或分页结果','REQ-F-03'),('API-D','/api/departments','分页参数 / 部门树节点','REQ-F-04'),('API-S','/api/systems','分页 / 系统目录','REQ-F-05'),('API-P','/api/systems/{systemId}/permissions','系统编号 / 权限目录','REQ-F-06'),('API-C','/course-api/login、/course-api/teacher/courses、/course-api/me/courses、/course-api/teachers 及其余接入业务路由','课程工号、学号、查询条件或管理输入 / 师生工作台与管理结果','REQ-F-07')],'2,5,4,2'))
  add('''== 数据设计与存储策略
 
@@ -385,6 +406,7 @@ RBAC 表达全部操作许可，部门限定账号、角色及管理范围。结
 '''+fig('chen','OV-ER-01 高层陈氏 ER 图','OV-ER-01'))
  add(fig('schema','数据库表关系图'))
  add('=== 概要级表结构\n'+table(['表','职责','主要字段及主外键'],[(x[0],x[1],x[2]) for x in TABLES],'2,2,6'))
+ add('第三轮新增 rbac_constraint 表；app_user 增加 password_hash、user_hmac，name 与 phone 改为 v1: 前缀 AES-GCM 密文；user_role、role_permission 增加 hmac 列。迁移由 Flyway V10–V12 管理，启动时 CryptoBackfill 回填历史数据。')
  add('''=== 存储与物理策略
 
 MySQL InnoDB 保存业务数据和登录会话，利用事务、外键及唯一约束维护关系一致性。平台与课程系统使用不同数据库和账号。当前采用单实例，不设置读写分离、分片或额外缓存；实体编号由数据库自增生成，登录会话使用随机 UUID。
@@ -399,9 +421,10 @@ MySQL InnoDB 保存业务数据和登录会话，利用事务、外键及唯一�
 
 === 部署图
 
-物理部署见 <<OV-DEPLOY-01>>。三台服务器维持现有 Swarm 角色，第四台用于辅助；原有 MongoDB、Java 应用及监控容器保留。
-'''+fig('deployment','OV-DEPLOY-01 Docker Swarm 部署','OV-DEPLOY-01'))
- add('=== 拓扑与资源说明\n'+table(['节点','资源与地址','当前项目部署'],[('Manager','2 vCPU，约 1.8 GiB 可见内存；113.44.144.119','入口与前端，RBAC、课程应用'),('Worker 1','2 vCPU，约 1.8 GiB；119.3.221.88','MySQL 与独立数据卷'),('Worker 2','2 vCPU，约 792 MiB；120.46.176.79','保留已有服务，本轮不新增 JVM'),('辅助节点','2 vCPU，约 792 MiB；1.92.106.198','备份及验收辅助')],'2,5,4'))
+物理部署见 <<OV-DEPLOY-02>>。三台服务器维持现有 Swarm 角色，第四台用于辅助；第三轮在现有栈中增加 MongoDB、Redis 与 full 服务。
+'''+fig('round3-deployment','OV-DEPLOY-02 Docker Swarm 三节点与七服务','OV-DEPLOY-02'))
+ add('=== 拓扑与资源说明\n'+table(['节点','资源与地址','当前项目部署'],[('Manager','2 vCPU，约 1.8 GiB 可见内存；113.44.144.119','入口与前端，rbac、full、course、web、redis'),('Worker 1','2 vCPU，约 1.8 GiB；119.3.221.88','db（MySQL）与 mongo（MongoDB）及独立数据卷'),('Worker 2','2 vCPU，约 792 MiB；120.46.176.79','保留已有服务，本轮不新增 JVM'),('辅助节点','2 vCPU，约 792 MiB；1.92.106.198','备份及验收辅助')],'2,5,4'))
+ add(v4.deployment_round3(table))
  add('''浏览器经公网 HTTP 访问入口，服务与 MySQL 经加密 Overlay 通信，数据库不发布公网端口。密钥和密码通过 Docker Secret 提供。项目使用独立网络、数据卷和服务名；资源限制与健康检查控制应用进程故障后的重启。
 
 入口、两个 JVM 与数据库均为单副本。可用性设计覆盖应用健康检查和持久化会话，单管理节点及数据库节点故障列于 ATAM 风险。
@@ -419,8 +442,8 @@ MySQL InnoDB 保存业务数据和登录会话，利用事务、外键及唯一�
  add('== 附录 需求可追溯性矩阵\n\n需求编号对应当前合订本第 2 章。所有决策、模块、接口和数据策略均在下表关联；硬件接口不适用原因保留在第 5 章。')
  rows=[]
  for module,(title,req,data) in MODULES.items():
-  rows.append((req,title,'AD-01、AD-02、AD-03；S1',module+' 用例、对应控制器','EXT-01 至 EXT-08' if module=='Auth' else {'User':'API-U','Role':'API-R','Department':'API-D','System':'API-S','Permission':'API-P'}[module]+'；INT-01、INT-02',data))
- rows += [('REQ-F-07','课程接入','AD-07；S1','课程适配模块','EXT-01 至 EXT-08；API-C；INT-04','用户、角色、权限及关联'),('REQ-N-01','安全','AD-03、AD-04、AD-07；S1','认证、AccessPolicy、课程适配','EXT-01 至 EXT-08；全部 API','用户、会话、两组授权关联'),('REQ-N-02','性能','AD-05；S2','授权查询、Spring Data JPA','INT-02；EXT-03、EXT-04','关联索引、业务数据'),('REQ-N-03','可用性','AD-04、AD-05、AD-06；S3','会话模块、部署和备份','INT-03；全部 API','会话、全部业务表及数据卷'),('REQ-N-04','可修改性','AD-01、AD-02；S4','两套业务实现、共享端口','INT-01、INT-02','共享表结构'),('REQ-N-05','可重复部署','AD-06、AD-07','配置、镜像及教师适配','INT-04；部署入口','独立数据库与迁移版本')]
+  rows.append((req,title,'AD-01、AD-02、AD-03；S1',module+' 用例、对应控制器','EXT-01 至 EXT-08' if module=='Auth' else {'User':'API-U','Role':'API-R','Department':'API-D','System':'API-S','Permission':'API-P','Constraint':'API-CON','Audit':'API-AUD'}[module]+'；INT-01、INT-02',data))
+ rows += [('REQ-F-07','课程接入','AD-07；S1','课程适配模块','EXT-01 至 EXT-08；API-C；INT-04','用户、角色、权限及关联'),('REQ-F-08','RBAC2 约束','AD-08；S8','rbac-core ConstraintRegistry、Rbac2Policy','API-CON；CON-01 至 CON-05','rbac_constraint 与授权关系'),('REQ-F-09','密码与敏感数据','AD-09；S5','CryptoConfiguration、AesGcmCipher、HmacSigner','API-PWD；AUTH-10','app_user、user_role、role_permission'),('REQ-N-01','安全','AD-03、AD-04、AD-07、AD-09；S1、S5','认证、AccessPolicy、DataIntegrityGuard','EXT-01 至 EXT-08；全部 API','用户、会话、两组授权关联'),('REQ-N-02','性能','AD-05、AD-11；S2、S6','授权查询、Redis 版本缓存','INT-02；EXT-03、EXT-04','关联索引、业务数据'),('REQ-N-03','可用性','AD-04、AD-05、AD-06、AD-10、AD-11；S3、S7','会话模块、部署、备份与降级','INT-03；全部 API','会话、全部业务表、数据卷与 audit_log'),('REQ-N-04','可修改性','AD-01、AD-02、AD-08；S4、S8','共享端口、约束注册表','INT-01、INT-02','共享表结构'),('REQ-N-05','可重复部署','AD-06、AD-07','配置、镜像及教师适配','INT-04；部署入口','独立数据库与迁移版本'),('REQ-N-06','MongoDB 审计','AD-10；S7','MongoAuditRecorder、AuditQueryService','API-AUD','MongoDB audit_log'),('REQ-N-07','Redis 授权缓存','AD-11；S6、S7','CachedEffectiveAccessStore、TransactionalAuthzInvalidator','INT-02','Redis 版本键与缓存键'),('REQ-N-08','满血响应式模型','AD-12；S6','backend-full 路由、Handler 与 R2DBC 仓储','/full-api/ 契约','共享 MySQL 表、Mongo 与 Redis'),('REQ-N-10','约束开闭原则','AD-08；S8','RelationConstraint、ConstraintRegistry','CON-01 至 CON-05','rbac_constraint')]
  add(table(['需求编号','需求名称','故事 / 决策','模块 / 类','内部 / 外部接口','全局数据实体'],rows,'2,2,3,3,3,3'))
  add('=== 需求分析模型引用清单\n'+table(['图编号','模型','转换与使用'],[('AN-UC-01','系统用例图','第 3 章职责分配与功能追溯'),('AN-ACT-01','登录活动','认证模块和运行时消息'),('AN-ACT-02','角色分配活动','用户、角色及边界规则'),('AN-CC-01','概念实体关系','核心设计类图与全局 ER'),('AN-ST-01','会话状态','OV-STATE-01'),('AN-DFD-00 / AN-DFD-01','顶层与第一层分析数据流','OV-DFD-00 / OV-DFD-01，对照模块与存储映射表')],'3,4,5'))
  add(verification(table))

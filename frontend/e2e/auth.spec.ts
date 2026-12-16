@@ -76,38 +76,27 @@ test.describe('登录认证与浏览器会话', () => {
     const username = page.getByLabel('用户名');
     await username.fill('u'.repeat(65));
     await expect(username).toHaveValue('u'.repeat(64));
-    await page.getByLabel('手机号').fill('13800000000');
+    await page.getByLabel('密码').fill('13800000000');
     await page.getByRole('button', { name: '登录', exact: true }).click();
     await expect(page.getByRole('alert')).toHaveText(/^401 账号或密码错误$/);
     expect(await scalar('select count(*) from login_session')).toBe(0);
   });
 
-  test('边界值：手机号 10 位、12 位、错误号段和字母被浏览器格式校验拦截', async ({ page }) => {
-    const invalidPhones = [
-      '1380000000',
-      '138000000000',
-      '12800000000',
-      '03800000000',
-      '1380000000a',
-    ];
+  test('边界值：密码输入框为 password 类型并在 72 字符处截断', async ({ page }) => {
     await page.goto('/');
     await page.getByLabel('用户名').fill('admin');
-    const phone = page.getByLabel('手机号');
-    for (const value of invalidPhones) {
-      await phone.fill(value);
-      await page.getByRole('button', { name: '登录', exact: true }).click();
-      await expect
-        .poll(() => phone.evaluate((input: HTMLInputElement) => input.validity.patternMismatch))
-        .toBe(true);
-      await expect(page.getByRole('heading', { name: '登录' })).toBeVisible();
-    }
+    const password = page.getByLabel('密码');
+    await expect(password).toHaveAttribute('type', 'password');
+    await expect(password).toHaveAttribute('maxlength', '72');
+    await password.fill('1'.repeat(80));
+    await expect(password).toHaveValue('1'.repeat(72));
     expect(await scalar('select count(*) from login_session')).toBe(0);
   });
 
   test('边界值：空用户名和纯空格用户名触发必填校验', async ({ page }) => {
     await page.goto('/');
     const username = page.getByLabel('用户名');
-    await page.getByLabel('手机号').fill('13800000000');
+    await page.getByLabel('密码').fill('13800000000');
     for (const value of ['', '   ']) {
       await username.fill(value);
       await page.getByRole('button', { name: '登录', exact: true }).click();

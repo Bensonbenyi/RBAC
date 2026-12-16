@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import {
   request,
   allPages,
+  PAGE_SIZE,
   type Page,
   type Constraint,
   type Role,
@@ -112,7 +113,9 @@ async function run(action: () => Promise<void>) {
   }
 }
 async function load() {
-  const data = await request<Page<Constraint>>(`/api/constraints?page=${page.value}`);
+  const data = await request<Page<Constraint>>(
+    `/api/constraints?page=${page.value}&size=${PAGE_SIZE}`,
+  );
   constraints.value = data.items;
   total.value = data.total;
 }
@@ -226,7 +229,30 @@ function cancel() {
   editing.value = null;
   form.value = blank();
 }
+function validateForm() {
+  if (form.value.type === 'CARDINALITY') {
+    const max = Number(form.value.max);
+    if (!Number.isInteger(max) || max < 0 || max > 1000000) return '上限必须为 0 至 1000000 的整数';
+  }
+  if (form.value.type === 'MUTUAL_EXCLUSION') {
+    const ids = form.value.memberIds;
+    if (ids.length < 2) return '互斥约束至少需要两个成员';
+    if (new Set(ids).size !== ids.length) return '互斥成员不能重复';
+  }
+  if (form.value.type === 'COEXISTENCE') {
+    if (!form.value.ifMemberId) return '请选择主体成员';
+    if (form.value.requireMemberIds.length === 0) return '请选择依赖成员';
+    if (new Set(form.value.requireMemberIds).size !== form.value.requireMemberIds.length)
+      return '依赖成员不能重复';
+    if (form.value.requireMemberIds.includes(form.value.ifMemberId))
+      return '主体成员不能同时作为依赖成员';
+  }
+  if (form.value.scopeType !== 'GLOBAL' && !form.value.scopeRef) return '请选择作用域对象';
+  return '';
+}
 async function save() {
+  error.value = validateForm();
+  if (error.value) return;
   await run(async () => {
     const body = {
       name: form.value.name,
@@ -260,7 +286,7 @@ async function toggle(constraint: Constraint) {
   });
 }
 async function remove(constraint: Constraint) {
-  if (!confirm(`删除约束 ${constraint.name}？`)) return;
+  if (!confirm(`删除约束 ${constraint.name}？已有授权不会回滚，但后续写入不再检查该约束。`)) return;
   await run(async () => {
     await request(`/api/constraints/${constraint.id}`, 'DELETE');
     if (editing.value?.id === constraint.id) cancel();
@@ -332,7 +358,7 @@ onMounted(() =>
     ><span>第 {{ page + 1 }} 页 共 {{ total }} 条</span
     ><button
       class="btn btn-sm"
-      :disabled="busy || (page + 1) * 20 >= total"
+      :disabled="busy || (page + 1) * PAGE_SIZE >= total"
       @click="
         page++;
         run(load);

@@ -386,6 +386,7 @@ if __name__=='__main__':
  from draw_detail_v331 import classes as detailed_classes, supporting
  architecture();detailed_classes();domain_relations();core_classes();supporting();overview_sequences();lifecycle();deployment();files_and_integration();identity_directory_class();utility();dataflow();analysis()
  for op in OPS:
+  if op.key.startswith('CON-') or op.key.startswith('AUD-') or op.key=='AUTH-10':continue
   if op.module in ['Auth','Department','System','Permission'] or op.function=='options':sequence_for(op,'shared')
   else:
    sequence_for(op,'structured');sequence_for(op,'ddd')
@@ -393,5 +394,7 @@ if __name__=='__main__':
  ui_sequences()
  from v35_diagrams import classes as hierarchy_classes
  hierarchy_classes()
+ from draw_round3 import figures as round3_figures
+ round3_figures()
  u.finish()
  (u.OUT/'coverage.json').write_text(json.dumps({'operations':len(OPS),'diagrams':len(u.DIAGRAMS),'operationKeys':[o.key for o in OPS]},ensure_ascii=False,indent=2))

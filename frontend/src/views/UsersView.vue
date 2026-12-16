@@ -4,6 +4,7 @@ import {
   request,
   allowed,
   allPages,
+  PAGE_SIZE,
   refresh,
   auth,
   type Page,
@@ -28,7 +29,7 @@ async function run(action: () => Promise<void>) {
   }
 }
 async function load() {
-  const data = await request<Page<User>>(`/api/users?page=${page.value}`);
+  const data = await request<Page<User>>(`/api/users?page=${page.value}&size=${PAGE_SIZE}`);
   users.value = data.items;
   total.value = data.total;
 }
@@ -104,7 +105,7 @@ onMounted(() => run(load));
     ><span>第 {{ page + 1 }} 页 共 {{ total }} 人</span
     ><button
       class="btn btn-sm"
-      :disabled="busy || (page + 1) * 20 >= total"
+      :disabled="busy || (page + 1) * PAGE_SIZE >= total"
       @click="
         page++;
         run(load);

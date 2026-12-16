@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "统一权限管理平台 API",
-    "version": "3.10.0",
-    "description": "RBAC1 双实现契约。课程前端通过统一身份接口实时读取界面权限和组织目录，师生使用课程名册中的工号或学号登录。"
+    "version": "4.0.0",
+    "description": "RBAC2 关系约束、BCrypt 密码、AES-GCM 姓名电话、HMAC 签名、MongoDB 审计与 Redis 授权缓存；结构化、DDD 与满血响应式模型共用 HTTP 契约。课程前端通过统一身份接口实时读取界面权限和组织目录。"
   },
   "servers": [
     {
@@ -32,7 +32,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -40,7 +40,7 @@
                 },
                 "example": {
                   "code": "BAD_REQUEST",
-                  "message": "输入校验失败"
+                  "message": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS"
                 }
               }
             }
@@ -83,8 +83,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -92,7 +102,7 @@
                 },
                 "example": {
                   "code": "IDENTITY_SERVICE_UNAVAILABLE",
-                  "message": "数据库不可用"
+                  "message": "数据库、审计或缓存不可用"
                 }
               }
             }
@@ -141,7 +151,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -149,7 +159,7 @@
                 },
                 "example": {
                   "code": "BAD_REQUEST",
-                  "message": "输入校验失败"
+                  "message": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS"
                 }
               }
             }
@@ -192,8 +202,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -201,7 +221,7 @@
                 },
                 "example": {
                   "code": "IDENTITY_SERVICE_UNAVAILABLE",
-                  "message": "数据库不可用"
+                  "message": "数据库、审计或缓存不可用"
                 }
               }
             }
@@ -237,7 +257,7 @@
             "description": "204"
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -245,7 +265,7 @@
                 },
                 "example": {
                   "code": "BAD_REQUEST",
-                  "message": "输入校验失败"
+                  "message": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS"
                 }
               }
             }
@@ -288,8 +308,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -297,7 +327,7 @@
                 },
                 "example": {
                   "code": "IDENTITY_SERVICE_UNAVAILABLE",
-                  "message": "数据库不可用"
+                  "message": "数据库、审计或缓存不可用"
                 }
               }
             }
@@ -349,7 +379,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -357,7 +387,7 @@
                 },
                 "example": {
                   "code": "BAD_REQUEST",
-                  "message": "输入校验失败"
+                  "message": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS"
                 }
               }
             }
@@ -400,8 +430,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -409,7 +449,7 @@
                 },
                 "example": {
                   "code": "IDENTITY_SERVICE_UNAVAILABLE",
-                  "message": "数据库不可用"
+                  "message": "数据库、审计或缓存不可用"
                 }
               }
             }
@@ -462,7 +502,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -470,7 +510,7 @@
                 },
                 "example": {
                   "code": "BAD_REQUEST",
-                  "message": "输入校验失败"
+                  "message": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS"
                 }
               }
             }
@@ -527,8 +567,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -536,7 +586,7 @@
                 },
                 "example": {
                   "code": "IDENTITY_SERVICE_UNAVAILABLE",
-                  "message": "数据库不可用"
+                  "message": "数据库、审计或缓存不可用"
                 }
               }
             }
@@ -588,7 +638,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -596,7 +646,7 @@
                 },
                 "example": {
                   "code": "BAD_REQUEST",
-                  "message": "输入校验失败"
+                  "message": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS"
                 }
               }
             }
@@ -653,8 +703,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -662,7 +722,7 @@
                 },
                 "example": {
                   "code": "IDENTITY_SERVICE_UNAVAILABLE",
-                  "message": "数据库不可用"
+                  "message": "数据库、审计或缓存不可用"
                 }
               }
             }
@@ -741,7 +801,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -749,7 +809,7 @@
                 },
                 "example": {
                   "code": "BAD_REQUEST",
-                  "message": "输入校验失败"
+                  "message": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS"
                 }
               }
             }
@@ -792,8 +852,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -801,7 +871,7 @@
                 },
                 "example": {
                   "code": "IDENTITY_SERVICE_UNAVAILABLE",
-                  "message": "数据库不可用"
+                  "message": "数据库、审计或缓存不可用"
                 }
               }
             }
@@ -881,7 +951,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -889,7 +959,7 @@
                 },
                 "example": {
                   "code": "BAD_REQUEST",
-                  "message": "输入校验失败"
+                  "message": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS"
                 }
               }
             }
@@ -946,8 +1016,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -955,7 +1035,7 @@
                 },
                 "example": {
                   "code": "IDENTITY_SERVICE_UNAVAILABLE",
-                  "message": "数据库不可用"
+                  "message": "数据库、审计或缓存不可用"
                 }
               }
             }
@@ -1010,7 +1090,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -1059,8 +1139,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -1112,7 +1202,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -1161,8 +1251,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -1210,7 +1310,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -1260,7 +1360,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -1270,7 +1380,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -1332,7 +1442,7 @@
             "description": "204"
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -1382,7 +1492,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -1392,7 +1512,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -1451,7 +1571,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -1500,8 +1620,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -1545,7 +1675,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -1595,7 +1725,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -1605,7 +1745,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -1657,7 +1797,7 @@
             "description": "204"
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -1707,7 +1847,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -1717,7 +1867,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -1767,7 +1917,7 @@
             "description": "204"
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -1817,7 +1967,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -1827,7 +1987,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -1879,7 +2039,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -1928,8 +2088,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -1977,7 +2147,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -2027,7 +2197,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -2037,7 +2217,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -2099,7 +2279,7 @@
             "description": "204"
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -2149,7 +2329,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -2159,7 +2349,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -2218,7 +2408,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -2267,8 +2457,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -2327,7 +2527,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -2376,8 +2576,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -2446,7 +2656,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -2495,8 +2705,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -2555,7 +2775,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -2604,8 +2824,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -2664,7 +2894,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -2713,8 +2943,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -2783,7 +3023,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -2832,8 +3072,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -2885,7 +3135,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -2934,8 +3184,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -2983,7 +3243,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -3033,7 +3293,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -3043,7 +3313,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -3105,7 +3375,7 @@
             "description": "204"
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -3155,7 +3425,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -3165,7 +3445,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -3217,7 +3497,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -3266,8 +3546,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -3298,7 +3588,7 @@
             "description": "204"
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -3348,7 +3638,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -3358,7 +3658,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -3445,7 +3745,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -3494,8 +3794,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -3539,7 +3849,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -3589,7 +3899,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -3599,7 +3919,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -3658,7 +3978,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -3707,8 +4027,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -3748,7 +4078,7 @@
             "description": "204"
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -3798,7 +4128,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -3808,7 +4148,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -3858,7 +4198,7 @@
             "description": "204"
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -3908,7 +4248,17 @@
             }
           },
           "409": {
-            "description": "重复、引用冲突或 ROLE_CYCLE",
+            "description": "重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
             "content": {
               "application/json": {
                 "schema": {
@@ -3918,7 +4268,7 @@
             }
           },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -4028,7 +4378,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -4077,8 +4427,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -4179,7 +4539,7 @@
             }
           },
           "400": {
-            "description": "输入校验失败",
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
             "content": {
               "application/json": {
                 "schema": {
@@ -4228,8 +4588,18 @@
               }
             }
           },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "数据库不可用",
+            "description": "数据库、审计或缓存不可用",
             "content": {
               "application/json": {
                 "schema": {
@@ -4270,7 +4640,7 @@
             "minLength": 1,
             "maxLength": 256,
             "writeOnly": true,
-            "description": "本版承载手机号"
+            "description": "演示账号初始密码为手机号，登录后可通过 PUT /auth/password 修改"
           },
           "systems": {
             "type": "array",
@@ -4453,6 +4823,16 @@
           },
           "message": {
             "type": "string"
+          },
+          "constraintKey": {
+            "type": "string"
+          },
+          "constraintType": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
           }
         },
         "additionalProperties": false

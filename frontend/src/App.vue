@@ -65,7 +65,7 @@ async function logout() {
   </header>
   <main v-if="!auth.me" class="login">
     <h2>登录</h2>
-    <p>使用用户名和手机号登录。</p>
+    <p>演示账号初始密码为手机号，登录后可修改。</p>
     <form @submit.prevent="login">
       <label
         >用户名<input
@@ -74,11 +74,11 @@ async function logout() {
           maxlength="64"
           autocomplete="username" /></label
       ><label
-        >手机号<input
+        >密码<input
           v-model="password"
           type="password"
           required
-          pattern="1[3-9][0-9]{9}"
+          maxlength="72"
           autocomplete="current-password" /></label
       ><button class="btn btn-primary btn-block" :disabled="busy">
         {{ busy ? '登录中' : '登录' }}

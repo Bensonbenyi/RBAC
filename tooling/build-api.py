@@ -18,14 +18,14 @@ identity_operations={
  'AUTH-08':'listIdentityDepartments','AUTH-09':'listIdentityDepartmentUsers',
 }
 schemas={
- 'Login':obj({'username':{'type':'string','minLength':1,'maxLength':128},'password':{'type':'string','format':'password','minLength':1,'maxLength':256,'writeOnly':True,'description':'本版承载手机号'},'systems':{'type':'array','minItems':1,'uniqueItems':True,'items':{'type':'string','minLength':1}}},['username','password','systems']),
+ 'Login':obj({'username':{'type':'string','minLength':1,'maxLength':128},'password':{'type':'string','format':'password','minLength':1,'maxLength':256,'writeOnly':True,'description':'演示账号初始密码为手机号，登录后可通过 PUT /auth/password 修改'},'systems':{'type':'array','minItems':1,'uniqueItems':True,'items':{'type':'string','minLength':1}}},['username','password','systems']),
  'LoginResult':obj({'accessToken':string,'tokenType':{'type':'string','enum':['Bearer']},'expiresIn':{'type':'integer','minimum':1}},['accessToken','tokenType','expiresIn']),
  'Me':obj({'subject':string,'no':string,'name':string,'departmentId':integer_id,'roles':{'type':'array','items':string},'permissions':{'type':'array','items':string,'description':'当前系统有效界面码'}},['subject','roles','permissions']),
  'Allowed':obj({'allowed':{'type':'boolean'}},['allowed']),
  'IdentityUser':obj({'userId':string,'no':string,'name':string},['userId','no','name']),
  'IdentityDepartment':obj({'id':integer_id,'code':string,'name':string,'parentId':dict(integer_id,nullable=True),'hasChildren':{'type':'boolean'}},['id','code','name','hasChildren']),
  'IdentityDepartmentUser':obj({'userId':string,'no':string,'name':string,'departmentId':integer_id,'departmentName':string},['userId','no','name','departmentId','departmentName']),
- 'Error':obj({'code':string,'message':string}),
+ 'Error':obj({'code':string,'message':string,'constraintKey':string,'constraintType':string,'details':{'type':'object','additionalProperties':True}}),
  'ApiAuthority':obj({'operationId':string,'allowed':{'type':'boolean'}},['operationId','allowed']),
  'Name':obj({'name':name},['name']),
  'AssignRole':obj({'roleId':{'type':'integer','format':'int64','minimum':1}},['roleId']),
@@ -101,7 +101,7 @@ for op in OPS:
  if op.key=='AUD-02':response['content']={'text/csv':{'schema':string}}
  if status=='201':response['headers']={'Location':{'description':'新资源地址','schema':string}}
  operation['responses'][status]=response
- for code,description in [('400','输入校验失败'),('401','凭据或会话无效'),('403','无操作许可或越界'),('404','对象不存在'),('405','HTTP 方法不支持'),('409','重复、引用冲突或 ROLE_CYCLE'),('503','数据库不可用')]:operation['responses'][code]={'description':description,'content':{'application/json':{'schema':ref('Error')}}}
+ for code,description in [('400','输入校验失败或 INVALID_CONSTRAINT_PARAMETERS'),('401','凭据或会话无效'),('403','无操作许可或越界'),('404','对象不存在'),('405','HTTP 方法不支持'),('409','重复、引用冲突、ROLE_CYCLE 或违反 RBAC2 约束（携带 constraintKey、constraintType）'),('500','DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误'),('503','数据库、审计或缓存不可用')]:operation['responses'][code]={'description':description,'content':{'application/json':{'schema':ref('Error')}}}
  if op.method=='GET':operation['responses'].pop('409',None)
  if op.key in identity_operations:
   error_codes={'400':'BAD_REQUEST','401':'UNAUTHORIZED','403':'FORBIDDEN','503':'IDENTITY_SERVICE_UNAVAILABLE'}
@@ -112,7 +112,7 @@ for op in OPS:
   if not missing:operation['responses'].pop('404')
   operation['responses'].pop('409',None)
  paths.setdefault(op.route,{})[op.method.lower()]=operation
-spec={'openapi':'3.0.3','info':{'title':'统一权限管理平台 API','version':version,'description':'RBAC1 双实现契约。课程前端通过统一身份接口实时读取界面权限和组织目录，师生使用课程名册中的工号或学号登录。'},'servers':[{'url':'/'}],'paths':paths,'components':{'securitySchemes':{'Bearer':{'type':'http','scheme':'bearer','bearerFormat':'JWT'}},'schemas':schemas}}
+spec={'openapi':'3.0.3','info':{'title':'统一权限管理平台 API','version':version,'description':'RBAC2 关系约束、BCrypt 密码、AES-GCM 姓名电话、HMAC 签名、MongoDB 审计与 Redis 授权缓存；结构化、DDD 与满血响应式模型共用 HTTP 契约。课程前端通过统一身份接口实时读取界面权限和组织目录。'},'servers':[{'url':'/'}],'paths':paths,'components':{'securitySchemes':{'Bearer':{'type':'http','scheme':'bearer','bearerFormat':'JWT'}},'schemas':schemas}}
 (R/'openapi.json').write_text(json.dumps(spec,ensure_ascii=False,indent=2)+'\n')
 # Swagger UI assets are assembled at build time from the pinned official npm package.
 assets=R/'node_modules/swagger-ui-dist'
