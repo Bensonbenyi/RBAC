@@ -1,18 +1,30 @@
 # 统一权限管理系统
 
-当前实现版本见 [VERSION](docs/redesign/VERSION)（4.0.0）。结构化和 DDD 业务实现共用 HTTP 接口、存储端口、认证、Spring Data JPA 仓储及 MySQL 数据库，通过 `BACKEND_STRATEGY=structured` 或 `ddd` 选择；满血模型位于 `backend-full`，使用 Spring WebFlux + R2DBC + 响应式 Redis/Mongo。第三轮实现 RBAC2 基数/互斥/共现约束、BCrypt 密码、AES-GCM 姓名电话、HMAC 签名、MongoDB 审计与 Redis 版本化授权缓存。
+当前实现版本见 [VERSION](docs/redesign/VERSION)（4.0.0）。结构化和 DDD 业务实现共用 HTTP 接口、存储端口、认证、Spring Data JPA 仓储及 MySQL 数据库，通过 `BACKEND_STRATEGY=structured` 或 `ddd` 选择；满血模型位于 `backend-full`，使用 Spring WebFlux + R2DBC + 响应式 Redis/Mongo。第三轮实现 RBAC2 基数/互斥/共现约束与开闭扩展、BCrypt 密码、AES-GCM 姓名电话、HMAC 用户与关系签名、MongoDB 审计日志、Redis 版本化授权缓存和满血响应式 API；约束与加密原语位于 `rbac-core`，函数式内核由三套实现共用。
 
 ## 课程验收
 
 | 入口 | 检查内容 |
 | --- | --- |
-| [统一权限管理后台](http://113.44.144.119/platform/) | 登录、用户角色分配、角色权限与继承、部门、业务系统和权限目录 |
+| [统一权限管理后台](http://113.44.144.119/platform/) | 登录与改密、用户角色分配、角色权限与继承、部门、业务系统、权限目录、约束与审计 |
 | [课程项目管理系统](http://113.44.144.119/course/) | 教师和学生登录、我的课程、教师目录与菜单权限 |
 | [JaCoCo 测试覆盖率报告](http://113.44.144.119/coverage/) | v4.0.0 平台后端、rbac-core 与满血模型行/分支遗漏均为 0 |
-| [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 37 项接口，含约束、改密、审计与 8 项统一身份接口（线上同步在 4.0.0 发布后执行） |
-| [概要设计 AsciiDoc](docs/redesign/统一权限管理系统概要设计说明书.adoc) / [需求与详细设计 AsciiDoc](docs/redesign/统一权限管理系统需求与详细设计说明书.adoc) | 总体架构、数据库表设计、功能、接口及 UML |
+| [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 37 项接口，含约束、改密、审计与 8 项统一身份接口，已同步 RBAC v4.0.0 |
+| [概要设计说明书](docs/redesign/统一权限管理系统概要设计说明书-v4.0.0.pdf) / [需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf) | 系统体系结构、领域模型、数据库表设计、功能、接口、UML、四模型比较与设计原则分析；可编辑 AsciiDoc 同目录 |
+| [满血模型健康检查](http://113.44.144.119/full-api/actuator/health) | 独立部署的 WebFlux + R2DBC 满血模型，返回 `UP` |
+| [端到端演示录屏](docs/recordings/) | 权限后台与课程系统手工点击录屏（H.264，无音频） |
 | [结构化完整包图](http://113.44.144.119/design/packages-full-structured.svg) / [DDD 完整包图](http://113.44.144.119/design/packages-full-ddd.svg) | 原尺寸四列 SVG，箭头旁标出调用、实现或数据读取 |
 | [设计交付目录](docs/redesign/README.md) / [评分办法 V4](docs/OOAD_Grading_2026_V4.pdf) | PDF、StarUML 图稿和课程验收要求 |
+
+### 第三轮检查点指引
+
+| 检查要点 | 操作与入口 | 预期 |
+| --- | --- | --- |
+| 1. Docker Swarm 服务部署 | 在 Manager 执行「怎么证明 Docker Swarm 已部署」中的三条命令 | 三节点 `Ready / Active`，七项服务均 `1/1`，当前任务 `Running` |
+| 2. 两套前端与运行数据 | 按「两个系统怎么测」操作；后端日志、Redis 与 MongoDB 查法见下文三节 | 页面和菜单可用；日志出现对应层调用；Redis 有版本与授权缓存键；MongoDB 有登录和拒绝审计记录 |
+| 3. 需求规格与测试代码 | 查看[需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf)附录 A（需求规格与 R3-01 至 R3-20）、附录 B（测试设计、等价类、边界值、并发与故障矩阵）；测试代码位于 `rbac-core/src/test`、`backend/src/test`、`backend-full/src/test`、`frontend/src/*.test.ts`、`frontend/e2e/` | 需求描述覆盖第三轮七项要求；backend 268 项、rbac-core 27 项、backend-full 58 项通过且覆盖率遗漏为 0 |
+| 4. 设计文档 | 查看[概要设计说明书](docs/redesign/统一权限管理系统概要设计说明书-v4.0.0.pdf)与[需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf)「总体架构设计与评估」「领域模型」「四模型比较」「GRASP 职责分配与双实现」「设计原则与约束」章节 | 描述系统体系结构、领域模型、结构化/DDD/满血三种设计与函数式内核对比，以及开闭原则等七大设计原则与 GRASP 职责分配分析 |
+| 5. 约定 Spring 技术栈 | 在仓库根目录执行 `python3 tooling/check-architecture.py`，查看四个模块的 `pom.xml` | 仅使用 Spring MVC、WebFlux、Spring Data JPA、MongoDB、R2DBC、Spring Cache、Spring Security，分层依赖检查通过 |
 
 ### 两个系统怎么测
 
@@ -20,13 +32,13 @@
 
 | 系统与登录入口 | 用户名、工号或学号 | 密码 | 操作和预期结果 |
 | --- | --- | --- | --- |
-| 权限后台 | `admin` | `13800000000` | 点「业务系统」，看到统一权限管理后台和课程管理系统。点「权限目录」，在「所属系统」选课程管理系统，查看课程权限码。再点「用户」「角色」「部门」查看对应列表。 |
+| 权限后台 | `admin` | `13800000000` | 点「业务系统」，看到统一权限管理后台和课程管理系统。点「权限目录」，在「所属系统」选课程管理系统，查看课程权限码。再点「用户」「角色」「部门」查看对应列表。点「约束」看到三条演示约束；给 `reviewer` 分配 `admin` 会提示违反互斥约束；在「角色」撤销 `reviewer` 的 `CV` 会提示违反共现约束。点「审计」查看登录与拒绝记录；个人资料页可测试改密校验。 |
 | 课程系统 教师登录 | `ooad-load-2026-00001` | `19900000001` | 点「我的课程」和「统一身份联调演示课」，看到「身份联调演示班」。 |
 | 课程系统 学生登录 | `ooad-load-2026-00191` | `19900000191` | 在「我的课程」打开同一门课，里程碑页显示「还没有里程碑」。 |
 | 课程系统 教师登录 | `reviewer` | `13800000000` | 点「教师」和「添加教师」，展开「规模演示组织」和「总公司」，选「公司领导」。看到成员列表后点「取消」。 |
-| 课程系统 教师登录 | `viewer` | `13800000000` | 「教师」「学期」禁用。打开[教师管理页](http://113.44.144.119/course/admin/teachers)，页面显示「无法访问」。 |
+| 课程系统 教师登录 | `viewer` | `13800000000` | 「课程」「学期」禁用；点「教师」提示「没有权限调用该接口。」，添加教师按钮禁用。打开[教师管理页](http://113.44.144.119/course/admin/teachers)可复查。 |
 
-两个系统均登记在权限平台。课程管理菜单向权限平台查询界面许可，两个教师账号用相同入口登录时，菜单状态随各自的 RBAC 授权变化。[第二轮演示脚本](docs/implementation/第二轮演示脚本.md)
+两个系统均登记在权限平台。课程管理菜单向权限平台查询界面许可，两个教师账号用相同入口登录时，菜单状态随各自的 RBAC 授权变化。约束页三条演示数据来自 [round3-demo.sql](deploy/mysql/round3-demo.sql)。[第二轮演示脚本](docs/implementation/第二轮演示脚本.md) [权限后台端到端录屏](docs/recordings/01-权限后台端到端演示.mp4) / [课程系统端到端录屏](docs/recordings/02-课程系统端到端演示.mp4)
 
 ### 怎么证明 Docker Swarm 已部署
 
@@ -50,7 +62,7 @@ docker stack ps rbac_v33 --filter desired-state=running
 | `rbac_v33_db` | `course-node1` | 两套应用使用的 MySQL |
 | `rbac_v33_mongo` | `course-node1` | MongoDB 审计日志 |
 
-两套网页的登录和页面操作可用来验证服务对外可用。[部署与联调记录](docs/implementation/deployment-v3.9.0.json)（4.0.0 发布后生成 deployment-v4.0.0.json）
+两套网页的登录和页面操作可用来验证服务对外可用。当前部署版本为 4.0.0，迁移、回填与回滚步骤见[部署说明](deploy/README.md)，历史联调记录见 [deployment-v3.9.0.json](docs/implementation/deployment-v3.9.0.json)。
 
 用户和角色两个用例各有结构化和 DDD 实现。Controller 通过下表的用例接口调用服务，配置 `BACKEND_STRATEGY` 在启动时选择实现。
 
@@ -74,6 +86,8 @@ docker service logs --tail 0 --follow rbac_v33_rbac
 | 点「部门」 | `GET /api/departments` |
 | 点「业务系统」 | `GET /api/systems` |
 | 点「权限目录」并选择一个系统 | `GET /api/systems/{systemId}/permissions` |
+| 点「约束」 | `GET /api/constraints` |
+| 点「审计」 | `GET /api/audit-logs` |
 | 点「刷新权限」 | `GET /auth/me` |
 
 点「用户」后，可在同一请求线程中找到下面四条日志。各层在调用返回时写日志，所以仓储先出现，Controller 最后出现。用 `Ctrl+C` 结束日志跟踪。
@@ -85,6 +99,32 @@ docker service logs --tail 0 --follow rbac_v33_rbac
 [http-nio-8080-exec-4] layer operation=UserController.list(..)                    outcome=ok elapsedMicros=18096
 ```
 
+满血模型的请求日志用同样方式查看：
+
+```sh
+docker service logs --tail 0 --follow rbac_v33_full
+```
+
+### 怎么看 Redis 与 MongoDB 数据
+
+Redis 服务在 Manager 上。先在权限后台点「用户」或「刷新权限」产生授权缓存，再执行：
+
+```sh
+redis="$(docker ps -q --filter label=com.docker.swarm.service.name=rbac_v33_redis)"
+docker exec "$redis" sh -c 'redis-cli -a "$(cat /run/secrets/redis_password)" --no-auth-warning DBSIZE; redis-cli -a "$(cat /run/secrets/redis_password)" --no-auth-warning --scan --count 20 | head -20'
+```
+
+结果包含版本键 `rbac:authz:cv`、`rbac:authz:uv:{userId}` 和带 TTL 的缓存键 `rbac:cache:v1:perm:*`、`rbac:cache:v1:roles:*`。
+
+MongoDB 服务在 `course-node1`。在权限后台点「审计」可查看登录、授权变更、约束拒绝和完整性失败记录；也可在 `course-node1` 执行：
+
+```sh
+mongo="$(docker ps -q --filter label=com.docker.swarm.service.name=rbac_v33_mongo)"
+docker exec "$mongo" sh -c 'mongosh -u rbac -p "$(cat /run/secrets/mongo_rbac_password)" --authenticationDatabase rbac_audit --quiet rbac_audit --eval "db.audit_log.countDocuments()"'
+```
+
+审计库为 `rbac_audit`，集合为 `audit_log`，`rbac` 与 `full` 服务写入同一集合。
+
 ## 本地检查
 
 需要 Java 21、Maven 3.9、Node.js 24.15 以上及 Docker。
@@ -94,10 +134,14 @@ docker service logs --tail 0 --follow rbac_v33_rbac
 ./tooling/test.sh
 ./tooling/test-full.sh
 ./tooling/e2e.sh
+python3 tooling/check-architecture.py
+python3 tooling/check-documents.py
 ./mvnw package -DskipTests
 ```
 
-测试使用 Testcontainers 启动独立 MySQL，验证两套实现的相同契约。`./tooling/e2e.sh` 另起一次性 MySQL、后端和 Vite，用 Playwright 从浏览器表单一路验证到数据库落库；用例分类和运行参数见 [前端端到端测试](frontend/e2e/README.md)。执行 `./mvnw clean verify` 可重跑测试，打开 `backend/target/site/jacoco/index.html` 看覆盖率。构建要求平台后端行与分支均无遗漏。CloneFactory 生成代码沿用原先的统计排除规则。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-4.0.0.json)
+测试使用 Testcontainers 启动独立 MySQL、MongoDB 与 Redis，验证结构化、DDD 与满血模型的相同契约。`./tooling/test.sh` 覆盖三类约束、BCrypt/AES/HMAC、审计失败语义、缓存失效与故障注入、三策略契约、架构边界检查和前端检查；`./tooling/test-full.sh` 运行 `rbac-core` 与 `backend-full` 并检查 BlockHound 阻塞告警。`./tooling/e2e.sh` 另起一次性 MySQL、后端和 Vite，用 Playwright 从浏览器表单一路验证到数据库落库；用例分类和运行参数见 [前端端到端测试](frontend/e2e/README.md)。执行 `./mvnw clean verify` 可重跑测试，打开 `backend/target/site/jacoco/index.html` 看覆盖率。构建要求三模块行与分支均无遗漏，CloneFactory 生成代码沿用原先的统计排除规则。
+
+v4.0.0 测试结果：`backend` 268 项、`rbac-core` 27 项、`backend-full` 58 项全部通过，三模块行/分支遗漏均为 0，BlockHound 告警 0。测试代码位于 `rbac-core/src/test`、`backend/src/test`、`backend-full/src/test`、`frontend/src/*.test.ts` 与 `frontend/e2e/`。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-4.0.0.json) [测试与用例矩阵](docs/implementation/第六阶段-测试与用例矩阵.md)
 
 ## 运行
 
@@ -107,7 +151,7 @@ docker service logs --tail 0 --follow rbac_v33_rbac
 java -jar "backend/target/rbac-backend-$(cat docs/redesign/VERSION).jar"
 ```
 
-密钥参数使用 Spring Resource 路径，例如 `file:/绝对路径/private.pem`。默认令牌有效期为 30 分钟。Flyway 完成建表后，在空演示库手动导入 [演示 SQL](deploy/mysql/demo.sql)。用户、部门、系统和权限定义由 SQL 维护。后台提供目录查询和完整角色授权。
+第三轮另需 `APP_AES_KEY`、`APP_HMAC_KEY`（Base64 编码的 32 字节密钥，可用 `./tooling/generate-keys.sh` 生成）、`SPRING_DATA_REDIS_HOST`、`SPRING_DATA_REDIS_PORT` 与 MongoDB 连接配置。密钥参数使用 Spring Resource 路径，例如 `file:/绝对路径/private.pem`。默认令牌有效期为 30 分钟。Flyway 执行 V1 至 V12 建表后，在空演示库手动导入 [演示 SQL](deploy/mysql/demo.sql) 和 [第三轮演示约束](deploy/mysql/round3-demo.sql)。启动后 `CryptoBackfill` 为历史用户生成 BCrypt 哈希、AES-GCM 密文与 HMAC 签名；执行 [verify-backfill-v4.sql](deploy/mysql/verify-backfill-v4.sql) 可核对六项计数均为 0。用户、部门、系统和权限定义由 SQL 维护，后台提供目录查询和完整角色授权、约束管理与审计查询。满血模型由 `backend-full` 独立启动，共用同一数据库、密钥、MongoDB 与 Redis，不执行迁移。
 
 ## 老师系统
 
@@ -123,4 +167,4 @@ VITE_API_BASE_URL=/course-api VITE_IDENTITY_BASE_URL=http://113.44.144.119 VITE_
 
 ## 部署与设计交付
 
-`deploy/stack.yaml` 使用 Overlay 网络、Docker Secret 和持久卷。部署、演示数据导入及线上测试命令见[部署说明](deploy/README.md)。执行 `./tooling/build-design.sh` 可重建两份 PDF、AsciiDoc、黑白图稿及可编辑 StarUML 模型。 [设计交付目录](docs/redesign/README.md) [v4.0.0 整改报告](docs/implementation/整改报告-v4.0.0.md) [v3.9.0 课程联调记录](docs/implementation/整改报告-v3.9.0.md)
+`deploy/stack.yaml` 使用 Overlay 网络、Docker Secret 和持久卷。部署、演示数据导入、回填验证及回滚命令见[部署说明](deploy/README.md)。执行 `./tooling/build-design.sh` 可重建两份 PDF、AsciiDoc、黑白图稿及可编辑 StarUML 模型。 [设计交付目录](docs/redesign/README.md) [v4.0.0 实施记录](docs/implementation/实施记录-v4.0.0.md) [v4.0.0 整改报告](docs/implementation/整改报告-v4.0.0.md) [v3.9.0 课程联调记录](docs/implementation/整改报告-v3.9.0.md)
