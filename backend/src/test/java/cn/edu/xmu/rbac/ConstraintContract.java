@@ -177,6 +177,20 @@ abstract class ConstraintContract extends ContractFixture {
         () -> grantCallStatus(leftRole, permission), () -> grantCallStatus(rightRole, permission));
   }
 
+  private int revokePermissionStatus(long role, long permission) {
+    try {
+      return call("DELETE", "/api/roles/" + role + "/permissions/" + permission, null, token)
+          .statusCode();
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
+  }
+
+  private List<Integer> raceRevokePermission(long role, long left, long right) throws Exception {
+    return racePair(
+        () -> revokePermissionStatus(role, left), () -> revokePermissionStatus(role, right));
+  }
+
   @Test
   void managesConstraintsAndFiltersLists() {
     assertEquals(0, expect(200, "GET", CONSTRAINTS, null, token).get("total").asInt());
@@ -933,6 +947,74 @@ abstract class ConstraintContract extends ContractFixture {
             .setParameter("role", dependency)
             .getSingleResult();
     assertTrue(subjectRows == 0L || dependencyRows == 1L);
+  }
+
+  @Test
+  void concurrentRolePermissionChangesRespectMutexAndCoexistence() throws Exception {
+    long department = store.user(userId("admin")).departmentId();
+    long role = store.createRole(department, "并发权限约束角色").id();
+    long cv = permissionId("course-project-management", "CV");
+    long cr = permissionId("course-project-management", "CR");
+
+    create(
+        "race-permission-mutex",
+        "MUTUAL_EXCLUSION",
+        "ROLE_PERMISSION",
+        "GLOBAL",
+        null,
+        "{\"memberIds\":[" + cv + "," + cr + "]}",
+        true);
+    var mutex = racePair(() -> grantCallStatus(role, cv), () -> grantCallStatus(role, cr));
+    assertEquals(List.of(201, 409), mutex.stream().sorted().toList());
+    long granted =
+        entities
+            .createQuery(
+                "select count(r) from RolePermissionEntity r where r.id.roleId = :role", Long.class)
+            .setParameter("role", role)
+            .getSingleResult();
+    assertEquals(1L, granted);
+    delete("race-permission-mutex");
+
+    long peer = store.createRole(department, "并发权限约束角色二").id();
+    create(
+        "race-permission-coexistence",
+        "COEXISTENCE",
+        "ROLE_PERMISSION",
+        "GLOBAL",
+        null,
+        "{\"ifMemberId\":" + cr + ",\"requireMemberIds\":[" + cv + "]}",
+        true);
+    grant(201, peer, cv);
+    grant(201, peer, cr);
+    var removals = raceRevokePermission(peer, cv, cr);
+    assertTrue(removals.stream().allMatch(status -> status == 204 || status == 409));
+    assertTrue(removals.contains(204));
+    long cvRows =
+        entities
+            .createQuery(
+                "select count(r) from RolePermissionEntity r where r.id.roleId = :role "
+                    + "and r.id.permissionId = :permission",
+                Long.class)
+            .setParameter("role", peer)
+            .setParameter("permission", cv)
+            .getSingleResult();
+    long crRows =
+        entities
+            .createQuery(
+                "select count(r) from RolePermissionEntity r where r.id.roleId = :role "
+                    + "and r.id.permissionId = :permission",
+                Long.class)
+            .setParameter("role", peer)
+            .setParameter("permission", cr)
+            .getSingleResult();
+    assertTrue(crRows == 0L || cvRows == 1L, "不能出现主体仍在而依赖已移除的状态");
+    if (cvRows == 1L) {
+      revokePermissionStatus(peer, cv);
+    }
+    if (crRows == 1L) {
+      revokePermissionStatus(peer, cr);
+    }
+    delete("race-permission-coexistence");
   }
 
   private JsonNode grantStatus(long role, long permission) {

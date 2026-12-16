@@ -518,4 +518,77 @@ class FullContractTest extends FullTestBase {
         expect(200, "GET", "/api/roles/" + a + "/effective-permissions", null, token).size());
     assertTrue(dept > 0);
   }
+
+  @Test
+  @DisplayName("管理只读接口、约束变体与完整审计筛选")
+  void coversManagementReadsConstraintVariantsAndAuditFilters() throws Exception {
+    long reviewer = roleId("reviewer");
+    JsonNode permissions = expect(200, "GET", "/api/roles/" + reviewer + "/permissions", null, token);
+    assertTrue(permissions.toString().contains("CR"));
+
+    long a = expect(201, "POST", "/api/roles", "{\"name\":\"继承读取A\"}", token).path("id").asLong();
+    long b = expect(201, "POST", "/api/roles", "{\"name\":\"继承读取B\"}", token).path("id").asLong();
+    expect(201, "POST", "/api/roles/" + a + "/inherited-roles", "{\"juniorId\":" + b + "}", token);
+    JsonNode inherited = expect(200, "GET", "/api/roles/" + a + "/inherited-roles", null, token);
+    assertTrue(inherited.toString().contains("继承读取B"));
+    expect(409, "POST", "/api/roles/" + a + "/inherited-roles", "{\"juniorId\":" + a + "}", token);
+
+    long dept = departmentId("教学部");
+    JsonNode disabled =
+        expect(
+            201,
+            "POST",
+            "/api/constraints",
+            "{\"key\":\"disabled-cardinality\",\"name\":\"停用基数\",\"type\":\"CARDINALITY\","
+                + "\"relationType\":\"USER_ROLE\",\"scopeType\":\"GLOBAL\","
+                + "\"parameters\":{\"measure\":\"ROLES_PER_USER\",\"max\":5},"
+                + "\"enabled\":false,\"description\":\"默认停用\"}",
+            token);
+    assertFalse(disabled.path("enabled").asBoolean());
+    assertEquals("默认停用", disabled.path("description").asText());
+    long disabledId = disabled.path("id").asLong();
+    expect(204, "PATCH", "/api/constraints/" + disabledId,
+        "{\"name\":\"启用基数\",\"parameters\":{\"measure\":\"ROLES_PER_USER\",\"max\":4},"
+            + "\"enabled\":true,\"description\":\"已启用\"}", token);
+
+    JsonNode scoped =
+        expect(
+            201,
+            "POST",
+            "/api/constraints",
+            "{\"key\":\"dept-mutex\",\"name\":\"部门互斥\",\"type\":\"MUTUAL_EXCLUSION\","
+                + "\"relationType\":\"USER_ROLE\",\"scopeType\":\"DEPARTMENT\",\"scopeRef\":" + dept + ","
+                + "\"parameters\":{\"memberIds\":[" + a + "," + b + "]},\"enabled\":true}",
+            token);
+    assertEquals(Long.toString(dept), scoped.path("scopeRef").asText());
+
+    expect(200, "GET", "/api/constraints", null, token);
+    expect(200, "GET", "/api/constraints?relationType=USER_ROLE", null, token);
+    expect(200, "GET", "/api/constraints?enabled=false", null, token);
+    expect(200, "GET", "/api/constraints?relationType=USER_ROLE&enabled=true", null, token);
+
+    expect(
+        401,
+        "POST",
+        "/auth/login",
+        "{\"username\":\"missing-user\",\"password\":\"13800000000\",\"systems\":[\"rbac\"]}",
+        null);
+    JsonNode failed = expect(200, "GET", "/api/audit-logs?eventType=LOGIN_FAILURE&actor=missing-user", null, token);
+    assertTrue(failed.path("total").asInt() >= 1);
+    assertTrue(failed.path("items").get(0).path("actorId").isNull());
+
+    String now = java.time.Instant.now().plusSeconds(5).toString();
+    expect(200, "GET", "/api/audit-logs?from=2000-01-01T00:00:00Z&to=" + now
+        + "&eventType=LOGIN_SUCCESS&outcome=SUCCESS&actor=admin&targetType=USER&targetId=1", null, token);
+    expect(200, "GET", "/api/audit-logs?actor=100", null, token);
+    expect(200, "GET", "/api/audit-logs?", null, token);
+    expect(200, "GET", "/api/audit-logs?eventType=&outcome=&actor=&targetType=&targetId=", null, token);
+
+    expect(204, "DELETE", "/api/roles/" + a + "/inherited-roles/" + b, null, token);
+    expect(204, "DELETE", "/api/roles/" + a, null, token);
+    expect(204, "DELETE", "/api/roles/" + b, null, token);
+    expect(204, "DELETE", "/api/constraints/" + disabledId, null, token);
+    long scopedId = scoped.path("id").asLong();
+    expect(204, "DELETE", "/api/constraints/" + scopedId, null, token);
+  }
 }

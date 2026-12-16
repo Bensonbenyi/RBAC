@@ -1,0 +1,23 @@
+# 满血模型 BlockHound 与覆盖率证据
+
+- 日期：2026-12-16
+- 命令：`./tooling/test-full.sh`（等价于 `./mvnw -pl backend-full -am verify`）
+- BlockHound 阻塞告警：0（完整 Maven 日志检索 `BlockingOperationError` 命中 0 次）
+- rbac-core：27 个测试；行遗漏 0，分支遗漏 0
+- backend-full：58 个测试；行遗漏 0，分支遗漏 0
+
+## BlockHound 放行清单
+
+来源：`backend-full/src/test/java/cn/edu/xmu/rbac/full/FullBlockHoundIntegration.java`
+
+- `com.mongodb.internal.session.ServerSessionPool#createNewServerSessionIdentifier`
+- `com.mongodb.internal.Locks#withLock`
+- `com.mongodb.internal.Locks#checkedWithLock`
+- `com.mongodb.internal.connection.ConcurrentPool#release`
+- `io.lettuce.core.protocol.SharedLock#incrementWriters`
+- `io.lettuce.core.protocol.SharedLock#decrementWriters`
+- `io.lettuce.core.protocol.SharedLock#lockWritersExclusive`
+- `io.lettuce.core.protocol.SharedLock#unlockWritersExclusive`
+- `io.lettuce.core.protocol.SharedLock#doExclusive`
+
+放行范围仅限 Mongo 驱动内部会话标识/锁、连接池释放和 Lettuce 共享连接内部写锁；应用路由、缓存、R2DBC、BCrypt、AES/HMAC 与审计链未放行。

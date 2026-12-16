@@ -7,4 +7,32 @@
  <dependencies>
   <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
  </dependencies>
+ <build>
+  <plugins>
+   <plugin>
+    <groupId>org.jacoco</groupId>
+    <artifactId>jacoco-maven-plugin</artifactId>
+    <version>0.8.14</version>
+    <configuration>
+     <!-- service/port 只包含端口接口和不可变数据结构，没有可分支的业务逻辑。 -->
+     <excludes><exclude>cn/edu/xmu/rbac/service/port/**</exclude></excludes>
+    </configuration>
+    <executions>
+     <execution><goals><goal>prepare-agent</goal></goals></execution>
+     <execution><id>coverage-report</id><phase>verify</phase><goals><goal>report</goal></goals></execution>
+     <execution>
+      <id>coverage-check</id>
+      <phase>verify</phase>
+      <goals><goal>check</goal></goals>
+      <configuration>
+       <rules><rule><element>BUNDLE</element><limits>
+        <limit><counter>LINE</counter><value>MISSEDCOUNT</value><maximum>0</maximum></limit>
+        <limit><counter>BRANCH</counter><value>MISSEDCOUNT</value><maximum>0</maximum></limit>
+       </limits></rule></rules>
+      </configuration>
+     </execution>
+    </executions>
+   </plugin>
+  </plugins>
+ </build>
 </project>

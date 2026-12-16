@@ -106,6 +106,7 @@ abstract class FullTestBase {
     p.add("spring.mongodb.uri", () -> MONGO.getConnectionString() + "/rbac_test_audit");
     p.add("spring.data.redis.host", REDIS::getHost);
     p.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
+    p.add("spring.data.redis.timeout", () -> "5s");
     p.add("app.jwt.private-key", () -> KEYS.resolve("private.pem").toUri().toString());
     p.add("app.jwt.public-key", () -> KEYS.resolve("public.pem").toUri().toString());
     p.add("app.crypto.aes-key", () -> "file:" + KEYS.resolve("aes.key"));

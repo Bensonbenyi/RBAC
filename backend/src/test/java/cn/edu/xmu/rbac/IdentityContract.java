@@ -8,10 +8,18 @@ import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
@@ -578,5 +586,82 @@ abstract class IdentityContract extends ContractFixture {
                     .setParameter("user", userId("viewer"))
                     .executeUpdate());
     expect(401, "GET", "/auth/me", null, course);
+  }
+
+  @Test
+  @DisplayName("100 个并发登录均成功并准确创建会话")
+  void concurrentLoginsCreateSessionsWithoutFailures() throws Exception {
+    long before =
+        new JdbcTemplate(dataSource)
+            .queryForObject(
+                "select count(*) from login_session where user_id = " + userId("admin"),
+                Long.class);
+    ExecutorService pool = Executors.newFixedThreadPool(16);
+    List<Callable<Integer>> tasks = new ArrayList<>();
+    for (int i = 0; i < 100; i++) {
+      tasks.add(
+          () -> call("POST", LOGIN, loginBody("admin", "13800000000", "rbac"), null).statusCode());
+    }
+    try {
+      for (Future<Integer> future : pool.invokeAll(tasks)) {
+        assertEquals(200, future.get());
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+    long after =
+        new JdbcTemplate(dataSource)
+            .queryForObject(
+                "select count(*) from login_session where user_id = " + userId("admin"),
+                Long.class);
+    assertEquals(before + 100, after);
+  }
+
+  @Test
+  @DisplayName("改密与旧令牌并发请求不出现半更新，旧令牌最终 401")
+  void concurrentPasswordChangeAndOldTokenRequests() throws Exception {
+    String current = login("viewer", "course-project-management");
+    String other = login("viewer", "course-project-management");
+    ExecutorService pool = Executors.newFixedThreadPool(2);
+    CountDownLatch start = new CountDownLatch(1);
+    List<Integer> observed = new ArrayList<>();
+    try {
+      Future<Integer> change =
+          pool.submit(
+              () -> {
+                start.await();
+                return call(
+                        "PUT",
+                        "/auth/password",
+                        passwordChange("13800000000", "concurrent-secret-2026"),
+                        current)
+                    .statusCode();
+              });
+      Future<?> reader =
+          pool.submit(
+              () -> {
+                start.await();
+                for (int i = 0; i < 30; i++) {
+                  int status = call("GET", IDENTITY_ME, null, other).statusCode();
+                  synchronized (observed) {
+                    observed.add(status);
+                  }
+                }
+                return null;
+              });
+      start.countDown();
+      assertEquals(204, change.get());
+      reader.get();
+    } finally {
+      pool.shutdownNow();
+    }
+    assertTrue(
+        observed.stream().allMatch(status -> status == 200 || status == 401),
+        "并发旧令牌请求只能成功或 401，实际 " + observed);
+    expect(401, "GET", IDENTITY_ME, null, other);
+    expect(200, "GET", IDENTITY_ME, null, current);
+    expect(
+        401, "POST", LOGIN, loginBody("viewer", "13800000000", "course-project-management"), null);
+    login("viewer", "concurrent-secret-2026", "course-project-management");
   }
 }

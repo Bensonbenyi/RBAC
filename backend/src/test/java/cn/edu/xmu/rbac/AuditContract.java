@@ -211,6 +211,10 @@ abstract class AuditContract extends ContractFixture {
             .get(0)
             .get("eventType")
             .asText());
+    expect(200, "GET", AUDIT + "?page=0&size=100", null, token);
+    JsonNode outOfRange = expect(200, "GET", AUDIT + "?page=999&size=100", null, token);
+    assertEquals(0, outOfRange.get("items").size());
+    expect(400, "GET", AUDIT + "?size=0", null, token);
     expect(400, "GET", AUDIT + "?page=-1", null, token);
     expect(400, "GET", AUDIT + "?size=101", null, token);
     expect(400, "GET", AUDIT + "?from=2026-12-09T00:00:00Z&to=2026-12-08T00:00:00Z", null, token);
@@ -229,9 +233,13 @@ abstract class AuditContract extends ContractFixture {
     assertEquals(200, empty.statusCode());
     assertEquals(1, empty.body().lines().count());
 
-    for (int i = 0; i < 10_001; i++) {
+    for (int i = 0; i < 10_000; i++) {
       insertDocument(Instant.parse("2026-12-07T00:00:00Z").plusSeconds(i), "bulk", null, 1L);
     }
+    var limit = call("GET", AUDIT + "/export?actor=bulk", null, token);
+    assertEquals(200, limit.statusCode());
+    assertEquals(10_001, limit.body().lines().count());
+    insertDocument(Instant.parse("2026-12-07T00:00:00Z").plusSeconds(10_000), "bulk", null, 1L);
     expect(400, "GET", AUDIT + "/export?actor=bulk", null, token);
     expect(400, "GET", AUDIT + "/export?format=json", null, token);
   }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""验证真实 Swarm 两系统及 RBAC1，测试关联和学期在 finally 中清理。"""
+"""验证真实部署的两系统及 RBAC1，测试关联和学期在 finally 中清理。"""
 import argparse
 from datetime import date
 import json
@@ -13,10 +13,15 @@ from pathlib import Path
 parser = argparse.ArgumentParser()
 parser.add_argument('--base', required=True)
 parser.add_argument('--version', required=True, help='被验收部署的版本')
-parser.add_argument('--strategy', choices=['structured', 'ddd'], required=True)
-parser.add_argument('--report', required=True)
+parser.add_argument('--strategy', choices=['structured', 'ddd', 'full'], required=True)
+parser.add_argument('--report', help='报告路径；默认写入 docs/implementation/acceptance-v版本-策略.json')
 parser.add_argument('--origin', help='验证已部署的课程前端来源，默认使用部署入口')
 args = parser.parse_args()
+report_path = Path(args.report) if args.report else Path(
+    f'docs/implementation/acceptance-v{args.version}-{args.strategy}.json')
+root_base = args.base.rstrip('/')
+if args.strategy == 'full' and root_base.endswith('/full-api'):
+    root_base = root_base[:-len('/full-api')]
 checks = []
 phone = os.environ['RBAC_DEMO_PHONE']
 direct_http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -26,15 +31,16 @@ def call(path, method='GET', body=None, token=None, expected=200, cross_origin=F
     headers = {'Content-Type': 'application/json'} if body is not None else {}
     if cross_origin:
         # 使用测试 Host 让同一公网入口能够按浏览器跨域规则响应预检。
-        origin = args.origin or args.base
+        origin = args.origin or root_base
         headers.update({'Origin': origin, 'Host': 'rbac-cors-probe.test'})
         if method == 'OPTIONS':
             headers.update({'Access-Control-Request-Method': 'GET',
                             'Access-Control-Request-Headers': 'authorization,x-target-system'})
     if token:
         headers['Authorization'] = 'Bearer ' + token
+    base = root_base if args.strategy == 'full' and path.startswith('/course-api/') else args.base.rstrip('/')
     request = urllib.request.Request(
-        args.base + path,
+        base + path,
         data=json.dumps(body).encode() if body is not None else None,
         method=method, headers=headers)
     try:
@@ -206,5 +212,6 @@ finally:
 report = {'version': args.version, 'date': date.today().isoformat(), 'strategy': args.strategy,
           'base': args.base, 'result': 'passed', 'checks': checks,
           'fixturesCleaned': True}
-Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+report_path.parent.mkdir(parents=True, exist_ok=True)
+report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
 print(f'{args.strategy}: {len(checks)} HTTP checks passed; synthetic fixtures cleaned')

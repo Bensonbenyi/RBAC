@@ -1,0 +1,546 @@
+{
+  "version": "3.10.0",
+  "date": "2026-12-16",
+  "modules": {
+    "backend": {
+      "tests": 268,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "cn.edu.xmu.rbac.AuditFaultContractTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.ConstraintEngineTest",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.ConstraintManagementServiceTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.CopyTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.CryptoBackfillTest",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.DddAuditContractTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.DddCacheContractTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.DddCacheFaultTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.DddConstraintContractTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.DddIdentityContractTest",
+          "tests": 26,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.DddManagementContractTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.DddMysqlFaultTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.DddRbacContractTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.DomainTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.OcpConstraintTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.SecurityBoundaryTest",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.StructuredAuditContractTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.StructuredCacheContractTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.StructuredCacheFaultTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.StructuredCacheTtlContractTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.StructuredConstraintContractTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.StructuredIdentityContractTest",
+          "tests": 26,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.StructuredManagementContractTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.StructuredMysqlFaultTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.StructuredRbacContractTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.api.audit.vo.AuditVOsTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.api.shared.ApiErrorsTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.api.support.TestSupportControllerTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.core.crypto.CryptoPrimitivesTest",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.infrastructure.audit.AuditIndexInitializerTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.infrastructure.audit.AuditRequestContextTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.infrastructure.audit.AuditSanitizerTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.infrastructure.audit.MongoAuditRecorderTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.infrastructure.cache.AuthzCacheLifecycleTest",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.infrastructure.cache.CacheGuardTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.infrastructure.cache.CachedEffectiveAccessStoreTest",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.infrastructure.cache.InFlightLoadsTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.infrastructure.cache.RedisAuthzVersionStoreTest",
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.infrastructure.cache.TransactionalAuthzInvalidatorTest",
+          "tests": 12,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.infrastructure.persistence.adapter.DataIntegrityGuardTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.service.audit.AuditQueryServiceTest",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.service.auth.AuthServiceTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.service.auth.PasswordPolicyTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.service.security.AccessPolicyTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.service.security.AuthzRequestCacheTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "coverage": {
+        "INSTRUCTION": {
+          "covered": 9577,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "BRANCH": {
+          "covered": 480,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "LINE": {
+          "covered": 2191,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "COMPLEXITY": {
+          "covered": 745,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "METHOD": {
+          "covered": 504,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 104,
+          "missed": 0,
+          "percent": 100.0
+        }
+      }
+    },
+    "rbac-core": {
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "cn.edu.xmu.rbac.core.constraint.ConstraintEngineTest",
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.core.crypto.CryptoPrimitivesTest",
+          "tests": 11,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.service.auth.AccessCatalogTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.service.auth.PasswordPolicyTest",
+          "tests": 2,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.service.constraint.RbacConstraintViolationExceptionTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.service.role.RoleHierarchyTest",
+          "tests": 1,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "coverage": {
+        "INSTRUCTION": {
+          "covered": 2226,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "BRANCH": {
+          "covered": 157,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "LINE": {
+          "covered": 469,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "COMPLEXITY": {
+          "covered": 164,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "METHOD": {
+          "covered": 84,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 28,
+          "missed": 0,
+          "percent": 100.0
+        }
+      }
+    },
+    "backend-full": {
+      "tests": 58,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": [
+        {
+          "name": "cn.edu.xmu.rbac.full.FullContractTest",
+          "tests": 13,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.full.api.ApiSupportTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.full.audit.AuditComponentsTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.full.cache.CacheComponentsTest",
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.full.persistence.PersistenceComponentsTest",
+          "tests": 7,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.full.security.ReactiveBearerFilterTest",
+          "tests": 6,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.full.service.AccessAndAuditServiceTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.full.service.AuthAndRoleServiceTest",
+          "tests": 5,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.full.service.MoreServiceTest",
+          "tests": 4,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      ],
+      "coverage": {
+        "INSTRUCTION": {
+          "covered": 12319,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "BRANCH": {
+          "covered": 592,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "LINE": {
+          "covered": 3172,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "COMPLEXITY": {
+          "covered": 995,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "METHOD": {
+          "covered": 698,
+          "missed": 0,
+          "percent": 100.0
+        },
+        "CLASS": {
+          "covered": 89,
+          "missed": 0,
+          "percent": 100.0
+        }
+      }
+    }
+  }
+}

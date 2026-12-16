@@ -184,6 +184,10 @@ class SecurityBoundaryTest {
         response,
         (request, result) -> {});
     assertEquals(200, response.getStatus());
+    var protectedResponse = new MockHttpServletResponse();
+    enabled.doFilter(
+        new MockHttpServletRequest("GET", "/auth/me"), protectedResponse, (request, result) -> {});
+    assertEquals(401, protectedResponse.getStatus());
   }
 
   @Test

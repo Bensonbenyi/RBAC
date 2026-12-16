@@ -176,8 +176,8 @@ public class ReactiveAuthzCache {
         .multiGet(keys)
         .flatMap(
             values -> {
-              String user = values != null && !values.isEmpty() ? values.get(0) : null;
-              String catalog = values != null && values.size() > 1 ? values.get(1) : null;
+              String user = !values.isEmpty() ? values.get(0) : null;
+              String catalog = values.size() > 1 ? values.get(1) : null;
               if (user != null && catalog != null) {
                 return Mono.just(parseVersions(user, catalog));
               }
@@ -196,10 +196,8 @@ public class ReactiveAuthzCache {
               return init.then(redis.opsForValue().multiGet(keys))
                   .flatMap(
                       again -> {
-                        String currentUser =
-                            again != null && !again.isEmpty() ? again.get(0) : null;
-                        String currentCatalog =
-                            again != null && again.size() > 1 ? again.get(1) : null;
+                        String currentUser = !again.isEmpty() ? again.get(0) : null;
+                        String currentCatalog = again.size() > 1 ? again.get(1) : null;
                         if (currentUser == null || currentCatalog == null) {
                           return Mono.error(new IllegalStateException("Redis 授权版本键初始化失败"));
                         }

@@ -3,7 +3,7 @@ package cn.edu.xmu.rbac.full;
 import reactor.blockhound.BlockHound;
 import reactor.blockhound.integration.BlockHoundIntegration;
 
-/** 放行 Mongo 驱动在事件循环内生成服务器会话标识时的系统熵读取. */
+/** 放行 Mongo 与 Lettuce 驱动内部锁和系统熵读取，不覆盖应用业务代码. */
 public class FullBlockHoundIntegration implements BlockHoundIntegration {
   /**
    * 注册驱动内部生成会话标识的放行规则.
@@ -17,5 +17,11 @@ public class FullBlockHoundIntegration implements BlockHoundIntegration {
     builder.allowBlockingCallsInside("com.mongodb.internal.Locks", "withLock");
     builder.allowBlockingCallsInside("com.mongodb.internal.Locks", "checkedWithLock");
     builder.allowBlockingCallsInside("com.mongodb.internal.connection.ConcurrentPool", "release");
+    // 多个并发请求共用一条响应式 Redis 连接时，Lettuce 在写入口使用内部可重入锁串行化命令。
+    builder.allowBlockingCallsInside("io.lettuce.core.protocol.SharedLock", "incrementWriters");
+    builder.allowBlockingCallsInside("io.lettuce.core.protocol.SharedLock", "decrementWriters");
+    builder.allowBlockingCallsInside("io.lettuce.core.protocol.SharedLock", "lockWritersExclusive");
+    builder.allowBlockingCallsInside("io.lettuce.core.protocol.SharedLock", "unlockWritersExclusive");
+    builder.allowBlockingCallsInside("io.lettuce.core.protocol.SharedLock", "doExclusive");
   }
 }
