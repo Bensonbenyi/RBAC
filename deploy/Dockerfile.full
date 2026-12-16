@@ -1,0 +1,6 @@
+FROM docker.m.daocloud.io/library/eclipse-temurin:21-jre-jammy
+WORKDIR /app
+ARG RBAC_VERSION
+COPY backend-full/target/rbac-backend-full-${RBAC_VERSION}.jar /app/application.jar
+COPY deploy/java-entrypoint.sh deploy/healthcheck.sh /app/
+ENTRYPOINT ["/bin/bash","/app/java-entrypoint.sh"]

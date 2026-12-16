@@ -13,10 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.springframework.stereotype.Component;
 
 /** 互斥约束：同一关系集合中列出的成员不能同时存在. */
-@Component
 public class MutualExclusionConstraint implements RelationConstraint {
   /** 约束类型标识. */
   public static final String TYPE = MutualExclusionParameterParser.TYPE;

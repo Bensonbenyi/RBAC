@@ -13,10 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.springframework.stereotype.Component;
 
 /** 共现约束：主体成员存在时，依赖成员必须同时存在. */
-@Component
 public class CoexistenceConstraint implements RelationConstraint {
   /** 约束类型标识. */
   public static final String TYPE = CoexistenceParameterParser.TYPE;

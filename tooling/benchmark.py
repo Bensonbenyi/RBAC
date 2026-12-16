@@ -4,7 +4,7 @@ from collections import Counter
 from datetime import date
 import argparse,concurrent.futures,json,os,statistics,time,urllib.request,urllib.error
 from pathlib import Path
-p=argparse.ArgumentParser();p.add_argument('--base',required=True);p.add_argument('--strategy',choices=['structured','ddd'],required=True);p.add_argument('--requests',type=int,default=1000);p.add_argument('--concurrency',type=int,default=8);p.add_argument('--output',required=True);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--base',required=True);p.add_argument('--strategy',choices=['structured','ddd','full'],required=True);p.add_argument('--requests',type=int,default=1000);p.add_argument('--concurrency',type=int,default=8);p.add_argument('--output',required=True);a=p.parse_args()
 body=json.dumps({'username':'admin','password':os.environ['RBAC_DEMO_PHONE'],'systems':['rbac']}).encode()
 with urllib.request.urlopen(urllib.request.Request(a.base+'/auth/login',data=body,headers={'Content-Type':'application/json'}),timeout=15) as response:token=json.load(response)['accessToken']
 def request(_):

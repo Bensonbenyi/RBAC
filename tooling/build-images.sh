@@ -10,13 +10,15 @@ VITE_API_BASE_URL=/course-api VITE_IDENTITY_BASE_URL="${RBAC_PUBLIC_URL:-/course
 npm ci --prefix docs/api
 python3 tooling/build-api.py
 test -f backend/target/site/jacoco/index.html
-for service in backend course frontend; do
+for service in backend full course frontend; do
   image="$service"
+  dockerfile="Dockerfile.$service"
   if [ "$service" = frontend ]; then image=web; fi
+  if [ "$service" = full ]; then image=backend-full; fi
   tag="rbac/$image:$version"
   build_args=(--platform linux/amd64)
-  if [ "$service" = backend ]; then build_args+=(--build-arg "RBAC_VERSION=$version"); fi
-  docker build "${build_args[@]}" -t "$tag" -f "deploy/Dockerfile.$service" .
+  if [ "$service" = backend ] || [ "$service" = full ]; then build_args+=(--build-arg "RBAC_VERSION=$version"); fi
+  docker build "${build_args[@]}" -t "$tag" -f "deploy/$dockerfile" .
   test "$(docker image inspect "$tag" --format '{{.Architecture}}')" = amd64
 done
 # Pin the amd64 manifest, including when the builder itself runs on Apple Silicon.

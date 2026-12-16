@@ -38,6 +38,36 @@ public class ConstraintConfiguration {
   }
 
   /**
+   * 注册基数约束求值器.
+   *
+   * @return 基数约束实现
+   */
+  @Bean
+  RelationConstraint cardinalityConstraint() {
+    return new CardinalityConstraint();
+  }
+
+  /**
+   * 注册互斥约束求值器.
+   *
+   * @return 互斥约束实现
+   */
+  @Bean
+  RelationConstraint mutualExclusionConstraint() {
+    return new MutualExclusionConstraint();
+  }
+
+  /**
+   * 注册共现约束求值器.
+   *
+   * @return 共现约束实现
+   */
+  @Bean
+  RelationConstraint coexistenceConstraint() {
+    return new CoexistenceConstraint();
+  }
+
+  /**
    * 注册基数约束参数解析器.
    *
    * @return 基数约束参数解析器

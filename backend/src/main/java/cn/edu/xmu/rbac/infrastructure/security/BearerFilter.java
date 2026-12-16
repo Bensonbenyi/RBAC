@@ -36,6 +36,7 @@ public class BearerFilter extends OncePerRequestFilter {
   private final ManagementStore store;
   private final EffectiveAccessStore effectiveAccess;
   private final AuditRecorder audit;
+  private final boolean testSupportEnabled;
 
   /**
    * 构造请求鉴权过滤器，账号、会话及当前授权分别查询.
@@ -52,11 +53,45 @@ public class BearerFilter extends OncePerRequestFilter {
       ManagementStore store,
       EffectiveAccessStore effectiveAccess,
       AuditRecorder audit) {
+    this(decoder, sessions, store, effectiveAccess, audit, false);
+  }
+
+  /**
+   * 构造请求鉴权过滤器，并指定是否放行测试回填接口.
+   *
+   * @param decoder 验证并解析 JWT 的组件
+   * @param sessions 查询和撤销登录会话的端口
+   * @param store 管理数据读写端口
+   * @param effectiveAccess 查询角色继承与有效权限的端口
+   * @param audit 审计事件写入端口
+   * @param testSupportEnabled 是否启用测试回填免认证放行
+   */
+  public BearerFilter(
+      JwtDecoder decoder,
+      SessionStore sessions,
+      ManagementStore store,
+      EffectiveAccessStore effectiveAccess,
+      AuditRecorder audit,
+      boolean testSupportEnabled) {
     this.decoder = decoder;
     this.sessions = sessions;
     this.store = store;
     this.effectiveAccess = effectiveAccess;
     this.audit = audit;
+    this.testSupportEnabled = testSupportEnabled;
+  }
+
+  /**
+   * 判断是否无需认证的公开路径.
+   *
+   * @param path 请求路径
+   * @return 公开路径时为 true
+   */
+  private boolean open(String path) {
+    return path.equals("/auth/login")
+        || path.equals("/actuator/health")
+        || path.startsWith("/actuator/health/")
+        || (testSupportEnabled && path.equals("/test-support/backfill"));
   }
 
   /**
@@ -75,10 +110,7 @@ public class BearerFilter extends OncePerRequestFilter {
     long start = System.nanoTime();
     try {
       String path = request.getRequestURI();
-      if (path.equals("/auth/login")
-          || path.equals("/actuator/health")
-          || path.startsWith("/actuator/metrics")
-          || path.equals("/test-support/backfill")) {
+      if (open(path)) {
         chain.doFilter(request, response);
         return;
       }

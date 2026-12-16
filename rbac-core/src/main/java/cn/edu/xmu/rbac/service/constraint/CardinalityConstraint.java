@@ -13,10 +13,8 @@ import cn.edu.xmu.rbac.core.constraint.RelationSnapshot;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.springframework.stereotype.Component;
 
 /** 基数约束：限制关系集合中一侧成员的数量上限. */
-@Component
 public class CardinalityConstraint implements RelationConstraint {
   /** 约束类型标识. */
   public static final String TYPE = CardinalityParameterParser.TYPE;

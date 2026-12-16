@@ -21,4 +21,22 @@ for module in ['User', 'Role']:
 for module in ['Department', 'System', 'Permission']:
     assert (root / f'service/catalog/{module}Service.java').exists()
 assert '<artifactId>spring-boot-starter-data-jpa</artifactId>' in (backend / 'pom.xml').read_text()
-print('Architecture boundaries: passed; Spring Data JPA; two strategies and shared catalogs')
+
+core=Path(__file__).resolve().parents[1]/'rbac-core'
+for path in (core/'src/main/java').rglob('*.java'):
+    source=path.read_text()
+    assert not any(token in source for token in (
+        'org.springframework', 'jakarta.persistence', 'io.r2dbc', 'org.springframework.web',
+    )), path
+full=Path(__file__).resolve().parents[1]/'backend-full'
+full_root=full/'src/main/java/cn/edu/xmu/rbac/full'
+for path in full_root.rglob('*.java'):
+    source=path.read_text()
+    assert not any(token in source for token in (
+        'jakarta.persistence', 'org.springframework.jdbc.', 'org.springframework.web.servlet',
+    )), path
+assert '<artifactId>spring-boot-starter-webflux</artifactId>' in (full / 'pom.xml').read_text()
+assert '<artifactId>spring-boot-starter-data-r2dbc</artifactId>' in (full / 'pom.xml').read_text()
+assert 'cn.edu.xmu' in (full / 'pom.xml').read_text() and 'rbac-core' in (full / 'pom.xml').read_text()
+assert '<artifactId>backend</artifactId>' not in (full / 'pom.xml').read_text()
+print('Architecture boundaries: passed; rbac-core, Spring MVC/JPA and WebFlux/R2DBC; two strategies, shared catalogs and full model')

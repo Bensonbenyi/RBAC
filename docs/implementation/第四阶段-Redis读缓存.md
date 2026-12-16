@@ -51,7 +51,7 @@
 
 ## 5. 指标
 
-Micrometer 指标暴露在 `/actuator/metrics`：
+Micrometer 指标暴露在 `/actuator/metrics`，需要携带具备目标系统登录许可的 Bearer 令牌访问，匿名请求返回 401：
 
 - `rbac.cache.permissions.hit`、`miss`、`load`、`error`
 - `rbac.cache.roles.hit`、`miss`、`load`、`error`
@@ -93,7 +93,7 @@ Micrometer 指标暴露在 `/actuator/metrics`：
 | 8 | TTL 与键格式测试过弱 | 用正则断言版本段，断言 `uv`/`cv` 无 TTL，增加 1 秒 TTL 过期测试 |
 | 9 | 启动递增晚于 Web 服务器 | 改为 `SmartLifecycle` phase 1；修复 phase 过早时 Lettuce 尚未启动、启动即熔断的问题 |
 | 10 | README 说 Redis 与数据库同节点，Stack 放在 Manager | README 改为与 `rbac` 应用同节点 |
-| 11 | `/actuator/` 整个前缀跳过令牌 | 只放行 `/actuator/health` 与 `/actuator/metrics` 子路径 |
+| 11 | `/actuator/` 整个前缀跳过令牌 | 只放行 `/actuator/health`（含子路径）；`/actuator/metrics` 需要 Bearer 认证 |
 | 12 | e2e 继承外部 Redis 环境变量 | 显式清空 `SPRING_DATA_REDIS_PASSWORD`，固定 TTL/熔断/探测变量 |
 
 ## 9. 已知限制

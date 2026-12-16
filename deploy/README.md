@@ -14,7 +14,7 @@ mvn -f .integrations/course-project-mgt/backend/pom.xml -s .mvn/settings.xml pac
 RBAC_PUBLIC_URL=http://113.44.144.119 ./tooling/build-images.sh
 ```
 
-构建工具将课程前端的业务地址设为 `/course-api`，身份地址通过 `RBAC_PUBLIC_URL` 传给 `VITE_IDENTITY_BASE_URL`。它按 `docs/redesign/VERSION` 标记 amd64 镜像 `rbac/backend`、`rbac/course` 和 `rbac/web`。MySQL 使用 `rbac/mysql:8.4.13-amd64`。将前三个镜像载入 Manager，将 MySQL 镜像载入数据库 Worker。当前 Stack 使用节点本地镜像。
+构建工具将课程前端的业务地址设为 `/course-api`，身份地址通过 `RBAC_PUBLIC_URL` 传给 `VITE_IDENTITY_BASE_URL`。它按 `docs/redesign/VERSION` 标记 amd64 镜像 `rbac/backend`、`rbac/backend-full`、`rbac/course` 和 `rbac/web`。MySQL 使用 `rbac/mysql:8.4.13-amd64`。将前四个镜像载入 Manager，将 MySQL 镜像载入数据库 Worker。当前 Stack 使用节点本地镜像。
 
 ## 初始化与部署
 
@@ -37,7 +37,7 @@ RBAC_VERSION="$(cat docs/redesign/VERSION)" RBAC_ALLOWED_ORIGINS=http://113.44.1
 docker stack services rbac_v33
 ```
 
-先部署 `mongo` 并等待健康，再部署 `rbac`，避免启动回填期间审计写入失败。默认 `BACKEND_STRATEGY=structured`。设置为 `ddd` 后重部署，可同时选择平台与教师应用各自的 DDD 实现。两种实现使用相同接口和数据库。Stack 更新为 stop-first；等待新任务的环境与 health 都符合目标配置，再执行验收。入口 `/platform/`、`/course/`，反向代理将 `/course-api/auth/*` 转到平台认证接口，其余 `/course-api/*` 去掉前缀后交给教师后端。
+先部署 `mongo` 并等待健康，再部署 `rbac`，避免启动回填期间审计写入失败。默认 `BACKEND_STRATEGY=structured`。设置为 `ddd` 后重部署，可同时选择平台与教师应用各自的 DDD 实现。两种实现使用相同接口和数据库。满血模型独立为 `full` 服务，使用 `rbac/backend-full` 镜像、R2DBC 连接权限库，与 `rbac` 共用 Flyway 迁移后的表、JWT/AES/HMAC Secret、Mongo 审计集合和 Redis 版本键；它不执行迁移，启动时验证关键表和列存在后对外提供 `/full-api/` 入口。Stack 更新为 stop-first；等待新任务的环境与 health 都符合目标配置，再执行验收。入口 `/platform/`、`/course/`，反向代理将 `/course-api/auth/*` 转到平台认证接口，其余 `/course-api/*` 去掉前缀后交给教师后端；`/full-api/*` 去掉前缀后转发给满血模型。
 
 集群节点不能直连 Docker Hub，`mongo:8.0` 与 `redis:7.4-alpine` 从 `docker.m.daocloud.io` 镜像源拉取。
 

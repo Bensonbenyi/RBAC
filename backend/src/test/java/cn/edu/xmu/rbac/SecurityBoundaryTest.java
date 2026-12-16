@@ -95,8 +95,9 @@ class SecurityBoundaryTest {
             .getContentAsString()
             .contains("SERVICE_UNAVAILABLE"));
     assertStatus(200, "/actuator/health", null);
-    assertStatus(200, "/actuator/metrics", null);
-    assertStatus(200, "/actuator/metrics/rbac.cache.permissions.hit", null);
+    assertStatus(200, "/actuator/health/liveness", null);
+    assertStatus(401, "/actuator/metrics", null);
+    assertStatus(401, "/actuator/metrics/rbac.cache.permissions.hit", null);
     assertStatus(401, "/actuator/info", null);
   }
 
@@ -169,9 +170,16 @@ class SecurityBoundaryTest {
   }
 
   @Test
-  void letsTestSupportBackfillThroughWithoutToken() throws Exception {
-    var response = new MockHttpServletResponse();
+  void letsTestSupportBackfillThroughWithoutTokenOnlyWhenEnabled() throws Exception {
+    var disabledResponse = new MockHttpServletResponse();
     bearer.doFilter(
+        new MockHttpServletRequest("POST", "/test-support/backfill"),
+        disabledResponse,
+        (request, result) -> {});
+    assertEquals(401, disabledResponse.getStatus());
+    var enabled = new BearerFilter(decoder, sessions, store, permissions, audit, true);
+    var response = new MockHttpServletResponse();
+    enabled.doFilter(
         new MockHttpServletRequest("POST", "/test-support/backfill"),
         response,
         (request, result) -> {});
