@@ -46,12 +46,12 @@
     {
       "name": "统一权限管理系统概要设计说明书-v4.0.0.pdf",
       "pageSize": "A4 portrait",
-      "pages": 42
+      "pages": 48
     },
     {
       "name": "统一权限管理系统需求与详细设计说明书-v4.0.0.pdf",
       "pageSize": "A4 portrait",
-      "pages": 133
+      "pages": 150
     }
   ],
   "starUmlModel": {

@@ -6,6 +6,8 @@
 
 平台接口增至 37 项：新增 `PUT /auth/password`、`/api/constraints` 五项操作和 `/api/audit-logs` 查询/导出。前端新增约束页、审计页与个人资料改密。概要设计与详细设计新增四模型定义、对照表、真实调用链及八张黑白图稿，PDF 重新生成。版本统一为 4.0.0。
 
+2026-12-16 文档迁移：详细设计新增附录 A「需求规格补充与历史需求迁移」和附录 B「测试设计与用例矩阵」，补全第三轮约束、加密、审计、缓存、满血模型细节及 R3-01 至 R3-20 状态；概要设计新增「分析与设计方法指南」附录与密钥、迁移、回滚说明；直属 `docs/` 旧文档标记归档。修正 `OcpConstraintTest` 与 `Rbac2Policy.checkUserRole`、`ConstraintRegistry.require`、`CardinalityConstraint.check` 等笔误。
+
 
 ## v3.9.0 2026-11-23
 

@@ -74,7 +74,7 @@ def verification(table):
  ('REQ-F-04 部门','enforcesDirectDepartmentScope；readsCatalogsWithoutWriteEndpoints。','部门树只表达组织；管理员管理本部门直接成员。'),
  ('REQ-F-05 系统 / REQ-F-06 权限目录','readsCatalogsWithoutWriteEndpoints；isolatesUiAndApiPermissionsAndSupportsNarrowSelections。','系统与权限目录只读；授权下拉分页完整加载。'),
  ('REQ-F-07 课程接入','tooling/acceptance.py 验证两种身份登录、课程归属、教师目录、学期维护与撤权。','师生进入各自工作台，管理菜单和按钮依据界面码启用。'),
- ('REQ-F-08 RBAC2 约束','ConstraintEngineTest、ConstraintContract、ConstraintManagementServiceTest、OcpConstraintTest、CustomConstraintTest。','约束页增删改查、启停；违规写入提示约束名称与 key。'),
+ ('REQ-F-08 RBAC2 约束','ConstraintEngineTest、ConstraintContract、ConstraintManagementServiceTest、OcpConstraintTest。','约束页增删改查、启停；违规写入提示约束名称与 key。'),
  ('REQ-F-09 密码与敏感数据','PasswordPolicyTest、CryptoPrimitivesTest、IdentityContract、CryptoBackfillTest。','登录页密码输入与改密表单；DB 仅存 BCrypt、AES 密文与 HMAC。'),
  ('REQ-N-01 安全','isolatesUiAndApiPermissionsAndSupportsNarrowSelections；frontend/src/permissions.test.ts；DataIntegrityGuard 篡改用例。','无菜单码禁用菜单，无按钮码禁用按钮；篡改数据返回 500。'),
  ('REQ-N-02 性能','tooling/benchmark.py；缓存命中率与三策略压测报告。','列表有界分页；撤权 3 秒内生效。'),

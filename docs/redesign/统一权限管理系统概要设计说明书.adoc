@@ -270,7 +270,7 @@ Mongo 不可用时管理写返回 503 并回滚，登录返回 503 不签发令�
 |环境 |编译与契约测试环境
 |制品 |ConstraintRegistry、Rbac2Policy、业务服务
 |响应 |注册表按类型调用新实现，既有服务无需改动
-|响应度量 |Rbac2Policy 与业务服务修改数为 0；CustomConstraintTest 通过
+|响应度量 |Rbac2Policy 与业务服务修改数为 0；OcpConstraintTest 通过
 |===
 
 
@@ -599,7 +599,7 @@ image::v33/round3-reactive-login.svg[OV-SEQ-03 满血模型响应式登录时序
 |扩展新约束 |新增策略 Bean，Service 不改 |新增策略 Bean，聚合不改 |共用策略 Bean，Handler 不改 |新增纯函数并组合
 |审计失败处理 |事务内同步写 Mongo，失败 503 回滚 |同左，由应用服务统一处理 |响应式事务内插入，失败返回 503 |纯函数只表示结果，失败语义在外层
 |缓存失效 |提交前探活、afterCommit 递增版本 |同左 |响应式版本键与 ReactiveCacheInvalidator |版本计算是纯函数，Redis 操作在边界
-|真实调用链 |UserController.assign → StructuredUserService.assign → Rbac2Policy.evaluate → JpaManagementStore → MongoAuditRecorder |UserController.assign → DddUserService.assign → User.assign → Rbac2Policy.evaluate → JpaManagementStore |AuthRoutes.login → AuthHandler → ReactiveAuthService.login → UserR2dbcRepository / ReactiveAuthzCache / ReactiveAuditRecorder |ConstraintRegistry.evaluate → CardinalityConstraint.evaluate；AesGcmCipher.encrypt；HmacSigner.sign
+|真实调用链 |UserController.assign → StructuredUserService.assign → Rbac2Policy.checkUserRole → JpaManagementStore → MongoAuditRecorder |UserController.assign → DddUserService.assign → User.assign → Rbac2Policy.checkUserRole → JpaManagementStore → MongoAuditRecorder |AuthRoutes.login → AuthHandler.login → ReactiveAuthService.login → UserR2dbcRepository / ReactiveAuthzCache / ReactiveAuditRecorder |ConstraintRegistry.require → CardinalityConstraint.check；AesGcmCipher.encrypt；HmacSigner.sign
 |测试证据 |Structured*ContractTest、ConstraintContract |Ddd*ContractTest、领域对象测试 |FullContractTest、FullBlockHoundIntegration |ConstraintEngineTest、CryptoPrimitivesTest
 |适用场景 |规则简单、交付优先、MVC 运维成熟 |规则复杂、生命周期和状态迁移明显 |高并发读、长连接、响应式链路 |规则密集、需要高可测性和可组合性
 |不选择理由 |复杂规则会让事务脚本膨胀 |简单 CRUD 增加对象映射成本 |双栈维护和调试成本高于 MVC |不能独立承载事务、HTTP 和持久化
@@ -754,6 +754,24 @@ image::v33/round3-deployment.svg[OV-DEPLOY-02 Docker Swarm 三节点与七服务
 |===
 
 
+=== 密钥、迁移与回滚
+
+
+[cols="4,5,3",options="header"]
+|===
+|Secret |内容 |消费者
+|rbac_v33_mysql_root_password、rbac_v33_rbac_db_password、rbac_v33_course_db_password |MySQL root、平台库与课程库账号密码 |db、rbac、course
+|rbac_v33_private_key、rbac_v33_public_key |同一组 RSA PEM 签名密钥 |rbac、full、course
+|rbac_v33_aes_key、rbac_v33_hmac_key |Base64 编码的 32 字节 AES 与至少 32 字节 HMAC 密钥 |rbac、full
+|rbac_v33_mongo_root_password、rbac_v33_mongo_rbac_password |MongoDB root 与 rbac_audit 应用账号密码，仅十六进制随机值 |mongo、rbac、full
+|rbac_v33_redis_password |Redis 密码，仅十六进制随机值 |redis、rbac、full
+|===
+迁移顺序：先执行 deploy/backup.sh 备份两个 MySQL 库；部署 mongo、redis 并等待健康；部署 rbac 执行 Flyway V10–V12 与启动回填 CryptoBackfill（首次发布可暂不启动 full）；在数据库节点执行 verify-backfill-v4.sql，确认密码哈希、AES 密文、用户签名、两类关系签名与约束参数六项计数均为 0；按需导入 round3-demo.sql；启动 full 并检查 /full-api/actuator/health；部署 web 并检查 /platform/、/course/、/api-docs/、/full-api/ 与 /coverage/；最后执行 smoke、三策略 acceptance、压测与故障演练。
+
+回滚前必须恢复备份再切回 3.10.0 镜像，旧代码无法读取 v1: 密文；仅回退镜像会导致登录失败。删除或停用 full、mongo、redis 服务前确认默认 /auth 链路不依赖它们。部署后验收证据写入 docs/implementation/，当前 v4.0.0 尚未执行远程部署与线上 Apifox 同步。
+
+
+
 浏览器经公网 HTTP 访问入口，服务与 MySQL 经加密 Overlay 通信，数据库不发布公网端口。密钥和密码通过 Docker Secret 提供。项目使用独立网络、数据卷和服务名；资源限制与健康检查控制应用进程故障后的重启。
 
 入口、两个 JVM 与数据库均为单副本。可用性设计覆盖应用健康检查和持久化会话，单管理节点及数据库节点故障列于 ATAM 风险。
@@ -851,7 +869,7 @@ image::v33/round3-deployment.svg[OV-DEPLOY-02 Docker Swarm 三节点与七服务
 |REQ-F-04 部门 |enforcesDirectDepartmentScope；readsCatalogsWithoutWriteEndpoints。 |部门树只表达组织；管理员管理本部门直接成员。
 |REQ-F-05 系统 / REQ-F-06 权限目录 |readsCatalogsWithoutWriteEndpoints；isolatesUiAndApiPermissionsAndSupportsNarrowSelections。 |系统与权限目录只读；授权下拉分页完整加载。
 |REQ-F-07 课程接入 |tooling/acceptance.py 验证两种身份登录、课程归属、教师目录、学期维护与撤权。 |师生进入各自工作台，管理菜单和按钮依据界面码启用。
-|REQ-F-08 RBAC2 约束 |ConstraintEngineTest、ConstraintContract、ConstraintManagementServiceTest、OcpConstraintTest、CustomConstraintTest。 |约束页增删改查、启停；违规写入提示约束名称与 key。
+|REQ-F-08 RBAC2 约束 |ConstraintEngineTest、ConstraintContract、ConstraintManagementServiceTest、OcpConstraintTest。 |约束页增删改查、启停；违规写入提示约束名称与 key。
 |REQ-F-09 密码与敏感数据 |PasswordPolicyTest、CryptoPrimitivesTest、IdentityContract、CryptoBackfillTest。 |登录页密码输入与改密表单；DB 仅存 BCrypt、AES 密文与 HMAC。
 |REQ-N-01 安全 |isolatesUiAndApiPermissionsAndSupportsNarrowSelections；frontend/src/permissions.test.ts；DataIntegrityGuard 篡改用例。 |无菜单码禁用菜单，无按钮码禁用按钮；篡改数据返回 500。
 |REQ-N-02 性能 |tooling/benchmark.py；缓存命中率与三策略压测报告。 |列表有界分页；撤权 3 秒内生效。
@@ -879,3 +897,112 @@ v4.0.0 平台后端测试 268 项、rbac-core 测试 27 项、满血模型测试
 |部署与验收证据 |本版契约回归见 docs/implementation/test-summary-4.0.0.json。 部署后的三策略验收、压测与故障演练证据按阶段 09 写入 docs/implementation/。
 |课程提交 |代码推送 GitHub，由已配置的自动同步更新 Gitee；课程网站提交与口试预约由组员完成。
 |===
+
+
+== 附录 分析与设计方法指南
+
+本附录迁移原 docs/统一权限管理系统分析与设计指南.md 的十章方法内容，并按 v4.0.0 当前实现更新示例、模块和证据。原稿使用身份、组织、接入、目录、授权、审计六模块作为分析示例；当前实现把同一职责思路落到 rbac-core 共享内核、backend 的 structured/ddd 两套业务实现与 backend-full 响应式实现。
+
+=== 从三个场景开始
+
+
+[cols="2,4,5",options="header"]
+|===
+|场景 |业务事实与预期 |暴露的设计问题
+|S1 跨系统登录 |教师或学生从课程系统使用工号/学号登录，平台签发目标系统 JWT；随后以同一身份访问权限后台或课程接口时按各自权限判断 |身份、会话、JWT audience、目标系统 login 与操作权限如何分离；课程与平台各自校验哪些事实
+|S2 换角、约束与撤权 |管理员分配、撤销用户角色或授予角色权限；违反基数、互斥、共现约束返回 409；撤权后 3 秒内生效 |关系约束放在哪一层；事务如何锁定；审计与 MySQL 是否同成败；Redis 缓存如何版本化失效
+|S3 依赖故障与数据完整性 |Mongo 或 Redis 不可用、数据库字段被直接篡改时系统拒绝写事务、回源 MySQL 或拒绝返回篡改数据 |故障语义和可用性边界；脱敏、验签和错误码如何在读路径统一；不能把旧允许状态长期保留
+|===
+
+[cols="3,5,5",options="header"]
+|===
+|需求约束 |对设计的直接影响 |观察证据
+|部门管理员不能跨部门管理 |服务端列表、详情、写入和导出均检查操作者部门 |跨部门 403；越范围查询无数据
+|RBAC2 约束与开闭原则 |约束定义持久化，策略通过 RelationConstraint 与注册表扩展 |ConstraintContract；OcpConstraintTest 注册 LIST_LIMIT 不改业务服务
+|登录成功不代表获权 |JWT 只保存身份与会话，权限每次从当前关系或版本化缓存得到 |同一用户在不同系统 allowed 不同；撤回权限后旧令牌被拒
+|退出、撤权与角色变更 3 秒内生效 |MySQL 事务提交后递增 Redis 版本键，缓存键包含版本 |CacheContract 计时测试与版本递增测试
+|密码与敏感数据保护 |BCrypt 哈希、AES-GCM 密文、HMAC 签名、密钥通过 Secret 注入 |DataIntegrityGuard、CryptoBackfillTest 与篡改用例
+|本机课程开发与部署约束 |模块化单体加独立 full 服务，资源限制、持久会话和健康检查 |check-architecture.py、Swarm Stack 与契约测试
+|===
+复杂度控制遵循“必要能力、测量后优化、后续扩展”分级：本期保留服务端范围隔离、实时有效权限、会话撤销、RBAC2 约束原子性、审计一致性和边界测试；缓存与单飞加载在测量命中率和回源收益后保留；多节点扩展、可靠审计补录队列和跨服务分布式事务不提前建设。方法论上，用例与验收回答业务结果，概念模型回答对象关系，DFD 回答数据处理与信息集合，对象职责回答不变量归属，模块依赖回答变化传播，协作与状态图回答调用顺序。
+
+=== 从需求和数据流分解问题
+
+
+[cols="3,4,5",options="header"]
+|===
+|表达方式 |回答的问题 |本项目的例子
+|用例与验收 |谁在什么条件下需要什么结果 |GRANT-003 约束违规返回 409 与 constraintKey
+|概念领域模型 |业务上存在哪些对象及关系 |用户、角色、权限、业务系统、部门、约束与会话
+|DFD |输入被怎样处理，读写哪些业务信息 |P4 综合会话、角色、目录、约束与缓存求有效权限
+|对象职责模型 |哪个对象维护哪个不变量 |User、Role 聚合校验部门与继承规则；Constraint 实现校验关系数量与共现
+|模块与依赖视图 |规则归谁，变化经哪些边界传播 |rbac-core 内核、backend 结构化/DDD 服务、full 响应式服务
+|协作与状态图 |一次场景如何调用，状态如何变化 |登录会话状态、授权写入活动、缓存失效时序
+|===
+鉴权数据流从可信令牌与会话得到上下文，按操作许可读取当前或缓存中的有效权限，输出 allowed 或拒绝结论，并把拒绝和异常交给审计。变换分析适合把输入校验、核心规则和输出记录分离；事务分析适合把角色授权、撤销、约束检查与审计作为一次业务事务处理。结构化设计中的“事务”指请求处理类型，数据库事务保证一组保存共同提交或回滚，两者不能混用。不变量应集中在领域对象或共享策略：登录会话维护有效期与撤销，User 与 Role 维护部门归属和关系约束，Rbac2Policy 只根据关系快照、拟变更和约束定义给出判定，不自行执行 I/O。
+
+=== 比较拆分与架构方案
+
+
+[cols="3,5,5",options="header"]
+|===
+|原分析模块 |当前实现落点 |职责与变化原因
+|M1 身份认证与会话 |AuthService、IdentityDirectoryService、BearerFilter、SessionStore（full 为 ReactiveAuthService） |登录、退出、统一身份目录、令牌与会话生命周期
+|M2 组织与管理范围 |DepartmentService、AccessPolicy、JpaManagementStore |只读部门目录、本部门范围校验、SQL 维护账号与部门
+|M3 系统接入 |SystemService、课程适配模块、CORS 与 Nginx 路由 |两个接入系统登记、目标系统 audience、课程统一身份接入
+|M4 权限目录与角色 |RoleService、PermissionService、ConstraintManagementService、RoleHierarchy |角色维护、继承防环、权限目录查询、RBAC2 约束定义管理
+|M5 授权与鉴权 |UserService、EffectiveAccessStore、Rbac2Policy、缓存装饰器、Reactive*Service |用户角色分配、有效权限计算、约束求值与版本化缓存
+|M6 审计与统计 |MongoAuditRecorder、AuditQueryService、ReactiveAuditRecorder |事件同步写入、范围查询、CSV 导出与故障拒绝
+|===
+架构选择会保留代价与重新评估条件：模块化单体共享进程资源，降低部署复杂度，但要求包边界检查；业务规则放 rbac-core 与领域对象，可脱离 Spring 测试；持久化统一使用 Spring Data JPA 与 MySQL，避免同时维护 ORM 与手写 SQL；授权读取采用 Redis 版本化缓存，以提交后版本递增保证撤权及时性，代价是写前探活和降级逻辑复杂；审计同步写 MongoDB，以事务同成败换取一致性，代价是依赖可用性；满血模型以 WebFlux + R2DBC + 响应式 Redis/Mongo 支持高频响应式链路，代价是双栈维护与调试成本。变化检验：新增约束类型只增加策略与解析器 Bean；换缓存实现主要影响缓存装饰器；数据库故障、Mongo 故障与 Redis 故障分别由各自端口决定拒绝或回源，不泄漏到调用方。
+
+=== 模块职责与边界
+
+
+[cols="2,4,4,4",options="header"]
+|===
+|模块 |拥有与不变量 |公开能力 |依赖与隐藏
+|认证与会话 |会话、JWT、登录许可；有效会话与撤销状态一致 |登录、当前身份、退出、权限检查、统一身份查询 |隐藏会话存储与令牌校验，不读取外部业务数据
+|用户与角色 |用户角色关系、角色与权限关系、角色继承；关系签名验证 |分配与撤销角色、授权与撤销权限、继承与有效权限查询 |依赖共享存储端口与 Rbac2Policy，不直接调用控制器或缓存
+|约束内核 |约束定义、参数规范化、关系快照与违规判定；规则无副作用 |按类型注册参数解析器与求值策略、校验定义、返回违规详情 |不依赖 Spring/Web/持久化，持久化与事务由适配器负责
+|目录与接入 |部门树、业务系统、权限目录只读视图；目录数据通过 SQL 迁移 |分页目录查询、身份部门目录、候选列表 |不提供写接口，不反向调用授权写路径
+|审计 |事件文档、筛选与导出范围；部门隔离 |同步写入、分页筛选、CSV 导出 |只接收事件与范围值，不调用业务模块；故障时抛出不可用异常
+|缓存与数据保护 |版本键、缓存键、AES/HMAC/BCrypt 原语与密钥加载；密钥不在日志 |缓存读取与失效、加密解密、签名与验签、回填 |通过端口注入到业务服务，隐藏 Redis、Mongo 与 Secret 读取细节
+|===
+=== 沿请求追踪对象协作
+
+S1 登录：课程页面提交工号/学号与密码，课程后端调用平台 /auth/login；AuthService 校验账号、BCrypt 密码与目标系统 login，保存会话并签发 JWT；后续课程请求携带 Bearer，课程后端按 operationId 查询 /auth/api-permissions，平台读取有效权限并返回 allowed。S2 授权写入：控制器校验输入，服务在事务内锁定用户或角色与权限行，Rbac2Policy 读取启用约束并求值；通过后写入带 HMAC 的关系，同步写 MongoDB 审计，提交前 Redis 探活并在 afterCommit 递增版本键；违规则抛出约束异常、回滚并记录拒绝审计。S3 故障与完整性：Mongo 异常使写事务回滚并返回 503；Redis 读失败打开熔断回源 MySQL，失效递增失败打开熔断并在恢复后补递增；AES 解密失败或 HMAC 不匹配由 DataIntegrityGuard 抛出 500 DATA_INTEGRITY_VIOLATION，不返回篡改字段。结构化在 Service 脚本中组织顺序，DDD 由 User/Role 聚合方法维护不变量，满血模型用 Mono/Flux 与 TransactionalOperator 串起同一策略。
+
+=== 把设计落实到代码组织
+
+结构化实现位于 backend/service/structured，DDD 实现位于 backend/service/ddd 及 domain，共享端口在 rbac-core/service/port，纯规则与加密原语在 rbac-core/core，满血模型在 backend-full 的 api、service、persistence、cache、audit。简单 CRUD 与只读目录直接使用共享服务或仓储；复杂规则如约束求值、角色继承防环、有效权限合并拆到策略、领域对象和独立端口。采用的主要模式包括策略与注册表（RelationConstraint/ConstraintRegistry）、端口与适配器（ManagementStore/JpaManagementStore）、聚合（User、Role）、装饰器（CachedEffectiveAccessStore、ReactiveAuthzCache 的版本键与熔断）、模板方法式事务编排（JPA 事务与 Reactive TransactionalOperator）；不引入微服务、消息中间件或分布式事务。代码检查覆盖分层依赖、无 MyBatis/JDBC 业务访问、rbac-core 不依赖框架、copy 产物和构建产物。
+
+=== 并发、缓存与性能证据
+
+撤权期限通过“MySQL 提交后递增版本键 + TTL 60 秒”实现：缓存键包含用户版本与目录版本，旧键因版本不匹配不再命中。并发目标由测试验证：互斥与基数并发仅一个成功，共现并发移除不产生悬空主体，缓存同键未命中单飞只回源一次，提交与并发读的竞态遵循 READ COMMITTED。故障语义边界：Mongo 写失败回滚并 503；Redis 读失败回源、写前探活失败回滚、失效递增失败熔断恢复后补递增；不允许用缓存延长旧允许结果。性能证据包括第 7 章历史基线、第三轮三策略压测脚本、缓存命中/回源指标与 BlockHound 零阻塞报告；所有结果在部署后按版本归档。
+
+=== 开发与设计的对应检查
+
+
+[cols="3,5,5",options="header"]
+|===
+|需求或规则 |模块与代码位置 |验证场景
+|REQ-F-01 登录、退出与权限检查 |AuthController/AuthHandler、AuthService/ReactiveAuthService、BearerFilter |IdentityContract、FullContractTest、登录并发与退出测试
+|REQ-F-02 用户角色 |UserController、StructuredUserService、DddUserService、User |ManagementContract、ConstraintContract、RbacContract
+|REQ-F-03 角色权限与继承 |RoleController、StructuredRoleService、DddRoleService、Role、RoleHierarchy |RbacContract、ConstraintContract、DomainTest
+|REQ-F-04 至 F-06 目录 |Department/System/PermissionController 与 Service、JPA Repository |ManagementContract、E2E catalog.spec.ts
+|REQ-F-08 RBAC2 约束 |rbac-core/core/constraint、DefaultRbac2Policy、ConstraintManagementService |ConstraintEngineTest、ConstraintContract、OcpConstraintTest
+|REQ-F-09 密码与数据保护 |AuthService、CryptoBackfill、AesStringConverter、HmacSigner、DataIntegrityGuard |PasswordPolicyTest、CryptoPrimitivesTest、IdentityContract、CryptoBackfillTest
+|REQ-N-06 MongoDB 审计 |MongoAuditRecorder、AuditQueryService、ReactiveAuditRecorder |AuditContract、AuditFaultContractTest、AuditQueryServiceTest
+|REQ-N-07 Redis 缓存 |AuthzCacheConfiguration、CachedEffectiveAccessStore、TransactionalAuthzInvalidator、ReactiveAuthzCache |CacheContract、CacheFaultContract、TransactionalAuthzInvalidatorTest
+|REQ-N-08 满血模型 |backend-full RouterFunction、Handler、R2DBC 仓储与响应式缓存/审计 |FullContractTest、FullBlockHoundIntegration
+|===
+开发与设计对应检查按三步执行：先由需求编号定位模块与类，再由类定位契约测试与页面行为，最后由测试失败回溯到职责或实现。向组员讲解时按“需求约束—模块归属—关键类与端口—调用链—测试证据”顺序展示，避免只展示界面或只罗列类名。
+
+=== 学习任务与参考依据
+
+建议的六个短任务：其一，沿 GRANT-003 从 Controller 追到 Rbac2Policy 与 JpaManagementStore，标出锁、约束求值和审计位置；其二，阅读 ConstraintContract 并发用例并说明行锁如何阻止突破上限；其三，比较 StructuredUserService 与 DddUserService 的职责差异，指出共享策略落在哪里；其四，沿 CacheContract 说明版本键如何使撤权在 3 秒内生效；其五，沿 AuditContract 验证 Mongo 故障时的事务回滚与 503；其六，在 FullContractTest 中找出响应式链路与 MVC 契约一致性的对应测试。参考依据包括 GB/T 8567—2006、OMG UML 2.5.1、StarUML 文档、Chen ER 建模论文、课程课件、Spring Boot/Spring Data/Spring Security 官方文档及本项目 v4.0.0 说明书与实施记录。
+
+=== 第三轮扩展方法总结
+
+约束引擎遵循开闭原则：ConstraintDefinition 保存类型、关系、作用域与参数，ConstraintParameterParser 规范化输入，RelationConstraint 实现判定，ConstraintRegistry 只按类型查找；新增类型不修改 DefaultRbac2Policy 和两套业务服务。数据保护遵循密钥边界：BCrypt 哈希、AES-GCM 认证加密、HMAC-SHA256 签名与启动回填共同覆盖用户资料和两类关系，密钥只从环境变量或 Secret 读取。审计遵循同步失败语义：MySQL 业务事务与 MongoDB 写入同成败，故障时拒绝并记录缺口。缓存遵循版本化失效：写前探活、提交后递增版本、读失败熔断回源，保证错误允许不被缓存。满血模型以 WebFlux + R2DBC 和响应式 Redis/Mongo 实现高频 API，通过共用表、密钥与 HTTP 契约避免另建数据；结构化、DDD、满血与函数式四种设计结构的对照见本说明书第 4 章与详细设计说明书四模型章节。
