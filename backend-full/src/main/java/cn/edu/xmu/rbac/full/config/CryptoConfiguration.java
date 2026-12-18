@@ -59,28 +59,83 @@ public class CryptoConfiguration {
   /**
    * 建立约束求值策略注册表.
    *
-   * @return 注册了基数、互斥、共现的注册表
+   * @param implementations 容器中的全部约束策略
+   * @return 约束求值策略注册表
    */
   @Bean
-  ConstraintRegistry constraintRegistry() {
-    List<RelationConstraint> implementations =
-        List.of(
-            new CardinalityConstraint(), new MutualExclusionConstraint(), new CoexistenceConstraint());
+  ConstraintRegistry constraintRegistry(List<RelationConstraint> implementations) {
     return new ConstraintRegistry(implementations);
   }
 
   /**
    * 建立约束参数解析器注册表.
    *
+   * @param implementations 容器中的全部参数解析器
    * @return 参数解析器注册表
    */
   @Bean
-  ConstraintParameterRegistry constraintParameterRegistry() {
-    List<ConstraintParameterParser> implementations =
-        List.of(
-            new CardinalityParameterParser(),
-            new MutualExclusionParameterParser(),
-            new CoexistenceParameterParser());
+  ConstraintParameterRegistry constraintParameterRegistry(
+      List<ConstraintParameterParser> implementations) {
     return new ConstraintParameterRegistry(implementations);
+  }
+
+  /**
+   * 注册基数约束求值器.
+   *
+   * @return 基数约束实现
+   */
+  @Bean
+  RelationConstraint cardinalityConstraint() {
+    return new CardinalityConstraint();
+  }
+
+  /**
+   * 注册互斥约束求值器.
+   *
+   * @return 互斥约束实现
+   */
+  @Bean
+  RelationConstraint mutualExclusionConstraint() {
+    return new MutualExclusionConstraint();
+  }
+
+  /**
+   * 注册共现约束求值器.
+   *
+   * @return 共现约束实现
+   */
+  @Bean
+  RelationConstraint coexistenceConstraint() {
+    return new CoexistenceConstraint();
+  }
+
+  /**
+   * 注册基数约束参数解析器.
+   *
+   * @return 基数约束参数解析器
+   */
+  @Bean
+  ConstraintParameterParser cardinalityParameterParser() {
+    return new CardinalityParameterParser();
+  }
+
+  /**
+   * 注册互斥约束参数解析器.
+   *
+   * @return 互斥约束参数解析器
+   */
+  @Bean
+  ConstraintParameterParser mutualExclusionParameterParser() {
+    return new MutualExclusionParameterParser();
+  }
+
+  /**
+   * 注册共现约束参数解析器.
+   *
+   * @return 共现约束参数解析器
+   */
+  @Bean
+  ConstraintParameterParser coexistenceParameterParser() {
+    return new CoexistenceParameterParser();
   }
 }

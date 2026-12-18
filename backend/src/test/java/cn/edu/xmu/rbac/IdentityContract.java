@@ -289,6 +289,37 @@ abstract class IdentityContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("REQ-F-02 批量列出当前系统 API 权限码并随撤权即时变化")
+  void listsAllApiAuthoritiesForCurrentSystem() {
+    String course = login("reviewer", "course-project-management");
+    List<String> initial = new ArrayList<>();
+    expect(200, "GET", "/auth/api-permissions", null, course)
+        .path("operationIds")
+        .forEach(node -> initial.add(node.asText()));
+    assertTrue(initial.contains("CR"), "课程 API 权限码应包含 CR");
+    assertTrue(initial.contains("TC"), "课程 API 权限码应包含 TC");
+    assertFalse(initial.contains("MCOR"), "不应包含界面权限码 MCOR");
+
+    store.revokePermission(roleId("reviewer"), permissionId("course-project-management", "CR"));
+    flushCache();
+    List<String> revoked = new ArrayList<>();
+    expect(200, "GET", "/auth/api-permissions", null, course)
+        .path("operationIds")
+        .forEach(node -> revoked.add(node.asText()));
+    assertFalse(revoked.contains("CR"), "撤权后不应再包含 CR");
+    assertTrue(revoked.contains("TC"), "未涉及的其他 API 权限码应保留");
+
+    List<String> platform = new ArrayList<>();
+    expect(200, "GET", "/auth/api-permissions", null, token)
+        .path("operationIds")
+        .forEach(node -> platform.add(node.asText()));
+    assertTrue(platform.contains("user.view"), "rbac 应返回平台 API 权限码");
+    assertFalse(platform.contains("CR"), "rbac 不应返回课程码（系统隔离）");
+
+    expect(401, "GET", "/auth/api-permissions", null, null);
+  }
+
+  @Test
   void upgradesExistingGrantsOnceAndKeepsUiRevocationIndependent() throws Exception {
     // 模拟旧版本目录：保留 API 授权，移除新界面码后运行升级脚本。
     new TransactionTemplate(transactions)

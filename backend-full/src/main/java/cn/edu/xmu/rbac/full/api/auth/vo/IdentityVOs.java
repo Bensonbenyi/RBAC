@@ -90,4 +90,11 @@ public final class IdentityVOs {
    * @param allowed 是否允许
    */
   public record ApiAuthorityVO(String operationId, boolean allowed) {}
+
+  /**
+   * 当前账号在目标系统中可调用的全部 API 全局权限码.
+   *
+   * @param operationIds API 全局权限码列表，剔除界面权限码后升序排列
+   */
+  public record ApiAuthorityListVO(List<String> operationIds) {}
 }

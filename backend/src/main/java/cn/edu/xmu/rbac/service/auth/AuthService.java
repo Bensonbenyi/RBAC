@@ -329,6 +329,18 @@ public class AuthService {
   }
 
   /**
+   * 列出当前账号在目标系统中可调用的全部 API 全局权限码.
+   *
+   * @param actor 当前已认证账号及其系统、部门和会话
+   * @return 剔除界面权限码后的 API 全局权限码，升序排列
+   */
+  public List<String> apiPermissions(Data.Identity actor) {
+    return OperationPermissions.apiCodes(
+        actor.systemKey(),
+        effectiveAccess.permissionsForUser(actor.userId(), actor.systemKey()));
+  }
+
+  /**
    * 检查指定权限是否有效.
    *
    * @param actor 当前已认证账号及其系统、部门和会话

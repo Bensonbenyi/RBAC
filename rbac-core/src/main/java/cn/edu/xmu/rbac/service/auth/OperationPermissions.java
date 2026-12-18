@@ -1,5 +1,7 @@
 package cn.edu.xmu.rbac.service.auth;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -156,5 +158,20 @@ public final class OperationPermissions {
       case "rbac" -> PLATFORM.get(operation);
       default -> null;
     };
+  }
+
+  /**
+   * 从用户在目标系统的有效权限码中筛出 API 全局权限码，剔除界面权限码后升序返回.
+   *
+   * @param system 目标系统的唯一标识
+   * @param permissions 用户在目标系统的全部有效权限码
+   * @return 去重升序的 API 全局权限码列表
+   */
+  public static List<String> apiCodes(String system, Collection<String> permissions) {
+    return permissions.stream()
+        .filter(code -> !UiPermissions.contains(system, code))
+        .distinct()
+        .sorted()
+        .toList();
   }
 }

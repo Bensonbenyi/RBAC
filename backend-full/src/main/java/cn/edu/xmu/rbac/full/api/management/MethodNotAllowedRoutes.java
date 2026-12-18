@@ -21,6 +21,7 @@ public class MethodNotAllowedRoutes {
           "/auth/login",
           "/auth/me",
           "/auth/permissions/[^/]+",
+          "/auth/api-permissions",
           "/auth/api-permissions/[^/]+",
           "/auth/logout",
           "/auth/password",

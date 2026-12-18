@@ -16,6 +16,7 @@ identity_operations={
  'AUTH-01':'login','AUTH-02':'getIdentityCurrentUser','AUTH-03':'logout',
  'AUTH-05':'checkIdentityPermission','AUTH-06':'getApiAuthority','AUTH-07':'lookupIdentityUser',
  'AUTH-08':'listIdentityDepartments','AUTH-09':'listIdentityDepartmentUsers',
+ 'AUTH-11':'listApiAuthorities',
 }
 schemas={
  'Login':obj({'username':{'type':'string','minLength':1,'maxLength':128},'password':{'type':'string','format':'password','minLength':1,'maxLength':256,'writeOnly':True,'description':'演示账号初始密码为手机号，登录后可通过 PUT /auth/password 修改'},'systems':{'type':'array','minItems':1,'uniqueItems':True,'items':{'type':'string','minLength':1}}},['username','password','systems']),
@@ -27,6 +28,7 @@ schemas={
  'IdentityDepartmentUser':obj({'userId':string,'no':string,'name':string,'departmentId':integer_id,'departmentName':string},['userId','no','name','departmentId','departmentName']),
  'Error':obj({'code':string,'message':string,'constraintKey':string,'constraintType':string,'details':{'type':'object','additionalProperties':True}}),
  'ApiAuthority':obj({'operationId':string,'allowed':{'type':'boolean'}},['operationId','allowed']),
+ 'ApiAuthorityList':obj({'operationIds':{'type':'array','items':string,'description':'当前用户在当前目标系统中可调用的全部后端 API 全局权限码，来自角色-权限有效集合且剔除界面权限码'}},['operationIds']),
  'Name':obj({'name':name},['name']),
  'AssignRole':obj({'roleId':{'type':'integer','format':'int64','minimum':1}},['roleId']),
  'GrantPermission':obj({'permissionId':integer_id},['permissionId']),
@@ -89,7 +91,7 @@ for op in OPS:
  body={'AUTH-01':'Login','AUTH-10':'ChangePassword','USER-07':'AssignRole','ROLE-03':'Name','ROLE-04':'Name','ROLE-07':'GrantPermission','ROLE-11':'InheritRole','CON-03':'ConstraintCreate','CON-04':'ConstraintPatch'}.get(op.key)
  if body:operation['requestBody']={'required':True,'content':{'application/json':{'schema':ref(body)}}}
  status=op.result.split()[0]
- result={'AUTH-01':'LoginResult','AUTH-02':'Me','AUTH-05':'Allowed','AUTH-06':'ApiAuthority','AUTH-07':'IdentityUser','AUTH-08':'IdentityDepartmentPage','AUTH-09':'IdentityDepartmentUserPage'}.get(op.key)
+ result={'AUTH-01':'LoginResult','AUTH-02':'Me','AUTH-05':'Allowed','AUTH-06':'ApiAuthority','AUTH-07':'IdentityUser','AUTH-08':'IdentityDepartmentPage','AUTH-09':'IdentityDepartmentUserPage','AUTH-11':'ApiAuthorityList'}.get(op.key)
  if op.module!='Auth':
   result=('Page'+op.module if op.function in ['list','options'] else op.module if op.function in ['get','create'] else None)
   if op.module=='Audit' and op.function=='list':result='PageAuditLog'

@@ -48,6 +48,7 @@ OPS.extend([
  Operation('ROLE-13','Role','GET','/api/roles/{id}/effective-permissions','effectivePermissions','查询角色有效权限','role.manage','200 List<Permission>','返回直接授权与全部可达基础角色权限的去重并集，权限保留系统编号。')])
 OPS.extend([
  Operation('AUTH-10','Auth','PUT','/auth/password','changePassword','修改密码','有效登录','204','校验当前密码后写入 BCrypt 哈希，撤销该账号其他会话；新密码长度按 UTF-8 字节计为 8 至 72。'),
+ Operation('AUTH-11','Auth','GET','/auth/api-permissions','listApiAuthorities','批量获取当前用户全部 API 权限','有效登录','200 ApiAuthorityList','按 JWT 的 aud 目标系统返回当前用户可调用的全部后端 API 全局权限码 operationIds；由角色-权限有效集合剔除界面权限码后升序返回，供课程后端登录后写入安全上下文。'),
  Operation('CON-01','Constraint','GET','/api/constraints','list','查询约束定义','constraint.manage','200 Page<Constraint>','按关系类型和启用状态过滤，从第 0 页开始有界分页。'),
  Operation('CON-02','Constraint','GET','/api/constraints/{id}','get','读取约束定义','constraint.manage','200 Constraint','返回约束标识、类型、作用域、已规范化参数和启用状态。'),
  Operation('CON-03','Constraint','POST','/api/constraints','create','新建约束定义','constraint.manage','201 Constraint','校验约束类型、关系类型、作用域和参数；标识重复返回 409。'),

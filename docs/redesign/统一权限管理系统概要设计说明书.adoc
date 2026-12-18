@@ -599,10 +599,26 @@ image::v33/round3-reactive-login.svg[OV-SEQ-03 满血模型响应式登录时序
 |扩展新约束 |新增策略 Bean，Service 不改 |新增策略 Bean，聚合不改 |共用策略 Bean，Handler 不改 |新增纯函数并组合
 |审计失败处理 |事务内同步写 Mongo，失败 503 回滚 |同左，由应用服务统一处理 |响应式事务内插入，失败返回 503 |纯函数只表示结果，失败语义在外层
 |缓存失效 |提交前探活、afterCommit 递增版本 |同左 |响应式版本键与 ReactiveCacheInvalidator |版本计算是纯函数，Redis 操作在边界
-|真实调用链 |UserController.assign → StructuredUserService.assign → Rbac2Policy.checkUserRole → JpaManagementStore → MongoAuditRecorder |UserController.assign → DddUserService.assign → User.assign → Rbac2Policy.checkUserRole → JpaManagementStore → MongoAuditRecorder |AuthRoutes.login → AuthHandler.login → ReactiveAuthService.login → UserR2dbcRepository / ReactiveAuthzCache / ReactiveAuditRecorder |ConstraintRegistry.require → CardinalityConstraint.check；AesGcmCipher.encrypt；HmacSigner.sign
+|真实调用链（统一以“用户-角色分配 assign”为例） |UserController.assign → StructuredUserService.assign → AccessPolicy.require("user.role.assign")/scope → Rbac2Policy.checkUserRole → JpaManagementStore.insertUserRole → MongoAuditRecorder.record |UserController.assign → DddUserService.assign → User.assign(聚合方法) → Rbac2Policy.checkUserRole → JpaManagementStore.insertUserRole → MongoAuditRecorder.record |ManagementHandler.assignUserRole → ReactiveUserService.assign → ReactiveAccessPolicy.require → assignTransaction(lockById/lockRole/scope) → ReactiveConstraints.checkUserRole → AuthorizationR2dbcRepository.insertUserRole → ReactiveAuditRecorder → ReactiveAuthzCacheInvalidator.bumpUser |assign 的约束判定纯函数链：Rbac2Policy.checkUserRole → ConstraintRegistry.require(USER_ROLE) → CardinalityConstraint/MutualExclusionConstraint/CoexistenceConstraint.check（RelationSnapshot × ProposedChange → Optional&lt;Violation&gt;）
 |测试证据 |Structured*ContractTest、ConstraintContract |Ddd*ContractTest、领域对象测试 |FullContractTest、FullBlockHoundIntegration |ConstraintEngineTest、CryptoPrimitivesTest
 |适用场景 |规则简单、交付优先、MVC 运维成熟 |规则复杂、生命周期和状态迁移明显 |高并发读、长连接、响应式链路 |规则密集、需要高可测性和可组合性
 |不选择理由 |复杂规则会让事务脚本膨胀 |简单 CRUD 增加对象映射成本 |双栈维护和调试成本高于 MVC |不能独立承载事务、HTTP 和持久化
+|===
+
+=== 七大设计原则映射
+
+下表把经典七大设计原则逐条落到本项目代码结构与测试证据，作为四模型之外的通用设计对照（同一“用户-角色分配”用例同样适用）。
+
+[cols="2,5,4",options="header"]
+|===
+|设计原则 |落点（代码与结构） |测试证据
+|单一职责 SRP |rbac-core 只承载纯规则（约束求值、AES/HMAC 原语），Service 只编排用例，Infrastructure 只做持久化与外部访问；RelationConstraint 只负责“判定一个变更是否违反约束” |ConstraintEngineTest、CryptoPrimitivesTest
+|开闭原则 OCP |新增约束类型只需新增 RelationConstraint 与 ConstraintParameterParser 两个 Bean，Rbac2Policy 与两套业务 Service 不改；MVC 的 ConstraintConfiguration 与满血 CryptoConfiguration 均改为从容器收集实现列表（本轮修正满血硬编码） |OcpConstraintTest（MVC）、FullOcpConstraintTest（满血）
+|里氏替换 LSP |注册表以 RelationConstraint 接口持有全部实现，基数/互斥/共现/自定义 LIST_LIMIT 可相互替换而不改变调用方预期 |OcpConstraintTest 以新增 LIST_LIMIT 实现替换生效
+|依赖倒置 DIP |Service 依赖端口接口（EffectiveAccessStore、ManagementStore、SessionStore、AuditRecorder、UserUseCase），不依赖 JPA/R2DBC 具体实现；Adapter 实现端口 |Structured*ContractTest、Ddd*ContractTest 同一契约基类跨实现验证
+|接口隔离 ISP |端口按用途拆分：EffectiveAccessStore 只读鉴权、ManagementStore 管理写、SessionStore 会话、AuditRecorder 审计，避免胖接口 |契约测试按用例分别注入使用
+|迪米特法则 LoD |Controller → Service → Port 单层协作，不穿透访问仓储内部；CurrentIdentity 封装请求内身份读取 |SecurityBoundaryTest、IdentityContract
+|合成复用 CRP |四模型共用 rbac-core 约束引擎与加密原语（组合复用而非继承复制代码）；结构化与 DDD 共享抽象契约基类复用测试 |三策略一致性（R3-13）、FullContractTest
 |===
 
 

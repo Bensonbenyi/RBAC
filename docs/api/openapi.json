@@ -3685,6 +3685,119 @@
         }
       }
     },
+    "/auth/api-permissions": {
+      "get": {
+        "operationId": "listApiAuthorities",
+        "tags": [
+          "统一身份鉴权"
+        ],
+        "summary": "批量获取当前用户全部 API 权限",
+        "description": "按 JWT 的 aud 目标系统返回当前用户可调用的全部后端 API 全局权限码 operationIds；由角色-权限有效集合剔除界面权限码后升序返回，供课程后端登录后写入安全上下文。\n\nAPI 许可：有效登录",
+        "parameters": [
+          {
+            "name": "X-Target-System",
+            "in": "header",
+            "description": "可选目标系统，必须在令牌 aud 中。默认使用 aud 首项。",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "200 ApiAuthorityList",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiAuthorityList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "BAD_REQUEST",
+                  "message": "输入校验失败或 INVALID_CONSTRAINT_PARAMETERS"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "凭据或会话无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "UNAUTHORIZED",
+                  "message": "凭据或会话无效"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无操作许可或越界",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "FORBIDDEN",
+                  "message": "无操作许可或越界"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "HTTP 方法不支持",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "DATA_INTEGRITY_VIOLATION 完整性校验失败或未预期错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "数据库、审计或缓存不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "IDENTITY_SERVICE_UNAVAILABLE",
+                  "message": "数据库、审计或缓存不可用"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/constraints": {
       "get": {
         "operationId": "constraint.list",
@@ -4851,6 +4964,22 @@
         "required": [
           "operationId",
           "allowed"
+        ]
+      },
+      "ApiAuthorityList": {
+        "type": "object",
+        "properties": {
+          "operationIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "当前用户在当前目标系统中可调用的全部后端 API 全局权限码，来自角色-权限有效集合且剔除界面权限码"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "operationIds"
         ]
       },
       "Name": {

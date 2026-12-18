@@ -3,6 +3,7 @@ package cn.edu.xmu.rbac.full.api.auth;
 import cn.edu.xmu.rbac.full.api.auth.dto.LoginDTO;
 import cn.edu.xmu.rbac.full.api.auth.dto.PasswordChangeDTO;
 import cn.edu.xmu.rbac.full.api.auth.vo.IdentityVOs.AllowedVO;
+import cn.edu.xmu.rbac.full.api.auth.vo.IdentityVOs.ApiAuthorityListVO;
 import cn.edu.xmu.rbac.full.api.auth.vo.IdentityVOs.ApiAuthorityVO;
 import cn.edu.xmu.rbac.full.api.auth.vo.IdentityVOs.CurrentUserVO;
 import cn.edu.xmu.rbac.full.api.auth.vo.IdentityVOs.LoginVO;
@@ -119,6 +120,20 @@ public class AuthHandler {
               .apiAllowed(identity, operation)
               .map(allowed -> new ApiAuthorityVO(operation, allowed))
               .flatMap(this::ok);
+        });
+  }
+
+  /**
+   * 列出当前账号在目标系统中可调用的全部 API 全局权限码.
+   *
+   * @param request 当前请求
+   * @return 权限码列表响应
+   */
+  public Mono<ServerResponse> apiPermissions(ServerRequest request) {
+    return Mono.defer(
+        () -> {
+          Data.Identity identity = support.identity(request);
+          return auth.apiPermissions(identity).map(ApiAuthorityListVO::new).flatMap(this::ok);
         });
   }
 

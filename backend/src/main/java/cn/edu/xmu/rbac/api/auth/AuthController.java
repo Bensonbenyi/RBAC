@@ -3,6 +3,7 @@ package cn.edu.xmu.rbac.api.auth;
 import cn.edu.xmu.rbac.api.auth.dto.LoginDTO;
 import cn.edu.xmu.rbac.api.auth.dto.PasswordChangeDTO;
 import cn.edu.xmu.rbac.api.auth.vo.IdentityVOs.AllowedVO;
+import cn.edu.xmu.rbac.api.auth.vo.IdentityVOs.ApiAuthorityListVO;
 import cn.edu.xmu.rbac.api.auth.vo.IdentityVOs.ApiAuthorityVO;
 import cn.edu.xmu.rbac.api.auth.vo.IdentityVOs.CurrentUserVO;
 import cn.edu.xmu.rbac.api.auth.vo.IdentityVOs.LoginVO;
@@ -110,5 +111,15 @@ public class AuthController {
   @GetMapping("/api-permissions/{operationId}")
   public ApiAuthorityVO api(@PathVariable @NotBlank @Size(max = 128) String operationId) {
     return new ApiAuthorityVO(operationId, service.apiAllowed(current.get(), operationId));
+  }
+
+  /**
+   * 查询当前账号在目标系统中可调用的全部 API 全局权限码.
+   *
+   * @return 当前系统的 API 全局权限码列表
+   */
+  @GetMapping("/api-permissions")
+  public ApiAuthorityListVO apiPermissions() {
+    return new ApiAuthorityListVO(service.apiPermissions(current.get()));
   }
 }

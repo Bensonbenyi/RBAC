@@ -90,6 +90,25 @@ class FullContractTest extends FullTestBase {
   }
 
   @Test
+  @DisplayName("批量列出当前系统 API 权限码")
+  void listsAllApiAuthoritiesForCurrentSystem() throws Exception {
+    String course = login("reviewer", "course-project-management");
+    java.util.List<String> initial = new java.util.ArrayList<>();
+    expect(200, "GET", "/auth/api-permissions", null, course)
+        .path("operationIds")
+        .forEach(node -> initial.add(node.asText()));
+    assertTrue(initial.contains("CR"), "课程 API 权限码应包含 CR");
+    assertFalse(initial.contains("MCOR"), "不应包含界面权限码 MCOR");
+
+    java.util.List<String> platform = new java.util.ArrayList<>();
+    expect(200, "GET", "/auth/api-permissions", null, token)
+        .path("operationIds")
+        .forEach(node -> platform.add(node.asText()));
+    assertTrue(platform.contains("user.view"), "rbac 应返回平台 API 权限码");
+    assertFalse(platform.contains("CR"), "rbac 不应返回课程码（系统隔离）");
+  }
+
+  @Test
   @DisplayName("未知字段、畸形 JSON 与过期会话")
   void rejectsInvalidBodiesAndExpiredSessions() throws Exception {
     expect(

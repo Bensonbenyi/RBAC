@@ -23,6 +23,7 @@ public class AuthRoutes {
         .POST("/auth/login", handler::login)
         .GET("/auth/me", handler::me)
         .GET("/auth/permissions/{permission}", handler::uiPermission)
+        .GET("/auth/api-permissions", handler::apiPermissions)
         .GET("/auth/api-permissions/{operationId}", handler::apiPermission)
         .POST("/auth/logout", handler::logout)
         .PUT("/auth/password", handler::changePassword)

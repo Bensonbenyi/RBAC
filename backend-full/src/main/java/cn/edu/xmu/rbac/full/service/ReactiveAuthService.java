@@ -492,6 +492,18 @@ public class ReactiveAuthService {
   }
 
   /**
+   * 列出当前账号在目标系统中可调用的全部 API 全局权限码.
+   *
+   * @param actor 当前身份
+   * @return API 全局权限码列表
+   */
+  public Mono<List<String>> apiPermissions(Data.Identity actor) {
+    return cache
+        .permissionsForUser(actor.userId(), actor.systemKey())
+        .map(permissions -> OperationPermissions.apiCodes(actor.systemKey(), permissions));
+  }
+
+  /**
    * 创建账号凭据错误.
    *
    * @return 401 业务异常
