@@ -128,13 +128,16 @@ python3 docs/redesign/tools/bundle.py
 健康检查：
 
 ```sh
-curl -fsS http://113.44.144.119/actuator/health
 curl -fsS http://113.44.144.119/full-api/actuator/health
+docker ps --filter label=com.docker.swarm.service.name=rbac_v33_rbac --format '{{.Status}}'
+docker ps --filter label=com.docker.swarm.service.name=rbac_v33_full --format '{{.Status}}'
 docker exec "$(docker ps -q --filter label=com.docker.swarm.service.name=rbac_v33_mongo)" \
   mongosh --quiet --eval 'db.adminCommand({ping:1})'
 docker exec "$(docker ps -q --filter label=com.docker.swarm.service.name=rbac_v33_redis)" \
   sh -c 'redis-cli -a "$(cat /run/secrets/redis_password)" ping'
 ```
+
+`rbac` 后端的 `/actuator/health` 只在容器内监听，由容器健康检查访问，Nginx 不对外代理该路径；外部查看 `rbac` 状态使用容器状态或业务接口（如 `POST /auth/login`）。
 
 故障演练覆盖停止 Mongo、停止 Redis（读与写路径）、Redis 失效递增失败、SQL 篡改关系、停止 MySQL、停止 full。回滚步骤如下：
 

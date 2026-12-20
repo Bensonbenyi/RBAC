@@ -10,21 +10,21 @@
 | [课程项目管理系统](http://113.44.144.119/course/) | 教师和学生登录、我的课程、教师目录与菜单权限 |
 | [JaCoCo 测试覆盖率报告](http://113.44.144.119/coverage/) | v4.0.0 平台后端、rbac-core 与满血模型行/分支遗漏均为 0 |
 | [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 38 项接口，含约束、改密、审计与批量身份权限接口；线上 Swagger 与 Apifox 公开文档已同步 |
-| [概要设计说明书](docs/redesign/统一权限管理系统概要设计说明书-v4.0.0.pdf) / [需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf) | 系统体系结构、领域模型、数据库表设计、功能、接口、UML、四模型比较与设计原则分析；可编辑 AsciiDoc 同目录 |
+| [概要设计说明书](docs/redesign/统一权限管理系统概要设计说明书-v4.0.0.pdf)（[AsciiDoc](docs/redesign/统一权限管理系统概要设计说明书.adoc)） / [需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf)（[AsciiDoc](docs/redesign/统一权限管理系统需求与详细设计说明书.adoc)） | 系统体系结构、领域模型、数据库表设计、功能、接口、UML、四模型比较与设计原则分析 |
 | [满血模型健康检查](http://113.44.144.119/full-api/actuator/health) | 独立部署的 WebFlux + R2DBC 满血模型，返回 `UP` |
 | [端到端演示录屏](docs/recordings/) | 权限后台与课程系统手工点击录屏（H.264，无音频） |
 | [结构化完整包图](http://113.44.144.119/design/packages-full-structured.svg) / [DDD 完整包图](http://113.44.144.119/design/packages-full-ddd.svg) | 原尺寸四列 SVG，箭头旁标出调用、实现或数据读取 |
-| [设计交付目录](docs/redesign/README.md) / [评分办法 V4](docs/OOAD_Grading_2026_V4.pdf) | PDF、StarUML 图稿和课程验收要求 |
+| [文档目录说明](docs/README.md) / [设计交付目录](docs/redesign/README.md) / [评分办法 V4](docs/OOAD_Grading_2026_V4.pdf) / [最终验收标准](docs/最终验收标准/1264.PNG) | 当前有效文档索引、PDF 与 StarUML 图稿、课程验收要求与最终检查表 |
 
 ### 第三轮检查点指引
 
 | 检查要点 | 操作与入口 | 预期 |
 | --- | --- | --- |
-| 1. Docker Swarm 服务部署 | 在 Manager 执行「怎么证明 Docker Swarm 已部署」中的三条命令 | 三节点 `Ready / Active`，七项服务均 `1/1`，当前任务 `Running` |
-| 2. 两套前端与运行数据 | 按「两个系统怎么测」操作；后端日志、Redis 与 MongoDB 查法见下文三节 | 页面和菜单可用；日志出现对应层调用；Redis 有版本与授权缓存键；MongoDB 有登录和拒绝审计记录 |
-| 3. 需求规格与测试代码 | 查看[需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf)附录 A（需求规格与 R3-01 至 R3-20）、附录 B（测试设计、等价类、边界值、并发与故障矩阵）；测试代码位于 `rbac-core/src/test`、`backend/src/test`、`backend-full/src/test`、`frontend/src/*.test.ts`、`frontend/e2e/` | 需求描述覆盖第三轮七项要求；backend 273 项、rbac-core 31 项、backend-full 60 项通过且覆盖率遗漏为 0；Playwright 52 项通过 |
-| 4. 设计文档 | 查看[概要设计说明书](docs/redesign/统一权限管理系统概要设计说明书-v4.0.0.pdf)与[需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf)「总体架构设计与评估」「领域模型」「四模型比较」「GRASP 职责分配与双实现」「设计原则与约束」章节 | 描述系统体系结构、领域模型、结构化/DDD/满血三种设计与函数式内核对比，以及开闭原则等七大设计原则与 GRASP 职责分配分析 |
-| 5. 约定 Spring 技术栈 | 在仓库根目录执行 `python3 tooling/check-architecture.py`，查看四个模块的 `pom.xml` | 仅使用 Spring MVC、WebFlux、Spring Data JPA、MongoDB、R2DBC、Spring Cache、Spring Security，分层依赖检查通过 |
+| 1. Docker Swarm 服务部署 | 在 Manager 执行「[怎么证明 Docker Swarm 已部署](#怎么证明-docker-swarm-已部署)」中的三条命令；部署证据见 [deployment-v4.0.0.json](docs/implementation/deployment-v4.0.0.json) | 三节点 `Ready / Active`，七项服务均 `1/1`，当前任务 `Running` |
+| 2. 两套前端与运行数据 | 按「[两个系统怎么测](#两个系统怎么测)」操作；后端日志、Redis 与 MongoDB 查法见下文三节；证据见[第二轮演示脚本](docs/implementation/第二轮演示脚本.md)、[menu-layer-log-v4.0.0.txt](docs/implementation/menu-layer-log-v4.0.0.txt)、[redis-cache-v4.0.0.txt](docs/implementation/redis-cache-v4.0.0.txt)、[mongo-audit-v4.0.0.json](docs/implementation/mongo-audit-v4.0.0.json) | 页面和菜单可用；日志出现对应层调用；Redis 有版本与授权缓存键；MongoDB 有登录和拒绝审计记录 |
+| 3. 需求规格与测试代码 | 查看[需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf)附录 A（需求规格与 R3-01 至 R3-20）、附录 B（测试设计、等价类、边界值、并发与故障矩阵）；测试代码位于 `rbac-core/src/test`、`backend/src/test`、`backend-full/src/test`、`frontend/src/*.test.ts`、`frontend/e2e/`；追溯与汇总见[测试追溯矩阵](docs/implementation/测试追溯矩阵.md)、[第六阶段-测试与用例矩阵](docs/implementation/第六阶段-测试与用例矩阵.md)、[test-summary-4.0.0.json](docs/implementation/test-summary-4.0.0.json) | 需求描述覆盖第三轮七项要求；backend 273 项、rbac-core 31 项、backend-full 60 项通过且覆盖率遗漏为 0；Playwright 52 项通过 |
+| 4. 设计文档 | 查看[概要设计说明书](docs/redesign/统一权限管理系统概要设计说明书-v4.0.0.pdf)与[需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf)「总体架构设计与评估」「领域模型」「四模型比较」「GRASP 职责分配与双实现」「设计原则与约束」章节；核对记录见 [document-check-v4.0.0.json](docs/implementation/document-check-v4.0.0.json) | 描述系统体系结构、领域模型、结构化/DDD/满血三种设计与函数式内核对比，以及开闭原则等七大设计原则与 GRASP 职责分配分析 |
+| 5. 约定 Spring 技术栈 | 在仓库根目录执行 `python3 tooling/check-architecture.py`，查看四个模块的 `pom.xml`；逐项核对见[第三轮检查审核清单](docs/implementation/第三轮检查审核清单.md) | 仅使用 Spring MVC、WebFlux、Spring Data JPA、MongoDB、R2DBC、Spring Cache、Spring Security，分层依赖检查通过 |
 
 ### 两个系统怎么测
 
@@ -151,7 +151,7 @@ v4.0.0 测试结果（2026-12-20 复跑）：`backend` 273 项、`rbac-core` 31 
 java -jar "backend/target/rbac-backend-$(cat docs/redesign/VERSION).jar"
 ```
 
-第三轮另需 `APP_AES_KEY`、`APP_HMAC_KEY`（Base64 编码的 32 字节密钥，可用 `./tooling/generate-keys.sh` 生成）、`SPRING_DATA_REDIS_HOST`、`SPRING_DATA_REDIS_PORT` 与 MongoDB 连接配置。密钥参数使用 Spring Resource 路径，例如 `file:/绝对路径/private.pem`。默认令牌有效期为 30 分钟。Flyway 执行 V1 至 V12 建表后，在空演示库手动导入 [演示 SQL](deploy/mysql/demo.sql) 和 [第三轮演示约束](deploy/mysql/round3-demo.sql)。启动后 `CryptoBackfill` 为历史用户生成 BCrypt 哈希、AES-GCM 密文与 HMAC 签名；执行 [verify-backfill-v4.sql](deploy/mysql/verify-backfill-v4.sql) 可核对六项计数均为 0。用户、部门、系统和权限定义由 SQL 维护，后台提供目录查询和完整角色授权、约束管理与审计查询。满血模型由 `backend-full` 独立启动，共用同一数据库、密钥、MongoDB 与 Redis，不执行迁移。
+第三轮另需 `APP_AES_KEY`、`APP_HMAC_KEY`（Base64 编码的 32 字节密钥，可用 `./tooling/generate-keys.sh` 生成）、`SPRING_DATA_REDIS_HOST`、`SPRING_DATA_REDIS_PORT` 与 MongoDB 连接配置。密钥参数使用 Spring Resource 路径，例如 `file:/绝对路径/private.pem`。默认令牌有效期为 30 分钟。Flyway 执行 V1 至 V13 迁移后，在空演示库手动导入 [演示 SQL](deploy/mysql/demo.sql) 和 [第三轮演示约束](deploy/mysql/round3-demo.sql)。启动后 `CryptoBackfill` 为历史用户生成 BCrypt 哈希、AES-GCM 密文与 HMAC 签名；执行 [verify-backfill-v4.sql](deploy/mysql/verify-backfill-v4.sql) 可核对六项计数均为 0。用户、部门、系统和权限定义由 SQL 维护，后台提供目录查询和完整角色授权、约束管理与审计查询。满血模型由 `backend-full` 独立启动，共用同一数据库、密钥、MongoDB 与 Redis，不执行迁移。
 
 ## 老师系统
 
@@ -167,11 +167,12 @@ VITE_API_BASE_URL=/course-api VITE_IDENTITY_BASE_URL=http://113.44.144.119 VITE_
 
 ## 第三轮线上验收证据（2026-12-20 归档）
 
-- Swarm 三节点与七项服务：`docs/implementation/deployment-v4.0.0.json`（`db`、`mongo`、`redis`、`rbac`、`full`、`course`、`web` 均 `1/1`，平台/课程/文档/覆盖率入口 HTTP 200）。
-- 菜单对应 Logback：`docs/implementation/menu-layer-log-v4.0.0.txt`（登录、`/auth/me`、用户、角色、部门、业务系统、约束、审计请求均记录对应 Controller 层日志）。
-- Redis 授权缓存：`docs/implementation/redis-cache-v4.0.0.txt`（版本键 `rbac:authz:cv`/`uv:{userId}` 与带 TTL 的 `rbac:cache:v1:perm:*`、`roles:*`）。
-- MongoDB 审计读写：`docs/implementation/mongo-audit-v4.0.0.json`（登录成功与拒绝记录，Mongo audit_log 经 `/api/audit-logs` 读取）。
-- 2026-12-20 已重新构建并部署提交 `dae543d` 对应镜像：七项服务均 `1/1`，Flyway V13 已执行，OpenAPI 线上返回 38 项操作且包含批量 `/auth/api-permissions`，平台与课程网页、满血健康检查均为 200；部署前 MySQL 备份位于数据库节点 `/tmp/rbac-20261220T013129.sql.gz`（sha256 `00d8071c...`）。Apifox 公开文档已同步为单模块 `RBAC v4.0.0`、38 项操作；发布与核对清单见 `docs/implementation/第三轮检查审核清单.md`。
+- Swarm 三节点与七项服务：[deployment-v4.0.0.json](docs/implementation/deployment-v4.0.0.json)（`db`、`mongo`、`redis`、`rbac`、`full`、`course`、`web` 均 `1/1`，平台/课程/文档/覆盖率入口 HTTP 200）。
+- 菜单对应 Logback：[menu-layer-log-v4.0.0.txt](docs/implementation/menu-layer-log-v4.0.0.txt)（登录、`/auth/me`、用户、角色、部门、业务系统、约束、审计请求均记录对应 Controller 层日志）。
+- Redis 授权缓存：[redis-cache-v4.0.0.txt](docs/implementation/redis-cache-v4.0.0.txt)（版本键 `rbac:authz:cv`/`uv:{userId}` 与带 TTL 的 `rbac:cache:v1:perm:*`、`roles:*`）。
+- MongoDB 审计读写：[mongo-audit-v4.0.0.json](docs/implementation/mongo-audit-v4.0.0.json)（登录成功与拒绝记录，Mongo audit_log 经 `/api/audit-logs` 读取）。
+- 2026-12-20 已重新构建并部署提交 `dae543d` 对应镜像：七项服务均 `1/1`，Flyway V13 已执行，OpenAPI 线上返回 38 项操作且包含批量 `/auth/api-permissions`，平台与课程网页、满血健康检查均为 200；部署前 MySQL 备份位于数据库节点 `/tmp/rbac-20261220T013129.sql.gz`（sha256 `00d8071c...`）。Apifox 公开文档已同步为单模块 `RBAC v4.0.0`、38 项操作；发布与核对清单见 [第三轮检查审核清单](docs/implementation/第三轮检查审核清单.md)。
+- 2026-12-20 复核线上状态：三节点 `Ready / Active`，`rbac`、`full`、`course`、`web` 四个容器均为 healthy，七项服务 `1/1`；线上 OpenAPI 版本 4.0.0、38 项操作，`/full-api/actuator/health` 返回 `UP`，平台与课程前端均可访问。
 
 ## 部署与设计交付
 
