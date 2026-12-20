@@ -1,11 +1,17 @@
-8
+12
 rbac:authz:cv
 rbac:authz:uv:1
 rbac:authz:uv:187
 rbac:authz:uv:197
 rbac:authz:uv:2
 rbac:authz:uv:3
-rbac:cache:v1:perm:0:5:1:rbac
-rbac:cache:v1:roles:0:5:1
-TTL rbac:cache:v1:perm:0:5:1:rbac
-46
+rbac:cache:v1:perm:0:7:187:course-project-management
+rbac:cache:v1:perm:0:7:1:rbac
+rbac:cache:v1:perm:0:7:2:course-project-management
+rbac:cache:v1:roles:0:7:1
+rbac:cache:v1:roles:0:7:187
+rbac:cache:v1:roles:0:7:2
+TTL rbac:cache:v1:perm:0:7:2:course-project-management
+39
+TTL rbac:cache:v1:perm:0:7:1:rbac
+37

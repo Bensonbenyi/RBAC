@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-20T08:41:17+0800",
+  "checkedAt": "2026-12-20T09:44:15+0800",
   "source": "MongoDB rbac_audit.audit_log 经 GET /api/audit-logs 读取（rbac 服务）",
   "attemptedLoginItems": [
     {
@@ -7,38 +7,38 @@
       "eventType": "LOGIN_SUCCESS",
       "outcome": "SUCCESS",
       "action": "login",
+      "occurredAt": "2026-12-20T01:44:04.354Z"
+    },
+    {
+      "actorUsername": "ooad-load-2026-00001",
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "action": "login",
+      "occurredAt": "2026-12-20T01:43:54.676Z"
+    },
+    {
+      "actorUsername": "reviewer",
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "action": "login",
+      "occurredAt": "2026-12-20T01:43:54.162Z"
+    },
+    {
+      "actorUsername": "admin",
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "action": "login",
+      "occurredAt": "2026-12-20T01:43:52.932Z"
+    },
+    {
+      "actorUsername": "admin",
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "action": "login",
       "occurredAt": "2026-12-20T00:41:16.721Z"
-    },
-    {
-      "actorUsername": "admin",
-      "eventType": "LOGIN_SUCCESS",
-      "outcome": "SUCCESS",
-      "action": "login",
-      "occurredAt": "2026-12-20T00:40:45.322Z"
-    },
-    {
-      "actorUsername": "admin",
-      "eventType": "LOGIN_SUCCESS",
-      "outcome": "SUCCESS",
-      "action": "login",
-      "occurredAt": "2026-12-20T00:40:37.128Z"
-    },
-    {
-      "actorUsername": "admin",
-      "eventType": "LOGIN_SUCCESS",
-      "outcome": "SUCCESS",
-      "action": "login",
-      "occurredAt": "2026-12-16T12:00:49.460Z"
-    },
-    {
-      "actorUsername": "admin",
-      "eventType": "LOGIN_SUCCESS",
-      "outcome": "SUCCESS",
-      "action": "login",
-      "occurredAt": "2026-12-16T12:00:10.680Z"
     }
   ],
-  "loginSuccessTotal": 21,
+  "loginSuccessTotal": 25,
   "denyTotal": 5,
   "loginSuccessSample": [
     {
@@ -46,21 +46,21 @@
       "outcome": "SUCCESS",
       "actorUsername": "admin",
       "action": "login",
-      "occurredAt": "2026-12-20T00:41:16.721Z"
+      "occurredAt": "2026-12-20T01:44:04.354Z"
     },
     {
       "eventType": "LOGIN_SUCCESS",
       "outcome": "SUCCESS",
-      "actorUsername": "admin",
+      "actorUsername": "ooad-load-2026-00001",
       "action": "login",
-      "occurredAt": "2026-12-20T00:40:45.322Z"
+      "occurredAt": "2026-12-20T01:43:54.676Z"
     },
     {
       "eventType": "LOGIN_SUCCESS",
       "outcome": "SUCCESS",
-      "actorUsername": "admin",
+      "actorUsername": "reviewer",
       "action": "login",
-      "occurredAt": "2026-12-20T00:40:37.128Z"
+      "occurredAt": "2026-12-20T01:43:54.162Z"
     }
   ],
   "denySample": [

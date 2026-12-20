@@ -1,6 +1,7 @@
 {
-  "checkedAt": "2026-12-20T08:40:48+0800",
+  "checkedAt": "2026-12-20T09:44:12+0800",
   "version": "4.0.0",
+  "releaseCommit": "dae543d",
   "nodes": [
     {
       "hostname": "course-manager",
@@ -59,7 +60,7 @@
     {
       "name": "rbac_v33_course.1",
       "node": "course-manager",
-      "state": "Running 3 days ago"
+      "state": "Running about a minute ago"
     },
     {
       "name": "rbac_v33_db.1",
@@ -69,7 +70,7 @@
     {
       "name": "rbac_v33_full.1",
       "node": "course-manager",
-      "state": "Running 3 days ago"
+      "state": "Running 2 minutes ago"
     },
     {
       "name": "rbac_v33_mongo.1",
@@ -79,7 +80,7 @@
     {
       "name": "rbac_v33_rbac.1",
       "node": "course-manager",
-      "state": "Running 3 days ago"
+      "state": "Running 3 minutes ago"
     },
     {
       "name": "rbac_v33_redis.1",
@@ -89,9 +90,25 @@
     {
       "name": "rbac_v33_web.1",
       "node": "course-manager",
-      "state": "Running 3 days ago"
+      "state": "Running 30 seconds ago"
     }
   ],
+  "images": {
+    "rbac/backend:4.0.0": "sha256:ab9b0c8b547b0a1a9507f071c489806242f0d03e7a96917e00501376a9fa7d15 amd64",
+    "rbac/backend-full:4.0.0": "sha256:d4cb3305e994f16aa05472dcc13ba7d76a65f4d65525efd86264d16ba23c6fa6 amd64",
+    "rbac/course:4.0.0": "sha256:2cf4cef607e9b41002545d6aa62c903d0e88616cf0386fa43674caa93c7fb1de amd64",
+    "rbac/web:4.0.0": "sha256:4dcb25d59c377e8896379574efe993dd3313bcf525209fe1a3d25121e91be34c amd64"
+  },
+  "databaseMigration": {
+    "flywayVersion": "13",
+    "script": "V13__department_roles.sql",
+    "applied": "2026-12-20"
+  },
+  "backup": {
+    "fileOnDatabaseWorker": "/tmp/rbac-20261220T013129.sql.gz",
+    "size": "2.4M",
+    "sha256": "00d8071c2921c5a2f2af6f6411794aac2537fd6b4e76fec83d6b42d92972db70"
+  },
   "endpoints": {
     "platform": {
       "url": "http://113.44.144.119/platform/",
@@ -103,29 +120,32 @@
       "url": "http://113.44.144.119/course/",
       "status": 200,
       "contentType": "text/html",
-      "sample": "<!doctype html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <m"
+      "sample": "<!doctype html> <html lang=\"zh-CN\">   <head>     <meta charset=\"UTF-8\" />     <m"
     },
     "apiDocs": {
       "url": "http://113.44.144.119/api-docs/",
       "status": 200,
-      "contentType": "text/html",
-      "sample": "<!doctype html>\n<html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewp"
+      "contentType": "text/html"
     },
     "coverage": {
       "url": "http://113.44.144.119/coverage/",
       "status": 200,
-      "contentType": "text/html",
-      "sample": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1"
-    },
-    "rbacHealth": {
-      "url": "http://113.44.144.119/actuator/health",
-      "error": "HTTP Error 404: Not Found"
+      "contentType": "text/html"
     },
     "fullHealth": {
       "url": "http://113.44.144.119/full-api/actuator/health",
       "status": 200,
       "contentType": "application/vnd.spring-boot.actuator.v3+json",
       "sample": "{\"groups\":[\"liveness\",\"readiness\"],\"status\":\"UP\"}"
+    },
+    "openapi": {
+      "url": "http://113.44.144.119/api-docs/openapi.json",
+      "status": 200,
+      "contentType": "application/json",
+      "version": "4.0.0",
+      "paths": 30,
+      "operations": 38,
+      "hasBatchApiPermissions": true
     }
   }
 }

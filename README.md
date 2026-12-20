@@ -9,7 +9,7 @@
 | [统一权限管理后台](http://113.44.144.119/platform/) | 登录与改密、部门树内串联成员/可分配角色/角色权限分支的授权操作、角色权限与继承、业务系统、约束与审计 |
 | [课程项目管理系统](http://113.44.144.119/course/) | 教师和学生登录、我的课程、教师目录与菜单权限 |
 | [JaCoCo 测试覆盖率报告](http://113.44.144.119/coverage/) | v4.0.0 平台后端、rbac-core 与满血模型行/分支遗漏均为 0 |
-| [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 本地 OpenAPI 38 项接口，含约束、改密、审计与批量身份权限接口；线上 Swagger/Apifox 待重新部署后同步 |
+| [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 38 项接口，含约束、改密、审计与批量身份权限接口；线上 Swagger 已更新，Apifox 公开页待导入同步 |
 | [概要设计说明书](docs/redesign/统一权限管理系统概要设计说明书-v4.0.0.pdf) / [需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf) | 系统体系结构、领域模型、数据库表设计、功能、接口、UML、四模型比较与设计原则分析；可编辑 AsciiDoc 同目录 |
 | [满血模型健康检查](http://113.44.144.119/full-api/actuator/health) | 独立部署的 WebFlux + R2DBC 满血模型，返回 `UP` |
 | [端到端演示录屏](docs/recordings/) | 权限后台与课程系统手工点击录屏（H.264，无音频） |
@@ -171,7 +171,7 @@ VITE_API_BASE_URL=/course-api VITE_IDENTITY_BASE_URL=http://113.44.144.119 VITE_
 - 菜单对应 Logback：`docs/implementation/menu-layer-log-v4.0.0.txt`（登录、`/auth/me`、用户、角色、部门、业务系统、约束、审计请求均记录对应 Controller 层日志）。
 - Redis 授权缓存：`docs/implementation/redis-cache-v4.0.0.txt`（版本键 `rbac:authz:cv`/`uv:{userId}` 与带 TTL 的 `rbac:cache:v1:perm:*`、`roles:*`）。
 - MongoDB 审计读写：`docs/implementation/mongo-audit-v4.0.0.json`（登录成功与拒绝记录，Mongo audit_log 经 `/api/audit-logs` 读取）。
-- 发布与核对清单：`docs/implementation/第三轮检查审核清单.md`。线上当前运行镜像早于本轮 `department_role`/树状授权/38 项接口改动，正式发布时按 `deploy/README.md` 重建镜像并同步 Apifox 公开文档。
+- 2026-12-20 已重新构建并部署提交 `dae543d` 对应镜像：七项服务均 `1/1`，Flyway V13 已执行，OpenAPI 线上返回 38 项操作且包含批量 `/auth/api-permissions`，平台与课程网页、满血健康检查均为 200；部署前 MySQL 备份位于数据库节点 `/tmp/rbac-20261220T013129.sql.gz`（sha256 `00d8071c...`）。发布与核对清单见 `docs/implementation/第三轮检查审核清单.md`，Apifox 公开文档待登录后导入。
 
 ## 部署与设计交付
 
