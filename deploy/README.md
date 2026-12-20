@@ -1,6 +1,6 @@
 # 部署与验收
 
-当前采用已有三节点 Docker Swarm，辅助节点保存备份并执行压测。实际服务入口、资源、检查结果见 [实施报告](../docs/implementation/实施报告.md)。
+当前采用已有三节点 Docker Swarm，辅助节点保存备份并执行压测。实际服务入口、资源、检查结果见 [部署记录](../docs/implementation/deployment-v4.0.0.json) 与 [v4.0.0 整改报告](../docs/implementation/整改报告-v4.0.0.md)。
 
 ## 构建
 

@@ -62,14 +62,14 @@ docker stack ps rbac_v33 --filter desired-state=running
 | `rbac_v33_db` | `course-node1` | 两套应用使用的 MySQL |
 | `rbac_v33_mongo` | `course-node1` | MongoDB 审计日志 |
 
-两套网页的登录和页面操作可用来验证服务对外可用。当前部署版本为 4.0.0，迁移、回填与回滚步骤见[部署说明](deploy/README.md)，历史联调记录见 [deployment-v3.9.0.json](docs/implementation/deployment-v3.9.0.json)。
+两套网页的登录和页面操作可用来验证服务对外可用。当前部署版本为 4.0.0，迁移、回填与回滚步骤见[部署说明](deploy/README.md)，部署记录见 [deployment-v4.0.0.json](docs/implementation/deployment-v4.0.0.json)。
 
 用户和角色两个用例各有结构化和 DDD 实现。Controller 通过下表的用例接口调用服务，配置 `BACKEND_STRATEGY` 在启动时选择实现。
 
 | 用例接口 | 结构化 | DDD |
 | --- | --- | --- |
-| [UserUseCase](backend/src/main/java/cn/edu/xmu/rbac/service/port/UserUseCase.java) | [StructuredUserService](backend/src/main/java/cn/edu/xmu/rbac/service/structured/StructuredUserService.java) | [DddUserService](backend/src/main/java/cn/edu/xmu/rbac/service/ddd/DddUserService.java) |
-| [RoleUseCase](backend/src/main/java/cn/edu/xmu/rbac/service/port/RoleUseCase.java) | [StructuredRoleService](backend/src/main/java/cn/edu/xmu/rbac/service/structured/StructuredRoleService.java) | [DddRoleService](backend/src/main/java/cn/edu/xmu/rbac/service/ddd/DddRoleService.java) |
+| [UserUseCase](rbac-core/src/main/java/cn/edu/xmu/rbac/service/port/UserUseCase.java) | [StructuredUserService](backend/src/main/java/cn/edu/xmu/rbac/service/structured/StructuredUserService.java) | [DddUserService](backend/src/main/java/cn/edu/xmu/rbac/service/ddd/DddUserService.java) |
+| [RoleUseCase](rbac-core/src/main/java/cn/edu/xmu/rbac/service/port/RoleUseCase.java) | [StructuredRoleService](backend/src/main/java/cn/edu/xmu/rbac/service/structured/StructuredRoleService.java) | [DddRoleService](backend/src/main/java/cn/edu/xmu/rbac/service/ddd/DddRoleService.java) |
 
 ### 切换菜单时怎么看 Logback
 
@@ -175,4 +175,4 @@ VITE_API_BASE_URL=/course-api VITE_IDENTITY_BASE_URL=http://113.44.144.119 VITE_
 
 ## 部署与设计交付
 
-`deploy/stack.yaml` 使用 Overlay 网络、Docker Secret 和持久卷。部署、演示数据导入、回填验证及回滚命令见[部署说明](deploy/README.md)。执行 `./tooling/build-design.sh` 可重建两份 PDF、AsciiDoc、黑白图稿及可编辑 StarUML 模型。 [设计交付目录](docs/redesign/README.md) [v4.0.0 实施记录](docs/implementation/实施记录-v4.0.0.md) [v4.0.0 整改报告](docs/implementation/整改报告-v4.0.0.md) [v3.9.0 课程联调记录](docs/implementation/整改报告-v3.9.0.md)
+`deploy/stack.yaml` 使用 Overlay 网络、Docker Secret 和持久卷。部署、演示数据导入、回填验证及回滚命令见[部署说明](deploy/README.md)。执行 `./tooling/build-design.sh` 可重建两份 PDF、AsciiDoc、黑白图稿及可编辑 StarUML 模型。 [设计交付目录](docs/redesign/README.md) [v4.0.0 实施记录](docs/implementation/实施记录-v4.0.0.md) [v4.0.0 整改报告](docs/implementation/整改报告-v4.0.0.md) [文档目录说明](docs/README.md)
