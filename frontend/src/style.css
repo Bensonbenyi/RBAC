@@ -568,3 +568,56 @@ main.login {
     transition: none !important;
   }
 }
+
+.tree-selected > details > summary,
+.tree-selected > .tree-leaf {
+  font-weight: 600;
+}
+
+.tree-node-select {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.45rem;
+}
+
+.department-auth-panel {
+  margin-top: 1.25rem;
+}
+
+.auth-tree-branches {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.auth-node-list,
+.permission-tree {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding-left: 0;
+}
+
+.auth-node-list > li,
+.permission-tree > li {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.2rem 0;
+}
+
+.inline-auth-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.role-permission-branches {
+  margin-top: 1rem;
+}
+
+.permission-system-branch {
+  border-top: 1px solid var(--border, #ddd);
+  margin-top: 0.5rem;
+  padding-top: 0.4rem;
+}

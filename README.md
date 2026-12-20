@@ -1,15 +1,15 @@
 # 统一权限管理系统
 
-当前实现版本见 [VERSION](docs/redesign/VERSION)（4.0.0）。结构化和 DDD 业务实现共用 HTTP 接口、存储端口、认证、Spring Data JPA 仓储及 MySQL 数据库，通过 `BACKEND_STRATEGY=structured` 或 `ddd` 选择；满血模型位于 `backend-full`，使用 Spring WebFlux + R2DBC + 响应式 Redis/Mongo。第三轮实现 RBAC2 基数/互斥/共现约束与开闭扩展、BCrypt 密码、AES-GCM 姓名电话、HMAC 用户与关系签名、MongoDB 审计日志、Redis 版本化授权缓存和满血响应式 API；约束与加密原语位于 `rbac-core`，函数式内核由三套实现共用。
+当前实现版本见 [VERSION](docs/redesign/VERSION)（4.0.0）。结构化和 DDD 业务实现共用 HTTP 接口、存储端口、认证、Spring Data JPA 仓储及 MySQL 数据库，通过 `BACKEND_STRATEGY=structured` 或 `ddd` 选择；满血模型位于 `backend-full`，使用 Spring WebFlux + R2DBC + 响应式 Redis/Mongo。第三轮实现 RBAC2 基数/互斥/共现约束与开闭扩展、BCrypt 密码、AES-GCM 姓名电话、HMAC 用户与关系签名、MongoDB 审计日志、Redis 版本化授权缓存和满血响应式 API；角色为全局实体，部门经 `department_role` 定义可分配角色；约束与加密原语位于 `rbac-core`，函数式内核由三套实现共用。
 
 ## 课程验收
 
 | 入口 | 检查内容 |
 | --- | --- |
-| [统一权限管理后台](http://113.44.144.119/platform/) | 登录与改密、用户角色分配、角色权限与继承、部门、业务系统、权限目录、约束与审计 |
+| [统一权限管理后台](http://113.44.144.119/platform/) | 登录与改密、部门树内串联成员/可分配角色/角色权限分支的授权操作、角色权限与继承、业务系统、约束与审计 |
 | [课程项目管理系统](http://113.44.144.119/course/) | 教师和学生登录、我的课程、教师目录与菜单权限 |
 | [JaCoCo 测试覆盖率报告](http://113.44.144.119/coverage/) | v4.0.0 平台后端、rbac-core 与满血模型行/分支遗漏均为 0 |
-| [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 37 项接口，含约束、改密、审计与 8 项统一身份接口，已同步 RBAC v4.0.0 |
+| [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 本地 OpenAPI 38 项接口，含约束、改密、审计与批量身份权限接口；线上 Swagger/Apifox 待重新部署后同步 |
 | [概要设计说明书](docs/redesign/统一权限管理系统概要设计说明书-v4.0.0.pdf) / [需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf) | 系统体系结构、领域模型、数据库表设计、功能、接口、UML、四模型比较与设计原则分析；可编辑 AsciiDoc 同目录 |
 | [满血模型健康检查](http://113.44.144.119/full-api/actuator/health) | 独立部署的 WebFlux + R2DBC 满血模型，返回 `UP` |
 | [端到端演示录屏](docs/recordings/) | 权限后台与课程系统手工点击录屏（H.264，无音频） |
@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | 1. Docker Swarm 服务部署 | 在 Manager 执行「怎么证明 Docker Swarm 已部署」中的三条命令 | 三节点 `Ready / Active`，七项服务均 `1/1`，当前任务 `Running` |
 | 2. 两套前端与运行数据 | 按「两个系统怎么测」操作；后端日志、Redis 与 MongoDB 查法见下文三节 | 页面和菜单可用；日志出现对应层调用；Redis 有版本与授权缓存键；MongoDB 有登录和拒绝审计记录 |
-| 3. 需求规格与测试代码 | 查看[需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf)附录 A（需求规格与 R3-01 至 R3-20）、附录 B（测试设计、等价类、边界值、并发与故障矩阵）；测试代码位于 `rbac-core/src/test`、`backend/src/test`、`backend-full/src/test`、`frontend/src/*.test.ts`、`frontend/e2e/` | 需求描述覆盖第三轮七项要求；backend 268 项、rbac-core 27 项、backend-full 58 项通过且覆盖率遗漏为 0 |
+| 3. 需求规格与测试代码 | 查看[需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf)附录 A（需求规格与 R3-01 至 R3-20）、附录 B（测试设计、等价类、边界值、并发与故障矩阵）；测试代码位于 `rbac-core/src/test`、`backend/src/test`、`backend-full/src/test`、`frontend/src/*.test.ts`、`frontend/e2e/` | 需求描述覆盖第三轮七项要求；backend 273 项、rbac-core 31 项、backend-full 60 项通过且覆盖率遗漏为 0；Playwright 52 项通过 |
 | 4. 设计文档 | 查看[概要设计说明书](docs/redesign/统一权限管理系统概要设计说明书-v4.0.0.pdf)与[需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.0.pdf)「总体架构设计与评估」「领域模型」「四模型比较」「GRASP 职责分配与双实现」「设计原则与约束」章节 | 描述系统体系结构、领域模型、结构化/DDD/满血三种设计与函数式内核对比，以及开闭原则等七大设计原则与 GRASP 职责分配分析 |
 | 5. 约定 Spring 技术栈 | 在仓库根目录执行 `python3 tooling/check-architecture.py`，查看四个模块的 `pom.xml` | 仅使用 Spring MVC、WebFlux、Spring Data JPA、MongoDB、R2DBC、Spring Cache、Spring Security，分层依赖检查通过 |
 
@@ -139,9 +139,9 @@ python3 tooling/check-documents.py
 ./mvnw package -DskipTests
 ```
 
-测试使用 Testcontainers 启动独立 MySQL、MongoDB 与 Redis，验证结构化、DDD 与满血模型的相同契约。`./tooling/test.sh` 覆盖三类约束、BCrypt/AES/HMAC、审计失败语义、缓存失效与故障注入、三策略契约、架构边界检查和前端检查；`./tooling/test-full.sh` 运行 `rbac-core` 与 `backend-full` 并检查 BlockHound 阻塞告警。`./tooling/e2e.sh` 另起一次性 MySQL、后端和 Vite，用 Playwright 从浏览器表单一路验证到数据库落库；用例分类和运行参数见 [前端端到端测试](frontend/e2e/README.md)。执行 `./mvnw clean verify` 可重跑测试，打开 `backend/target/site/jacoco/index.html` 看覆盖率。构建要求三模块行与分支均无遗漏，CloneFactory 生成代码沿用原先的统计排除规则。
+测试使用 Testcontainers 启动独立 MySQL、MongoDB 与 Redis，验证结构化、DDD 与满血模型的相同契约。`./tooling/test.sh` 覆盖三类约束、BCrypt/AES/HMAC、审计失败语义、缓存失效与故障注入、三策略契约、架构边界检查和前端检查；`./tooling/test-full.sh` 运行 `rbac-core` 与 `backend-full` 并检查 BlockHound 阻塞告警。`./tooling/e2e.sh` 另起一次性 MySQL/Mongo/Redis、平台后端、课程后端、平台 Vite 与课程 Vite，用 Playwright 从浏览器表单一路验证到数据库落库；用例分类和运行参数见 [前端端到端测试](frontend/e2e/README.md)。执行 `./mvnw clean verify` 可重跑测试，打开 `backend/target/site/jacoco/index.html` 看覆盖率。构建要求三模块行与分支均无遗漏，CloneFactory 生成代码沿用原先的统计排除规则。
 
-v4.0.0 测试结果：`backend` 268 项、`rbac-core` 27 项、`backend-full` 58 项全部通过，三模块行/分支遗漏均为 0，BlockHound 告警 0。测试代码位于 `rbac-core/src/test`、`backend/src/test`、`backend-full/src/test`、`frontend/src/*.test.ts` 与 `frontend/e2e/`。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-4.0.0.json) [测试与用例矩阵](docs/implementation/第六阶段-测试与用例矩阵.md)
+v4.0.0 测试结果（2026-12-20 复跑）：`backend` 273 项、`rbac-core` 31 项、`backend-full` 60 项全部通过，三模块行/分支遗漏均为 0，BlockHound 告警 0；Playwright 端到端 52 项全部通过（含真实课程网页任意测试角色登录回归与部门授权树操作）。测试代码位于 `rbac-core/src/test`、`backend/src/test`、`backend-full/src/test`、`frontend/src/*.test.ts` 与 `frontend/e2e/`。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-4.0.0.json) [测试与用例矩阵](docs/implementation/第六阶段-测试与用例矩阵.md) [测试追溯矩阵](docs/implementation/测试追溯矩阵.md) [第三轮检查审核清单](docs/implementation/第三轮检查审核清单.md)
 
 ## 运行
 
@@ -164,6 +164,14 @@ VITE_API_BASE_URL=/course-api VITE_IDENTITY_BASE_URL=http://113.44.144.119 VITE_
 ```
 
 老师仓库版本和补丁位于 `integrations/course-project-mgt/`。`rbac-integration` profile 接入教师和学生登录、各自的课程、教师目录、学期维护和课程审核。课程后端按本地工号或学号调用平台的 `POST /auth/login`。课程前端按 `VITE_IDENTITY_BASE_URL` 直连平台查询菜单许可与部门目录。
+
+## 第三轮线上验收证据（2026-12-20 归档）
+
+- Swarm 三节点与七项服务：`docs/implementation/deployment-v4.0.0.json`（`db`、`mongo`、`redis`、`rbac`、`full`、`course`、`web` 均 `1/1`，平台/课程/文档/覆盖率入口 HTTP 200）。
+- 菜单对应 Logback：`docs/implementation/menu-layer-log-v4.0.0.txt`（登录、`/auth/me`、用户、角色、部门、业务系统、约束、审计请求均记录对应 Controller 层日志）。
+- Redis 授权缓存：`docs/implementation/redis-cache-v4.0.0.txt`（版本键 `rbac:authz:cv`/`uv:{userId}` 与带 TTL 的 `rbac:cache:v1:perm:*`、`roles:*`）。
+- MongoDB 审计读写：`docs/implementation/mongo-audit-v4.0.0.json`（登录成功与拒绝记录，Mongo audit_log 经 `/api/audit-logs` 读取）。
+- 发布与核对清单：`docs/implementation/第三轮检查审核清单.md`。线上当前运行镜像早于本轮 `department_role`/树状授权/38 项接口改动，正式发布时按 `deploy/README.md` 重建镜像并同步 Apifox 公开文档。
 
 ## 部署与设计交付
 

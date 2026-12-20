@@ -25,13 +25,39 @@ public interface RoleJpaRepository extends JpaRepository<RoleEntity, Long> {
   Optional<RoleEntity> lockById(Long id);
 
   /**
-   * 按部门筛选持久化记录.
+   * 按部门可分配范围筛选角色，按编号升序.
    *
-   * @param departmentId 所属部门编号
+   * @param departmentId 部门编号
    * @param pageable JPA 分页及排序条件
    * @return 包含当前页记录及总数的分页结果
    */
-  Page<RoleEntity> findByDepartmentId(Long departmentId, Pageable pageable);
+  @Query(
+      value =
+          """
+          select r from RoleEntity r
+          where r.id in (
+            select link.id.roleId from DepartmentRoleEntity link
+            where link.id.departmentId = :departmentId
+          )
+          order by r.id
+          """,
+      countQuery =
+          """
+          select count(r) from RoleEntity r
+          where r.id in (
+            select link.id.roleId from DepartmentRoleEntity link
+            where link.id.departmentId = :departmentId
+          )
+          """)
+  Page<RoleEntity> findAssignableToDepartment(Long departmentId, Pageable pageable);
+
+  /**
+   * 判断角色名称是否已存在.
+   *
+   * @param name 角色名称
+   * @return 已存在时为 true
+   */
+  boolean existsByName(String name);
 
   /**
    * 按编号集合取角色并按编号升序排列.

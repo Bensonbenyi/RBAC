@@ -70,7 +70,8 @@ public class StructuredRoleService implements RoleUseCase {
    */
   private Data.Role scoped(Data.Identity actor, Long id) {
     Data.Role role = store.role(id);
-    access.scope(actor, role.departmentId());
+    access.requireRoleAssignable(
+        actor, id, store.roleAssignableToDepartment(actor.departmentId(), id));
     return role;
   }
 
@@ -310,7 +311,7 @@ public class StructuredRoleService implements RoleUseCase {
                 violation == null ? AuditEventTypes.SUCCESS : AuditEventTypes.DENY)
             .actor(actor.userId(), store.user(actor.userId()).username(), actor.departmentId())
             .targetSystem(actor.systemKey())
-            .scope(role.departmentId())
+            .scope(actor.departmentId())
             .action(add ? "grantPermission" : "revokePermission")
             .target("ROLE_PERMISSION", role.id() + ":" + permissionId)
             .changes(Map.of("permissionIds", before), Map.of("permissionIds", after))

@@ -152,6 +152,7 @@ abstract class ContractFixture {
                     "RbacConstraintEntity",
                     "LoginSessionEntity",
                     "RoleInheritanceEntity",
+                    "DepartmentRoleEntity",
                     "UserRoleEntity",
                     "RolePermissionEntity",
                     "PermissionEntity",

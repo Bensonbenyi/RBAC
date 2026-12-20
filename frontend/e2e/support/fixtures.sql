@@ -14,18 +14,24 @@ INSERT INTO app_user(username, name, phone, department_id) VALUES
     ('boundary-max', '最大号段', '19999999999', @dept),
     ('limited', '受限用户', '13800000000', @dept);
 
-INSERT INTO `role`(name, department_id) VALUES
-    ('最小号段', @dept),
-    ('最大号段', @dept),
-    ('受限角色', @dept),
-    ('继承上级', @dept),
-    ('继承基础', @dept),
-    ('外部门角色', @other_dept);
+INSERT INTO `role`(name) VALUES
+    ('最小号段'),
+    ('最大号段'),
+    ('受限角色'),
+    ('继承上级'),
+    ('继承基础'),
+    ('外部门角色');
+
+INSERT INTO department_role(department_id, role_id)
+SELECT @dept, r.id FROM `role` r
+WHERE r.name IN ('最小号段', '最大号段', '受限角色', '继承上级', '继承基础');
+INSERT INTO department_role(department_id, role_id)
+SELECT @other_dept, r.id FROM `role` r WHERE r.name = '外部门角色';
 
 INSERT INTO user_role(user_id, role_id)
 SELECT u.id, r.id
 FROM app_user u
-JOIN `role` r ON r.department_id = u.department_id
+JOIN `role` r
 WHERE (u.username = 'boundary-min' AND r.name = '最小号段')
    OR (u.username = 'boundary-max' AND r.name = '最大号段')
    OR (u.username = 'limited' AND r.name = '受限角色')
@@ -51,10 +57,12 @@ SELECT CONCAT('bulk-user-', LPAD(n, 2, '0')),
 FROM seq;
 
 -- 24 个批量角色：本部门共 33 个角色，第一页 20 个、第二页 13 个。
-INSERT INTO `role`(name, department_id)
+INSERT INTO `role`(name)
 WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 24)
-SELECT CONCAT('批量角色', LPAD(n, 2, '0')), @dept
+SELECT CONCAT('批量角色', LPAD(n, 2, '0'))
 FROM seq;
+INSERT INTO department_role(department_id, role_id)
+SELECT @dept, r.id FROM `role` r WHERE r.name LIKE '批量角色%';
 
 -- 没有权限的空业务系统，用于权限目录的空列表边界。
 INSERT INTO business_system(system_key, name) VALUES ('empty-system', '空目录系统');

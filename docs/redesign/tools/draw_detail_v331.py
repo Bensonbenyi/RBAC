@@ -43,7 +43,7 @@ def pack(d,name,x,y,w,body,h=None):
 
 FIELDS={
  'User':[('id','Long'),('username','String'),('name','String'),('phone','String'),('departmentId','Long')],
- 'Role':[('id','Long'),('name','String'),('departmentId','Long')],
+ 'Role':[('id','Long'),('name','String')],
  'Department':[('id','Long'),('name','String'),('parentId','Long')],
  'System':[('id','Long'),('systemKey','String'),('name','String')],
  'Permission':[('id','Long'),('systemId','Long'),('code','String'),('name','String')]}
@@ -54,7 +54,7 @@ METHODS = {
  'Permission':['list']}
 STORE={
  'User':['users','user','userRoles','assignRole','revokeRole'],
- 'Role':['roles','role','createRole','renameRole','deleteRole','rolePermissions','grantPermission','revokePermission'],
+ 'Role':['roles','role','createRole','roleAssignableToDepartment','renameRole','deleteRole','rolePermissions','grantPermission','revokePermission'],
  'Department':['departments','department'],
  'System':['systems'],
  'Permission':['permissions']}
@@ -62,7 +62,7 @@ REQUEST={
  'User':('ManagementDTOs.AssignRoleDTO',[('roleId','Long')]),
  'Role':('ManagementDTOs.NameDTO',[('name','String')])}
 DOMAIN={
- 'User':([('data','Data.User')],['requireRoleInDepartment']),
+ 'User':([('data','Data.User')],['requireRoleAssignable']),
  'Role':([('data','Data.Role')],['requireBaseRole'])}
 
 def classes():
@@ -107,7 +107,7 @@ def classes():
 
 def domain():
  d=D('domain','DDD 领域对象类图',1000,980)
- user=cls(d,'User',35,105,430,['requireRoleInDepartment'],DOMAIN['User'][0],stereo='aggregate root')
+ user=cls(d,'User',35,105,430,['requireRoleAssignable'],DOMAIN['User'][0],stereo='aggregate root')
  role=cls(d,'Role',535,105,430,['requireBaseRole'],DOMAIN['Role'][0],stereo='aggregate root')
  ud=cls(d,'Data.User',35,360,430,attrs=FIELDS['User'],stereo='record')
  rd=cls(d,'Data.Role',535,360,430,attrs=FIELDS['Role'],stereo='record')
@@ -116,7 +116,7 @@ def domain():
  ref(d,role,rd,[(750,bottom(role)),(750,360)],'data')
  dep(d,user,rd,[(465,212),(500,212),(500,420),(535,420)])
  dep(d,role,graph,[(965,210),(985,210),(985,720),(965,720)])
- note(d,35,820,930,['User 校验角色所属部门。Role 校验基础角色归属并委托无环规则。','应用服务通过 EffectiveAccessStore 取得可达集合后调用领域对象。'])
+ note(d,35,820,930,['User 校验角色在部门可分配集合内。Role 校验基础角色可分配性并委托无环规则。','应用服务通过 ManagementStore 查询 department_role，并从 EffectiveAccessStore 取得可达集合。'])
 
 
 def overall_classes():
@@ -339,8 +339,8 @@ def persistence():
  note(d,30,925,1100,['三个适配器委托给 Spring Data JPA 仓储。有效授权查询逐层读取基础角色。'])
  for stem,title,steps in [
  ('adapter-insert','JPA 角色适配器 新建顺序图',[
-  (0,1,'createRole(departmentId, name)'),(1,2,'save(new RoleEntity(...))'),
-  (2,1,'带生成编号的 RoleEntity'),(1,0,'返回 Data.Role')]),
+  (0,1,'createRole(departmentId, name)'),(1,2,'save(new RoleEntity(name))'),(1,2,'save(new DepartmentRoleEntity(departmentId, id))'),
+  (2,1,'生成编号'),(1,0,'返回 Data.Role')]),
  ('adapter-update','JPA 角色适配器 更新顺序图',[
   (0,1,'renameRole(id, name)'),(1,2,'findById(id)'),(2,1,'事务内受管 RoleEntity'),
   (1,1,'role.rename(name)'),(1,0,'返回；提交时同步实体')]),
@@ -368,7 +368,7 @@ def relations():
   dep(d,r,rp,[(265,bottom(r)+5),(265,890)],True)
   ref(d,s,st,[(855,bottom(s)+5),(855,890)],'store')
   ref(d,r,st,[(505,570),(565,570),(565,820),(770,820),(770,890)],'store')
-  note(d,30,1240,1050,['用户角色和角色权限分别由两张 M:N 关联表保存；角色归属一个部门。',('DDD User 校验角色分配，应用服务保存直接关联。' if mode=='ddd' else '结构化服务检查权限、范围和对象存在性，数据库约束拒绝重复分配。'),'RoleController 通过 RoleUseCase 调用角色权限方法，详见角色模块类图。'])
+  note(d,30,1240,1050,['用户角色和角色权限分别由两张 M:N 关联表保存；部门经 department_role 定义可分配角色。',('DDD User 校验角色分配，应用服务保存直接关联。' if mode=='ddd' else '结构化服务检查权限、范围和对象存在性，数据库约束拒绝重复分配。'),'RoleController 通过 RoleUseCase 调用角色权限方法，详见角色模块类图。'])
 
 
 def common_sequences():

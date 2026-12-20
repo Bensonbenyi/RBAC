@@ -50,4 +50,4 @@ def classes():
   effective=cls(d,'EffectiveAccessStore',540,910,420,['reachableRoles','effectiveRolePermissions'],interface=True)
   dep(d,svc,graph,[(250,svc[1]['top']+svc[1]['height']),(250,910)])
   ref(d,svc,effective,[(460,625),(500,625),(500,845),(750,845),(750,910)])
-  note(d,40,1190,920,['高级角色继承基础角色，允许多级、多路径；同部门无环。','环路检查与有效权限查询共用继承遍历。'])
+  note(d,40,1190,920,['高级角色继承基础角色，允许多级、多路径；同一部门可分配范围内无环。','环路检查与有效权限查询共用继承遍历。'])

@@ -32,7 +32,7 @@
               "fontColor": "#000000",
               "fillColor": "#ffffff",
               "font": "PingFang SC;26;1",
-              "left": 242.0,
+              "left": 452.0,
               "top": 14,
               "width": 416,
               "height": 34,
@@ -976,8 +976,170 @@
               "height": 10
             },
             {
-              "_type": "RectangleView",
+              "_type": "FreelineEdgeView",
               "_id": "relational-v33-58",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "412:145;870:145;870:360;900:360",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-59",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "421.0:137.0;421.0:153.0",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-60",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "431.0:137.0;431.0:153.0",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-61",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "900.0:369.0;881.0:360.0;900.0:351.0",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "EllipseView",
+              "_id": "relational-v33-62",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "left": 863.0,
+              "top": 355.0,
+              "width": 10,
+              "height": 10
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-63",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "412:400;900:400",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-64",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "421.0:392.0;421.0:408.0",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-65",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "431.0:392.0;431.0:408.0",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-66",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "900.0:409.0;881.0:400.0;900.0:391.0",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "EllipseView",
+              "_id": "relational-v33-67",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "left": 863.0,
+              "top": 395.0,
+              "width": 10,
+              "height": 10
+            },
+            {
+              "_type": "RectangleView",
+              "_id": "relational-v33-68",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -994,7 +1156,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-59",
+              "_id": "relational-v33-69",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1015,7 +1177,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-60",
+              "_id": "relational-v33-70",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1036,7 +1198,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-61",
+              "_id": "relational-v33-71",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1052,7 +1214,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-62",
+              "_id": "relational-v33-72",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1073,7 +1235,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-63",
+              "_id": "relational-v33-73",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1094,7 +1256,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-64",
+              "_id": "relational-v33-74",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1115,7 +1277,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-65",
+              "_id": "relational-v33-75",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1131,7 +1293,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-66",
+              "_id": "relational-v33-76",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1152,7 +1314,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-67",
+              "_id": "relational-v33-77",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1173,7 +1335,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-68",
+              "_id": "relational-v33-78",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1194,7 +1356,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-69",
+              "_id": "relational-v33-79",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1210,7 +1372,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-70",
+              "_id": "relational-v33-80",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1231,7 +1393,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-71",
+              "_id": "relational-v33-81",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1252,7 +1414,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-72",
+              "_id": "relational-v33-82",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1273,7 +1435,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-73",
+              "_id": "relational-v33-83",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1289,7 +1451,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-74",
+              "_id": "relational-v33-84",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1310,7 +1472,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-75",
+              "_id": "relational-v33-85",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1331,7 +1493,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-76",
+              "_id": "relational-v33-86",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1352,7 +1514,7 @@
             },
             {
               "_type": "RectangleView",
-              "_id": "relational-v33-77",
+              "_id": "relational-v33-87",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1369,7 +1531,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-78",
+              "_id": "relational-v33-88",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1390,7 +1552,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-79",
+              "_id": "relational-v33-89",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1411,7 +1573,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-80",
+              "_id": "relational-v33-90",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1427,7 +1589,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-81",
+              "_id": "relational-v33-91",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1448,7 +1610,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-82",
+              "_id": "relational-v33-92",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1469,7 +1631,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-83",
+              "_id": "relational-v33-93",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1490,7 +1652,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-84",
+              "_id": "relational-v33-94",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1506,7 +1668,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-85",
+              "_id": "relational-v33-95",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1527,7 +1689,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-86",
+              "_id": "relational-v33-96",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1548,7 +1710,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-87",
+              "_id": "relational-v33-97",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1569,7 +1731,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-88",
+              "_id": "relational-v33-98",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1585,7 +1747,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-89",
+              "_id": "relational-v33-99",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1606,7 +1768,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-90",
+              "_id": "relational-v33-100",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1627,7 +1789,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-91",
+              "_id": "relational-v33-101",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1648,7 +1810,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-92",
+              "_id": "relational-v33-102",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1664,7 +1826,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-93",
+              "_id": "relational-v33-103",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1685,7 +1847,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-94",
+              "_id": "relational-v33-104",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1706,7 +1868,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-95",
+              "_id": "relational-v33-105",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1727,7 +1889,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-96",
+              "_id": "relational-v33-106",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1743,7 +1905,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-97",
+              "_id": "relational-v33-107",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1764,7 +1926,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-98",
+              "_id": "relational-v33-108",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1785,7 +1947,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-99",
+              "_id": "relational-v33-109",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1806,7 +1968,7 @@
             },
             {
               "_type": "RectangleView",
-              "_id": "relational-v33-100",
+              "_id": "relational-v33-110",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1819,11 +1981,11 @@
               "left": 52,
               "top": 313,
               "width": 360,
-              "height": 164
+              "height": 139
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-101",
+              "_id": "relational-v33-111",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1844,7 +2006,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-102",
+              "_id": "relational-v33-112",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1865,7 +2027,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-103",
+              "_id": "relational-v33-113",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1881,7 +2043,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-104",
+              "_id": "relational-v33-114",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1902,7 +2064,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-105",
+              "_id": "relational-v33-115",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1923,7 +2085,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-106",
+              "_id": "relational-v33-116",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1944,7 +2106,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-107",
+              "_id": "relational-v33-117",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1960,7 +2122,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-108",
+              "_id": "relational-v33-118",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -1981,7 +2143,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-109",
+              "_id": "relational-v33-119",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2002,7 +2164,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-110",
+              "_id": "relational-v33-120",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2023,7 +2185,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-111",
+              "_id": "relational-v33-121",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2039,7 +2201,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-112",
+              "_id": "relational-v33-122",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2060,7 +2222,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-113",
+              "_id": "relational-v33-123",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2081,7 +2243,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-114",
+              "_id": "relational-v33-124",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2102,7 +2264,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-115",
+              "_id": "relational-v33-125",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2118,7 +2280,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-116",
+              "_id": "relational-v33-126",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2129,59 +2291,17 @@
               "fillColor": "#ffffff",
               "font": "PingFang SC;16;0",
               "left": 62,
-              "top": 427,
-              "width": 208,
+              "top": 428,
+              "width": 128,
               "height": 24,
-              "text": "department_id",
+              "text": "唯一（name）",
               "wordWrap": false,
               "horzAlign": 0,
               "vertAlign": 5
             },
             {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-117",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 200,
-              "top": 427,
-              "width": 96,
-              "height": 24,
-              "text": "BIGINT",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-118",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 327,
-              "top": 427,
-              "width": 80,
-              "height": 24,
-              "text": "FK NN",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "FreelineEdgeView",
-              "_id": "relational-v33-119",
+              "_type": "RectangleView",
+              "_id": "relational-v33-127",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2191,13 +2311,35 @@
               "fontColor": "#000000",
               "fillColor": "#ffffff",
               "font": "PingFang SC;18;0",
-              "points": "52:450;412:450",
-              "lineStyle": 1,
-              "lineMode": 0
+              "left": 900,
+              "top": 313,
+              "width": 360,
+              "height": 112
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-120",
+              "_id": "relational-v33-128",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;20;1",
+              "left": 910,
+              "top": 319,
+              "width": 300,
+              "height": 28,
+              "text": "department_role",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-129",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2207,18 +2349,255 @@
               "fontColor": "#000000",
               "fillColor": "#ffffff",
               "font": "PingFang SC;16;0",
-              "left": 62,
-              "top": 453,
-              "width": 368,
+              "left": 1157.0,
+              "top": 323,
+              "width": 112,
               "height": 24,
-              "text": "唯一（department_id, name）",
+              "text": "部门可分配角色",
+              "wordWrap": false,
+              "horzAlign": 2,
+              "vertAlign": 5
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-130",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "900:348;1260:348",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-131",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;1",
+              "left": 910,
+              "top": 352,
+              "width": 60,
+              "height": 24,
+              "text": "字段",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-132",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;1",
+              "left": 1048,
+              "top": 352,
+              "width": 128,
+              "height": 24,
+              "text": "MySQL 类型",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-133",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;1",
+              "left": 1175,
+              "top": 352,
+              "width": 60,
+              "height": 24,
+              "text": "约束",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-134",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "900:375;1260:375",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-135",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 910,
+              "top": 377,
+              "width": 208,
+              "height": 24,
+              "text": "department_id",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-136",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 1048,
+              "top": 377,
+              "width": 96,
+              "height": 24,
+              "text": "BIGINT",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-137",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 1175,
+              "top": 377,
+              "width": 128,
+              "height": 24,
+              "text": "PK FK NN",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-138",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "900:400;1260:400",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-139",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 910,
+              "top": 402,
+              "width": 112,
+              "height": 24,
+              "text": "role_id",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-140",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 1048,
+              "top": 402,
+              "width": 96,
+              "height": 24,
+              "text": "BIGINT",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-141",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 1175,
+              "top": 402,
+              "width": 128,
+              "height": 24,
+              "text": "PK FK NN",
               "wordWrap": false,
               "horzAlign": 0,
               "vertAlign": 5
             },
             {
               "_type": "RectangleView",
-              "_id": "relational-v33-121",
+              "_id": "relational-v33-142",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2235,7 +2614,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-122",
+              "_id": "relational-v33-143",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2256,7 +2635,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-123",
+              "_id": "relational-v33-144",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2277,7 +2656,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-124",
+              "_id": "relational-v33-145",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2293,7 +2672,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-125",
+              "_id": "relational-v33-146",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2314,7 +2693,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-126",
+              "_id": "relational-v33-147",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2335,7 +2714,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-127",
+              "_id": "relational-v33-148",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2356,7 +2735,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-128",
+              "_id": "relational-v33-149",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2372,7 +2751,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-129",
+              "_id": "relational-v33-150",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2393,7 +2772,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-130",
+              "_id": "relational-v33-151",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2414,7 +2793,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-131",
+              "_id": "relational-v33-152",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2435,7 +2814,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-132",
+              "_id": "relational-v33-153",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2451,7 +2830,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-133",
+              "_id": "relational-v33-154",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2472,7 +2851,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-134",
+              "_id": "relational-v33-155",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2493,7 +2872,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-135",
+              "_id": "relational-v33-156",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2514,7 +2893,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-136",
+              "_id": "relational-v33-157",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2530,7 +2909,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-137",
+              "_id": "relational-v33-158",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2551,7 +2930,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-138",
+              "_id": "relational-v33-159",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2572,7 +2951,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-139",
+              "_id": "relational-v33-160",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2593,7 +2972,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-140",
+              "_id": "relational-v33-161",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2609,7 +2988,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-141",
+              "_id": "relational-v33-162",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2630,7 +3009,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-142",
+              "_id": "relational-v33-163",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2651,7 +3030,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-143",
+              "_id": "relational-v33-164",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2672,7 +3051,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-144",
+              "_id": "relational-v33-165",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2688,7 +3067,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-145",
+              "_id": "relational-v33-166",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2709,7 +3088,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-146",
+              "_id": "relational-v33-167",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2730,7 +3109,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-147",
+              "_id": "relational-v33-168",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2751,7 +3130,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-148",
+              "_id": "relational-v33-169",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2767,7 +3146,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-149",
+              "_id": "relational-v33-170",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2788,7 +3167,7 @@
             },
             {
               "_type": "RectangleView",
-              "_id": "relational-v33-150",
+              "_id": "relational-v33-171",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2805,7 +3184,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-151",
+              "_id": "relational-v33-172",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2826,7 +3205,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-152",
+              "_id": "relational-v33-173",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2847,7 +3226,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-153",
+              "_id": "relational-v33-174",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2863,7 +3242,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-154",
+              "_id": "relational-v33-175",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2884,7 +3263,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-155",
+              "_id": "relational-v33-176",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2905,7 +3284,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-156",
+              "_id": "relational-v33-177",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2926,7 +3305,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-157",
+              "_id": "relational-v33-178",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2942,7 +3321,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-158",
+              "_id": "relational-v33-179",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2963,7 +3342,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-159",
+              "_id": "relational-v33-180",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -2984,7 +3363,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-160",
+              "_id": "relational-v33-181",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3005,7 +3384,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-161",
+              "_id": "relational-v33-182",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3021,7 +3400,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-162",
+              "_id": "relational-v33-183",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3042,7 +3421,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-163",
+              "_id": "relational-v33-184",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3063,7 +3442,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-164",
+              "_id": "relational-v33-185",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3084,7 +3463,7 @@
             },
             {
               "_type": "RectangleView",
-              "_id": "relational-v33-165",
+              "_id": "relational-v33-186",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3101,7 +3480,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-166",
+              "_id": "relational-v33-187",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3122,7 +3501,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-167",
+              "_id": "relational-v33-188",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3143,7 +3522,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-168",
+              "_id": "relational-v33-189",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3159,7 +3538,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-169",
+              "_id": "relational-v33-190",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3180,7 +3559,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-170",
+              "_id": "relational-v33-191",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3201,7 +3580,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-171",
+              "_id": "relational-v33-192",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3222,7 +3601,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-172",
+              "_id": "relational-v33-193",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3238,7 +3617,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-173",
+              "_id": "relational-v33-194",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3259,7 +3638,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-174",
+              "_id": "relational-v33-195",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3280,7 +3659,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-175",
+              "_id": "relational-v33-196",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3301,7 +3680,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-176",
+              "_id": "relational-v33-197",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3317,7 +3696,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-177",
+              "_id": "relational-v33-198",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3338,7 +3717,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-178",
+              "_id": "relational-v33-199",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3359,7 +3738,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-179",
+              "_id": "relational-v33-200",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3380,7 +3759,7 @@
             },
             {
               "_type": "RectangleView",
-              "_id": "relational-v33-180",
+              "_id": "relational-v33-201",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3397,7 +3776,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-181",
+              "_id": "relational-v33-202",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3418,7 +3797,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-182",
+              "_id": "relational-v33-203",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3439,7 +3818,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-183",
+              "_id": "relational-v33-204",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3455,7 +3834,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-184",
+              "_id": "relational-v33-205",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3476,7 +3855,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-185",
+              "_id": "relational-v33-206",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3497,7 +3876,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-186",
+              "_id": "relational-v33-207",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3518,7 +3897,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-187",
+              "_id": "relational-v33-208",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3534,7 +3913,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-188",
+              "_id": "relational-v33-209",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3555,7 +3934,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-189",
+              "_id": "relational-v33-210",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3576,7 +3955,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-190",
+              "_id": "relational-v33-211",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3597,7 +3976,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-191",
+              "_id": "relational-v33-212",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3613,7 +3992,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-192",
+              "_id": "relational-v33-213",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3634,7 +4013,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-193",
+              "_id": "relational-v33-214",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3655,7 +4034,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-194",
+              "_id": "relational-v33-215",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3676,7 +4055,7 @@
             },
             {
               "_type": "RectangleView",
-              "_id": "relational-v33-195",
+              "_id": "relational-v33-216",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3693,7 +4072,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-196",
+              "_id": "relational-v33-217",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3714,7 +4093,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-197",
+              "_id": "relational-v33-218",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3735,7 +4114,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-198",
+              "_id": "relational-v33-219",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3751,7 +4130,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-199",
+              "_id": "relational-v33-220",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3772,7 +4151,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-200",
+              "_id": "relational-v33-221",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3793,7 +4172,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-201",
+              "_id": "relational-v33-222",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3814,7 +4193,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-202",
+              "_id": "relational-v33-223",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3830,7 +4209,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-203",
+              "_id": "relational-v33-224",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3851,7 +4230,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-204",
+              "_id": "relational-v33-225",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3872,7 +4251,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-205",
+              "_id": "relational-v33-226",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3893,7 +4272,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "relational-v33-206",
+              "_id": "relational-v33-227",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3909,7 +4288,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-207",
+              "_id": "relational-v33-228",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -3930,418 +4309,6 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-208",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 636,
-              "top": 854,
-              "width": 96,
-              "height": 24,
-              "text": "BIGINT",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-209",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 763,
-              "top": 854,
-              "width": 80,
-              "height": 24,
-              "text": "FK NN",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "FreelineEdgeView",
-              "_id": "relational-v33-210",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;18;0",
-              "points": "488:877;848:877",
-              "lineStyle": 1,
-              "lineMode": 0
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-211",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 498,
-              "top": 879,
-              "width": 64,
-              "height": 24,
-              "text": "code",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-212",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 636,
-              "top": 879,
-              "width": 192,
-              "height": 24,
-              "text": "VARCHAR(100)",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-213",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 763,
-              "top": 879,
-              "width": 60,
-              "height": 24,
-              "text": "NN",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "FreelineEdgeView",
-              "_id": "relational-v33-214",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;18;0",
-              "points": "488:902;848:902",
-              "lineStyle": 1,
-              "lineMode": 0
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-215",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 498,
-              "top": 904,
-              "width": 64,
-              "height": 24,
-              "text": "name",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-216",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 636,
-              "top": 904,
-              "width": 192,
-              "height": 24,
-              "text": "VARCHAR(100)",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-217",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 763,
-              "top": 904,
-              "width": 60,
-              "height": 24,
-              "text": "NN",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "FreelineEdgeView",
-              "_id": "relational-v33-218",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;18;0",
-              "points": "488:927;848:927",
-              "lineStyle": 1,
-              "lineMode": 0
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-219",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 498,
-              "top": 930,
-              "width": 304,
-              "height": 24,
-              "text": "唯一（system_id, code）",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "RectangleView",
-              "_id": "relational-v33-220",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;18;0",
-              "left": 488,
-              "top": 1020,
-              "width": 360,
-              "height": 164
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-221",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;20;1",
-              "left": 498,
-              "top": 1026,
-              "width": 300,
-              "height": 28,
-              "text": "business_system",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-222",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 769.0,
-              "top": 1030,
-              "width": 64,
-              "height": 24,
-              "text": "业务系统",
-              "wordWrap": false,
-              "horzAlign": 2,
-              "vertAlign": 5
-            },
-            {
-              "_type": "FreelineEdgeView",
-              "_id": "relational-v33-223",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;18;0",
-              "points": "488:1055;848:1055",
-              "lineStyle": 1,
-              "lineMode": 0
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-224",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;1",
-              "left": 498,
-              "top": 1059,
-              "width": 60,
-              "height": 24,
-              "text": "字段",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-225",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;1",
-              "left": 636,
-              "top": 1059,
-              "width": 128,
-              "height": 24,
-              "text": "MySQL 类型",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-226",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;1",
-              "left": 763,
-              "top": 1059,
-              "width": 60,
-              "height": 24,
-              "text": "约束",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "FreelineEdgeView",
-              "_id": "relational-v33-227",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;18;0",
-              "points": "488:1082;848:1082",
-              "lineStyle": 1,
-              "lineMode": 0
-            },
-            {
-              "_type": "UMLTextView",
-              "_id": "relational-v33-228",
-              "_parent": {
-                "$ref": "relational-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;16;0",
-              "left": 498,
-              "top": 1084,
-              "width": 60,
-              "height": 24,
-              "text": "id",
-              "wordWrap": false,
-              "horzAlign": 0,
-              "vertAlign": 5
-            },
-            {
-              "_type": "UMLTextView",
               "_id": "relational-v33-229",
               "_parent": {
                 "$ref": "relational-v33"
@@ -4353,7 +4320,7 @@
               "fillColor": "#ffffff",
               "font": "PingFang SC;16;0",
               "left": 636,
-              "top": 1084,
+              "top": 854,
               "width": 96,
               "height": 24,
               "text": "BIGINT",
@@ -4374,10 +4341,10 @@
               "fillColor": "#ffffff",
               "font": "PingFang SC;16;0",
               "left": 763,
-              "top": 1084,
+              "top": 854,
               "width": 80,
               "height": 24,
-              "text": "PK NN",
+              "text": "FK NN",
               "wordWrap": false,
               "horzAlign": 0,
               "vertAlign": 5
@@ -4394,7 +4361,7 @@
               "fontColor": "#000000",
               "fillColor": "#ffffff",
               "font": "PingFang SC;18;0",
-              "points": "488:1107;848:1107",
+              "points": "488:877;848:877",
               "lineStyle": 1,
               "lineMode": 0
             },
@@ -4411,10 +4378,10 @@
               "fillColor": "#ffffff",
               "font": "PingFang SC;16;0",
               "left": 498,
-              "top": 1109,
-              "width": 160,
+              "top": 879,
+              "width": 64,
               "height": 24,
-              "text": "system_key",
+              "text": "code",
               "wordWrap": false,
               "horzAlign": 0,
               "vertAlign": 5
@@ -4432,10 +4399,10 @@
               "fillColor": "#ffffff",
               "font": "PingFang SC;16;0",
               "left": 636,
-              "top": 1109,
-              "width": 176,
+              "top": 879,
+              "width": 192,
               "height": 24,
-              "text": "VARCHAR(64)",
+              "text": "VARCHAR(100)",
               "wordWrap": false,
               "horzAlign": 0,
               "vertAlign": 5
@@ -4453,7 +4420,7 @@
               "fillColor": "#ffffff",
               "font": "PingFang SC;16;0",
               "left": 763,
-              "top": 1109,
+              "top": 879,
               "width": 60,
               "height": 24,
               "text": "NN",
@@ -4473,7 +4440,7 @@
               "fontColor": "#000000",
               "fillColor": "#ffffff",
               "font": "PingFang SC;18;0",
-              "points": "488:1132;848:1132",
+              "points": "488:902;848:902",
               "lineStyle": 1,
               "lineMode": 0
             },
@@ -4490,7 +4457,7 @@
               "fillColor": "#ffffff",
               "font": "PingFang SC;16;0",
               "left": 498,
-              "top": 1134,
+              "top": 904,
               "width": 64,
               "height": 24,
               "text": "name",
@@ -4511,7 +4478,7 @@
               "fillColor": "#ffffff",
               "font": "PingFang SC;16;0",
               "left": 636,
-              "top": 1134,
+              "top": 904,
               "width": 192,
               "height": 24,
               "text": "VARCHAR(100)",
@@ -4532,7 +4499,7 @@
               "fillColor": "#ffffff",
               "font": "PingFang SC;16;0",
               "left": 763,
-              "top": 1134,
+              "top": 904,
               "width": 60,
               "height": 24,
               "text": "NN",
@@ -4552,13 +4519,425 @@
               "fontColor": "#000000",
               "fillColor": "#ffffff",
               "font": "PingFang SC;18;0",
-              "points": "488:1157;848:1157",
+              "points": "488:927;848:927",
               "lineStyle": 1,
               "lineMode": 0
             },
             {
               "_type": "UMLTextView",
               "_id": "relational-v33-240",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 498,
+              "top": 930,
+              "width": 304,
+              "height": 24,
+              "text": "唯一（system_id, code）",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "RectangleView",
+              "_id": "relational-v33-241",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "left": 488,
+              "top": 1020,
+              "width": 360,
+              "height": 164
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-242",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;20;1",
+              "left": 498,
+              "top": 1026,
+              "width": 300,
+              "height": 28,
+              "text": "business_system",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-243",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 769.0,
+              "top": 1030,
+              "width": 64,
+              "height": 24,
+              "text": "业务系统",
+              "wordWrap": false,
+              "horzAlign": 2,
+              "vertAlign": 5
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-244",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "488:1055;848:1055",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-245",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;1",
+              "left": 498,
+              "top": 1059,
+              "width": 60,
+              "height": 24,
+              "text": "字段",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-246",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;1",
+              "left": 636,
+              "top": 1059,
+              "width": 128,
+              "height": 24,
+              "text": "MySQL 类型",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-247",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;1",
+              "left": 763,
+              "top": 1059,
+              "width": 60,
+              "height": 24,
+              "text": "约束",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-248",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "488:1082;848:1082",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-249",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 498,
+              "top": 1084,
+              "width": 60,
+              "height": 24,
+              "text": "id",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-250",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 636,
+              "top": 1084,
+              "width": 96,
+              "height": 24,
+              "text": "BIGINT",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-251",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 763,
+              "top": 1084,
+              "width": 80,
+              "height": 24,
+              "text": "PK NN",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-252",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "488:1107;848:1107",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-253",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 498,
+              "top": 1109,
+              "width": 160,
+              "height": 24,
+              "text": "system_key",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-254",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 636,
+              "top": 1109,
+              "width": 176,
+              "height": 24,
+              "text": "VARCHAR(64)",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-255",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 763,
+              "top": 1109,
+              "width": 60,
+              "height": 24,
+              "text": "NN",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-256",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "488:1132;848:1132",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-257",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 498,
+              "top": 1134,
+              "width": 64,
+              "height": 24,
+              "text": "name",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-258",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 636,
+              "top": 1134,
+              "width": 192,
+              "height": 24,
+              "text": "VARCHAR(100)",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-259",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;16;0",
+              "left": 763,
+              "top": 1134,
+              "width": 60,
+              "height": 24,
+              "text": "NN",
+              "wordWrap": false,
+              "horzAlign": 0,
+              "vertAlign": 5
+            },
+            {
+              "_type": "FreelineEdgeView",
+              "_id": "relational-v33-260",
+              "_parent": {
+                "$ref": "relational-v33"
+              },
+              "parentStyle": false,
+              "showShadow": false,
+              "lineColor": "#000000",
+              "fontColor": "#000000",
+              "fillColor": "#ffffff",
+              "font": "PingFang SC;18;0",
+              "points": "488:1157;848:1157",
+              "lineStyle": 1,
+              "lineMode": 0
+            },
+            {
+              "_type": "UMLTextView",
+              "_id": "relational-v33-261",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -4579,7 +4958,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-241",
+              "_id": "relational-v33-262",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -4600,7 +4979,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-242",
+              "_id": "relational-v33-263",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -4621,7 +5000,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-243",
+              "_id": "relational-v33-264",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -4642,7 +5021,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-244",
+              "_id": "relational-v33-265",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -4663,7 +5042,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-245",
+              "_id": "relational-v33-266",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -4684,7 +5063,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "relational-v33-246",
+              "_id": "relational-v33-267",
               "_parent": {
                 "$ref": "relational-v33"
               },
@@ -4698,7 +5077,7 @@
               "top": 1138,
               "width": 238,
               "height": 25,
-              "text": "八张业务表和一张技术会话表。",
+              "text": "九张业务表和一张技术会话表。",
               "wordWrap": false,
               "horzAlign": 0,
               "vertAlign": 5

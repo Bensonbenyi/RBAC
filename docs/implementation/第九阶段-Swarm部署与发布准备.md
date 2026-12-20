@@ -31,14 +31,14 @@ Flyway 迁移 V10（`rbac_constraint` 与权限）、V11（密码哈希、密文
 
 | 检查 | 结果 |
 | --- | --- |
-| `./tooling/test.sh` | 通过；`backend` 268 项、`rbac-core` 27 项、`backend-full` 58 项测试，三模块行/分支遗漏均为 0；Checkstyle、架构边界、拷贝产物检查通过；前端格式检查、8 项单测与生产构建通过 |
+| `./tooling/test.sh` | 通过；`backend` 273 项、`rbac-core` 31 项、`backend-full` 60 项测试，三模块行/分支遗漏均为 0；Checkstyle、架构边界、拷贝产物检查通过；前端格式检查、8 项单测与生产构建通过 |
 | `./tooling/test-full.sh` | 通过；BlockHound 阻塞告警 0，`rbac-core` 与 `backend-full` 行/分支遗漏均为 0，写入 `docs/implementation/blockhound.txt` |
 | `python3 tooling/write-test-summary.py` | 由 `./tooling/test.sh` 在 4.0.0 实跑后重新生成 `test-summary-4.0.0.json` |
 | `frontend` format:check / test / build | 通过，8 项单测通过 |
 | `python3 tooling/check-architecture.py` | 通过 |
 | `./mvnw -Dmaven.test.skip=true package` | 通过，生成两份 4.0.0 JAR |
 | `python3 tooling/check-copy-artifact.py` | 通过 |
-| `python3 tooling/build-api.py` | 通过，37 项操作、版本 4.0.0 |
+| `python3 tooling/build-api.py` | 通过，38 项操作、版本 4.0.0 |
 | `python3 tooling/check-documents.py` | 通过，写入 `document-check-v4.0.0.json` |
 | 回填验证 SQL | 在 MySQL 8.4 上用 3 条合法约束与 9 条非法约束验证，`invalid_constraint_rows` 准确识别 9 条非法行 |
 

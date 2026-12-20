@@ -129,7 +129,7 @@ class PersistenceComponentsTest {
 
     StepVerifier.create(guard.verifyUserRole(1L, 2L, signer.signUserRole(1L, 2L))).verifyComplete();
     StepVerifier.create(guard.verifyUserRole(1L, 2L, "bad")).expectError(DataIntegrityException.class).verify();
-    StepVerifier.create(guard.verifyUserRoleLink(1L, new Rows.UserRoleLinkRow(2L, signer.signUserRole(1L, 2L), "r", 2L)))
+    StepVerifier.create(guard.verifyUserRoleLink(1L, new Rows.UserRoleLinkRow(2L, signer.signUserRole(1L, 2L), "r")))
         .verifyComplete();
     StepVerifier.create(guard.verifyRolePermission(1L, 2L, signer.signRolePermission(1L, 2L))).verifyComplete();
     StepVerifier.create(guard.verifyRolePermission(1L, 2L, "bad")).expectError(DataIntegrityException.class).verify();
@@ -221,13 +221,13 @@ class PersistenceComponentsTest {
 
   @Test
   void schemaValidatorChecksTablesColumnsAndStops() {
-    schemaCount(10L, "11", true);
-    schemaCount("10", "11", true);
-    schemaCount(10L, "11", false);
-    assertThrows(IllegalStateException.class, () -> schemaCount(9L, "11", true));
+    schemaCount(11L, "11", true);
+    schemaCount("11", "11", true);
+    schemaCount(11L, "11", false);
+    assertThrows(IllegalStateException.class, () -> schemaCount(10L, "11", true));
     assertThrows(IllegalStateException.class, () -> schemaCount(null, "11", true));
-    assertThrows(IllegalStateException.class, () -> schemaCount(10L, 10L, true));
-    assertThrows(IllegalStateException.class, () -> schemaCount(10L, null, true));
+    assertThrows(IllegalStateException.class, () -> schemaCount(11L, 10L, true));
+    assertThrows(IllegalStateException.class, () -> schemaCount(11L, null, true));
   }
 
   @SuppressWarnings({"unchecked", "rawtypes"})

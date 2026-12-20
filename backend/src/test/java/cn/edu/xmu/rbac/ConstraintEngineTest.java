@@ -378,7 +378,7 @@ class ConstraintEngineTest {
     var registry = new ConstraintRegistry(List.of(recorder));
     final var policy = new DefaultRbac2Policy(registry, store, facts);
     final Data.User user = new Data.User(1L, "u", "姓名", "13800000000", 7L);
-    final Data.Role role = new Data.Role(10L, "角色", 7L);
+    final Data.Role role = new Data.Role(10L, "角色");
     when(facts.usersOfRole(10L)).thenReturn(Set.of(1L));
     when(facts.rolesOfPermission(20L)).thenReturn(Set.of(10L));
     when(facts.permissionSystems(Set.of(20L))).thenReturn(Map.of(20L, 9L));

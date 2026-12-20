@@ -43,9 +43,8 @@ public final class ManagementVOs {
    *
    * @param id 目标记录的唯一编号
    * @param name 用于展示的记录名称
-   * @param departmentId 所属部门编号
    */
-  public record RoleVO(String id, String name, String departmentId) {}
+  public record RoleVO(String id, String name) {}
 
   /**
    * 某个业务系统内的权限.
@@ -134,7 +133,7 @@ public final class ManagementVOs {
    * @return 对应接口契约的响应数据
    */
   public static RoleVO role(Data.Role role) {
-    return new RoleVO(role.id().toString(), role.name(), role.departmentId().toString());
+    return new RoleVO(role.id().toString(), role.name());
   }
 
   /**

@@ -86,7 +86,7 @@ public class ReactiveRoleService {
             Mono.zip(
                 authorization
                     .pageRoles(actor.departmentId(), size, (long) page * size)
-                    .map(row -> new Data.Role(row.id(), row.name(), row.departmentId()))
+                    .map(row -> new Data.Role(row.id(), row.name()))
                     .collectList(),
                 authorization.countRoles(actor.departmentId()),
                 (items, total) -> new Data.Page<>(items, page, size, total)));
@@ -102,15 +102,20 @@ public class ReactiveRoleService {
   public Mono<Data.Role> create(Data.Identity actor, Data.Name command) {
     return access
         .require(actor, "role.manage")
-        .then(invalidator.requireWritable())
-        .then(
-            transactions.transactional(
-                authorization
-                    .createRole(actor.departmentId(), command.name())
-                    .map(
-                        id ->
-                            new Data.Role(id, command.name(), actor.departmentId()))))
-        .flatMap(role -> invalidator.bumpCatalog().thenReturn(role));
+        .then(authorization.roleNameExists(command.name()))
+        .flatMap(
+            exists ->
+                exists
+                    ? Mono.error(
+                        new BusinessException(409, "CONFLICT", "存在关联或重复数据"))
+                    : invalidator
+                        .requireWritable()
+                        .then(
+                            transactions.transactional(
+                                authorization
+                                    .createRole(actor.departmentId(), command.name())
+                                    .map(id -> new Data.Role(id, command.name()))))
+                        .flatMap(role -> invalidator.bumpCatalog().thenReturn(role)));
   }
 
   /**
@@ -157,7 +162,13 @@ public class ReactiveRoleService {
     return authorization
         .findRole(id)
         .switchIfEmpty(Mono.error(BusinessException.missing()))
-        .flatMap(role -> access.scope(actor, role.departmentId()).thenReturn(role));
+        .flatMap(
+            role ->
+                authorization
+                    .roleAssignableToDepartment(actor.departmentId(), id)
+                    .flatMap(
+                        assignable ->
+                            access.requireRoleAssignable(actor, id, assignable).thenReturn(role)));
   }
 
   /**
@@ -235,23 +246,27 @@ public class ReactiveRoleService {
         .switchIfEmpty(Mono.error(BusinessException.missing()))
         .flatMap(
             roleRow ->
-                access
-                    .scope(actor, roleRow.departmentId())
-                    .then(
-                        authorization
-                            .lockPermission(permissionId)
-                            .switchIfEmpty(Mono.error(BusinessException.missing())))
+                authorization
+                    .roleAssignableToDepartment(actor.departmentId(), id)
                     .flatMap(
-                        permission ->
-                            currentPermissionIds(id)
+                        assignable ->
+                            access
+                                .requireRoleAssignable(actor, id, assignable)
+                                .then(
+                                    authorization
+                                        .lockPermission(permissionId)
+                                        .switchIfEmpty(Mono.error(BusinessException.missing())))
                                 .flatMap(
-                                    current ->
-                                        applyPermissionChange(
-                                            actor,
-                                            roleRow,
-                                            permission,
-                                            current,
-                                            grant))));
+                                    permission ->
+                                        currentPermissionIds(id)
+                                            .flatMap(
+                                                current ->
+                                                    applyPermissionChange(
+                                                        actor,
+                                                        roleRow,
+                                                        permission,
+                                                        current,
+                                                        grant)))));
   }
 
   /**
@@ -287,7 +302,7 @@ public class ReactiveRoleService {
       PermissionRow permission,
       Set<Long> current,
       boolean grant) {
-    Data.Role dataRole = new Data.Role(role.id(), role.name(), role.departmentId());
+    Data.Role dataRole = new Data.Role(role.id(), role.name());
     ProposedChange change =
         new ProposedChange(
             grant ? ChangeKind.ADD : ChangeKind.REMOVE, role.id(), permission.id());
@@ -324,7 +339,7 @@ public class ReactiveRoleService {
         .then(
             authorization
                 .inheritedRoles(id)
-                .map(row -> new Data.Role(row.id(), row.name(), row.departmentId()))
+                .map(row -> new Data.Role(row.id(), row.name()))
                 .collectList());
   }
 
@@ -477,7 +492,7 @@ public class ReactiveRoleService {
                             violation == null ? AuditEventTypes.SUCCESS : AuditEventTypes.DENY)
                         .actor(actor.userId(), username, actor.departmentId())
                         .targetSystem(actor.systemKey())
-                        .scope(role.departmentId())
+                        .scope(actor.departmentId())
                         .action(grant ? "grantPermission" : "revokePermission")
                         .target("ROLE_PERMISSION", role.id() + ":" + permissionId)
                         .changes(Map.of("permissionIds", before), Map.of("permissionIds", after))

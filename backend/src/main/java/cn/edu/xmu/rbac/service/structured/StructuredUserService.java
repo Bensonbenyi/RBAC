@@ -109,7 +109,8 @@ public class StructuredUserService implements UserUseCase {
     Data.User user = scoped(actor, userId);
     store.lockRole(roleId);
     Data.Role role = store.role(roleId);
-    access.scope(actor, role.departmentId());
+    access.requireRoleAssignable(
+        actor, roleId, store.roleAssignableToDepartment(user.departmentId(), roleId));
     Set<Long> current =
         store.userRoles(userId).stream().map(Data.Role::id).collect(Collectors.toSet());
     try {
@@ -139,7 +140,8 @@ public class StructuredUserService implements UserUseCase {
     Data.User user = scoped(actor, userId);
     store.lockRole(roleId);
     Data.Role role = store.role(roleId);
-    access.scope(actor, role.departmentId());
+    access.requireRoleAssignable(
+        actor, roleId, store.roleAssignableToDepartment(user.departmentId(), roleId));
     Set<Long> current =
         store.userRoles(userId).stream().map(Data.Role::id).collect(Collectors.toSet());
     try {

@@ -74,7 +74,8 @@ public class DddRoleService implements RoleUseCase {
    */
   private Data.Role scoped(Data.Identity actor, Long id) {
     Data.Role role = store.role(id);
-    access.scope(actor, role.departmentId());
+    access.requireRoleAssignable(
+        actor, id, store.roleAssignableToDepartment(actor.departmentId(), id));
     return role;
   }
 
@@ -244,7 +245,10 @@ public class DddRoleService implements RoleUseCase {
     invalidator.requireWritable();
     var role = new Role(scoped(actor, id));
     var junior = store.role(juniorId);
-    role.requireBaseRole(junior, effectiveAccess.reachableRoles(List.of(juniorId)));
+    role.requireBaseRole(
+        junior,
+        store.roleAssignableToDepartment(actor.departmentId(), juniorId),
+        effectiveAccess.reachableRoles(List.of(juniorId)));
     store.inheritRole(id, juniorId);
     events.publishEvent(AuthzChangedEvent.catalog());
     recordInheritance(actor, id, juniorId, AuditEventTypes.ROLE_INHERITANCE_ADDED);
@@ -306,7 +310,7 @@ public class DddRoleService implements RoleUseCase {
                 violation == null ? AuditEventTypes.SUCCESS : AuditEventTypes.DENY)
             .actor(actor.userId(), store.user(actor.userId()).username(), actor.departmentId())
             .targetSystem(actor.systemKey())
-            .scope(role.departmentId())
+            .scope(actor.departmentId())
             .action(add ? "grantPermission" : "revokePermission")
             .target("ROLE_PERMISSION", role.id() + ":" + permissionId)
             .changes(Map.of("permissionIds", before), Map.of("permissionIds", after))

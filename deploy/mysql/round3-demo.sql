@@ -1,10 +1,10 @@
 -- 第三轮 RBAC2 演示约束：空库导入 demo.sql 后执行，重复执行保持幂等。
 -- 这些定义只用于演示与端到端测试，正式验收可直接删除。
 SET @admin_role = (
-    SELECT r.id FROM `role` r JOIN department d ON d.id = r.department_id
+    SELECT r.id FROM `role` r
     WHERE r.name = 'admin' ORDER BY r.id LIMIT 1);
 SET @reviewer_role = (
-    SELECT r.id FROM `role` r JOIN department d ON d.id = r.department_id
+    SELECT r.id FROM `role` r
     WHERE r.name = 'reviewer' ORDER BY r.id LIMIT 1);
 SET @cr_permission = (
     SELECT p.id FROM permission p JOIN business_system s ON s.id = p.system_id

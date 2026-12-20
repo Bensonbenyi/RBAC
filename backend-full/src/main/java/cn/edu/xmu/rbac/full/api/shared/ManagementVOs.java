@@ -38,13 +38,12 @@ public final class ManagementVOs {
   public record SystemVO(String id, String systemKey, String name) {}
 
   /**
-   * 角色及其所属部门.
+   * 全局角色.
    *
    * @param id 角色编号
    * @param name 角色名称
-   * @param departmentId 所属部门编号
    */
-  public record RoleVO(String id, String name, String departmentId) {}
+  public record RoleVO(String id, String name) {}
 
   /**
    * 某个业务系统内的权限.
@@ -133,7 +132,7 @@ public final class ManagementVOs {
    * @return 角色响应
    */
   public static RoleVO role(Data.Role role) {
-    return new RoleVO(role.id().toString(), role.name(), role.departmentId().toString());
+    return new RoleVO(role.id().toString(), role.name());
   }
 
   /**

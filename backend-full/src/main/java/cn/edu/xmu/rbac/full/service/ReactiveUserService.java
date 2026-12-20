@@ -129,7 +129,7 @@ public class ReactiveUserService {
                 guard
                     .verifyUserRoleLink(userId, link)
                     .thenReturn(
-                        new Data.Role(link.roleId(), link.roleName(), link.departmentId())))
+                        new Data.Role(link.roleId(), link.roleName())))
         .collectList();
   }
 
@@ -190,13 +190,17 @@ public class ReactiveUserService {
                             .switchIfEmpty(Mono.error(BusinessException.missing())))
                     .flatMap(
                         roleRow ->
-                            access
-                                .scope(actor, roleRow.departmentId())
-                                .then(currentRoleIds(userId))
+                            authorization
+                                .roleAssignableToDepartment(user.departmentId(), roleId)
                                 .flatMap(
-                                    current ->
-                                        changeRelation(
-                                            actor, user, roleId, current, add))));
+                                    assignable ->
+                                        access
+                                            .requireRoleAssignable(actor, roleId, assignable)
+                                            .then(currentRoleIds(userId))
+                                            .flatMap(
+                                                current ->
+                                                    changeRelation(
+                                                        actor, user, roleId, current, add)))));
   }
 
   /**

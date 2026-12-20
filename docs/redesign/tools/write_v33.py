@@ -46,10 +46,10 @@ def refs():return table(['参考资料','使用范围'],[
  ('本项目 v3.2.2 与 2026-11-17 确认决定','当前修订基线；性能指标按本次实测建立。')],'3,5')
 CONSTRAINTS=[
  ('BR-01','用户通过角色获得权限；用户角色、角色权限均为多对多关系。'),
- ('BR-02','每个用户和角色属于一个部门；管理员管理本部门直接成员。'),
- ('BR-03','角色分配要求操作者、目标用户、目标角色属于同一部门。'),
+ ('BR-02','每个用户属于一个部门；角色为全局实体，部门通过 department_role 定义可分配角色集合；管理员管理本部门直接成员。'),
+ ('BR-03','角色分配要求目标用户与操作者同部门，且目标角色在该部门可分配集合内。'),
  ('BR-04','角色可包含两个业务系统的权限；部门不直接获得系统权限。'),
- ('BR-05','用户名全局唯一、部门内角色名唯一、系统内权限码唯一、系统标识唯一。'),
+ ('BR-05','用户名全局唯一、角色名全局唯一、系统内权限码唯一、系统标识唯一。'),
  ('BR-06','用户名、部门、系统标识、权限所属系统和权限码创建后固定；普通编辑使用字段白名单。'),
  ('BR-07','登录使用用户名和手机号，password 字段承载手机号；systems 接受一组不重复的目标系统。'),
  ('BR-08','访问目标系统须有有效会话和该系统的 login 权限。退出只需有效会话及令牌所含的目标系统。'),
@@ -57,7 +57,7 @@ CONSTRAINTS=[
  ('BR-10','用户、部门、业务系统和权限定义通过 SQL 维护。删除角色前先处理关联。'),
  ('BR-11','结构化与 DDD 共用输入输出、存储端口和数据库约束；切换配置保持外部行为一致。'),
  ('BR-13','界面码与 API 码分别授予；界面展示和接口执行分别检查，统一复用 RBAC 表。'),
- ('BR-14','RBAC1 角色继承限同部门，支持多级多路径，禁止环；权限按可达角色去重取并集。'),
+ ('BR-14','RBAC1 角色继承限定在同一部门可分配范围内，支持多级多路径，禁止环；权限按可达角色去重取并集。'),
  ('BR-12','本版功能为单项维护和授权，范围按已确认的精简设计执行。'),
  ('BR-15','RBAC2 约束作用于用户角色和角色权限写入，违规返回 409 并携带 constraintKey。'),
  ('BR-16','密码采用 BCrypt，姓名和电话采用 AES-GCM，用户及两类关系采用 HMAC-SHA256。'),
@@ -65,7 +65,7 @@ CONSTRAINTS=[
  ('BR-18','关键认证与管理事件同步写入 MongoDB 审计；Mongo 不可用时写事务回滚。'),
  ('BR-19','授权读路径使用 Redis 版本化缓存；写事务提交后递增版本，撤权 3 秒内生效。'),
  ('BR-20','满血模型使用 WebFlux + R2DBC 提供高频 API，共用 MySQL 表、密钥与 HTTP 契约。')]
-TABLES=[('role_inheritance','角色继承','senior_role_id PK/FK；junior_role_id PK/FK','同部门无环有向图；高级角色继承基础角色'),('department','部门','id PK；name；parent_id FK 自关联','部门 0..1 父节点，0..* 子节点'),('app_user','用户账号','id PK；username 唯一；name/phone 密文；password_hash；user_hmac；department_id FK 非空','用户属于一个部门'),('role','角色','id PK；name；department_id FK 非空','部门内 name 唯一'),('business_system','业务系统','id PK；system_key 唯一；name','登记 rbac 和 course-project-management'),('permission','操作权限','id PK；system_id FK；code；name','system_id 与 code 联合唯一'),('user_role','用户角色','user_id PK/FK；role_id PK/FK；hmac','两列组成联合主键，关系带签名'),('role_permission','角色权限','role_id PK/FK；permission_id PK/FK；hmac','两列组成联合主键，关系带签名'),
+TABLES=[('role_inheritance','角色继承','senior_role_id PK/FK；junior_role_id PK/FK','同部门可分配范围内无环有向图；高级角色继承基础角色'),('department','部门','id PK；name；parent_id FK 自关联','部门 0..1 父节点，0..* 子节点'),('app_user','用户账号','id PK；username 唯一；name/phone 密文；password_hash；user_hmac；department_id FK 非空','用户属于一个部门'),('role','角色','id PK；name 索引','全局角色；名称由应用层保持唯一，存量同名保留'),('department_role','部门可分配角色','department_id PK/FK；role_id PK/FK','部门侧定义可分配角色，两列联合主键'),('business_system','业务系统','id PK；system_key 唯一；name','登记 rbac 和 course-project-management'),('permission','操作权限','id PK；system_id FK；code；name','system_id 与 code 联合唯一'),('user_role','用户角色','user_id PK/FK；role_id PK/FK；hmac','两列组成联合主键，关系带签名'),('role_permission','角色权限','role_id PK/FK；permission_id PK/FK；hmac','两列组成联合主键，关系带签名'),
 ('rbac_constraint','关系约束定义','id PK；constraint_key 唯一；constraint_type；relation_type；scope_type；scope_ref；parameters JSON；enabled','基数、互斥、共现三类约束'),('login_session','技术会话','id PK；user_id FK；expires_at；revoked_at','会话有效性与撤销验证')]
 ERRORS=[('400','INVALID_ARGUMENT / BAD_REQUEST','字段、格式、分页或路径编号无效。'),('401','UNAUTHORIZED','账号凭据、签名、会话或有效期不通过。'),('403','FORBIDDEN','目标系统登录许可、操作权限或部门边界不通过。'),('404','NOT_FOUND','有操作权限后查找的对象不存在。'),('405','METHOD_NOT_ALLOWED','HTTP 方法不符合接口定义；响应携带 Allow。'),('409','CONFLICT / ROLE_CYCLE / CONSTRAINT_VIOLATED','唯一约束、重复分配、引用冲突、角色继承成环或违反 RBAC2 约束（携带 constraintKey、constraintType）。'),('500','INTERNAL_ERROR / DATA_INTEGRITY_VIOLATION','未预期错误或密文、签名完整性校验失败；写事务回滚。'),('503','SERVICE_UNAVAILABLE / AUDIT_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE','数据库、Mongo 审计或 Redis 不可用；课程端使用 IDENTITY_SERVICE_UNAVAILABLE。')]
 COURSE=[('listTerms','GET /terms','login','学期列表'),('createTerm','POST /terms','TC','新建学期'),('updateTerm','PATCH /terms/{termId}','TE','修改非当前学期'),('deleteTerm','DELETE /terms/{termId}','TD','删除非当前且无引用学期'),('listAdminCourses','GET /admin/courses','CV','从 1 开始分页的课程列表'),('getCourse','GET /courses/{courseId}','CV','课程详情，保留老师的对象规则'),('reviewCourse','POST /courses/{courseId}/review','CR','审核待审核课程')]
@@ -89,9 +89,9 @@ def detail():
 
 === 背景与术语
 
-平台统一维护用户、部门、角色、业务系统与权限。用户通过角色获得权限；部门限定账号和角色归属及管理员的数据范围。平台自身后台和老师的课程管理系统均登记为接入系统。
+平台统一维护用户、部门、角色、业务系统与权限。用户通过角色获得权限；部门经 department_role 定义可分配角色并限定账号与管理范围。平台自身后台和老师的课程管理系统均登记为接入系统。
 ''')
- add(table(['术语','定义'],[('用户','员工与登录账号的统一实体，属于一个部门；账号资料由 SQL 维护。'),('角色','属于一个部门的权限集合。'),('权限','在一个业务系统内具有唯一编码的操作许可；界面码与 API 码分别授权。'),('Bearer JWT','客户端在 Authorization 请求头提交的签名凭据，不携带角色或权限。'),('登录会话','服务器保存在 MySQL 的技术记录，关联用户、到期与撤销时间。'),('RBAC0 / RBAC1 / RBAC2','用户通过角色取得权限；RBAC1 增加同部门角色继承；RBAC2 在用户角色与角色权限关系上增加基数、互斥和共现约束。'),('约束定义','保存在 rbac_constraint 中的关系约束，含类型、关系、作用域、参数、启用状态。'),('BCrypt','带随机盐的密码哈希算法，数据库只保存 $2 前缀哈希。'),('AES-GCM','姓名和电话的认证加密算法，密文带 v1: 版本前缀。'),('HMAC-SHA256','用户资料、用户角色和角色权限的签名，用于发现直接改库篡改。'),('审计日志','MongoDB rbac_audit.audit_log 中的事件文档。'),('授权缓存','Redis 中的版本化有效权限缓存，写事务提交后递增版本键使旧键失效。'),('结构化实现','业务 Service 在事务内编排规则和存储调用。'),('DDD 实现','应用服务编排用例，领域对象维护用户角色分配等业务规则。'),('Service Port','两套业务实现共用的用例接口、数据契约和存储端口。'),('满血模型','覆盖第一至第三轮要求的 WebFlux + R2DBC 响应式实现，与 MVC 共用表和 HTTP 契约。'),('函数式设计','以纯函数、不可变数据和显式结果组织约束与加密规则的内核视角。'),('CloneFactory','老师提供的编译期拷贝工具，生成 DTO 到 Command 的转换代码。'),('P95','95% 的测量样本耗时不超过该值。'),('技术失败','超时、连接失败、非预期服务错误或未完成预期流程；预期权限拒绝不属于技术失败。')],'2,6'))
+ add(table(['术语','定义'],[('用户','员工与登录账号的统一实体，属于一个部门；账号资料由 SQL 维护。'),('角色','全局权限集合；部门通过 department_role 将其纳入可分配候选。'),('权限','在一个业务系统内具有唯一编码的操作许可；界面码与 API 码分别授权。'),('Bearer JWT','客户端在 Authorization 请求头提交的签名凭据，不携带角色或权限。'),('登录会话','服务器保存在 MySQL 的技术记录，关联用户、到期与撤销时间。'),('RBAC0 / RBAC1 / RBAC2','用户通过角色取得权限；RBAC1 增加同部门可分配范围内的角色继承；RBAC2 在用户角色与角色权限关系上增加基数、互斥和共现约束。'),('约束定义','保存在 rbac_constraint 中的关系约束，含类型、关系、作用域、参数、启用状态。'),('BCrypt','带随机盐的密码哈希算法，数据库只保存 $2 前缀哈希。'),('AES-GCM','姓名和电话的认证加密算法，密文带 v1: 版本前缀。'),('HMAC-SHA256','用户资料、用户角色和角色权限的签名，用于发现直接改库篡改。'),('审计日志','MongoDB rbac_audit.audit_log 中的事件文档。'),('授权缓存','Redis 中的版本化有效权限缓存，写事务提交后递增版本键使旧键失效。'),('结构化实现','业务 Service 在事务内编排规则和存储调用。'),('DDD 实现','应用服务编排用例，领域对象维护用户角色分配等业务规则。'),('Service Port','两套业务实现共用的用例接口、数据契约和存储端口。'),('满血模型','覆盖第一至第三轮要求的 WebFlux + R2DBC 响应式实现，与 MVC 共用表和 HTTP 契约。'),('函数式设计','以纯函数、不可变数据和显式结果组织约束与加密规则的内核视角。'),('CloneFactory','老师提供的编译期拷贝工具，生成 DTO 到 Command 的转换代码。'),('P95','95% 的测量样本耗时不超过该值。'),('技术失败','超时、连接失败、非预期服务错误或未完成预期流程；预期权限拒绝不属于技术失败。')],'2,6'))
  add('=== 参考资料\n'+refs())
  add('''== 任务概述
 
@@ -116,14 +116,14 @@ Flyway 建表后，在空演示库手动导入 demo.sql。账号资料和部门�
 
 === 概念与关系模型
 
-五类业务实体为部门、用户、角色、权限和业务系统。用户角色、角色权限和角色继承分别对应三张关联表。登录会话是技术表，通过 user_id 关联账号。
+五类业务实体为部门、用户、角色、权限和业务系统；department_role 由部门侧登记可分配角色，用户角色、角色权限和角色继承分别对应三张关联表。登录会话是技术表，通过 user_id 关联账号。
 ''')
  add(fig('chen','AN-CC-01 陈氏 ER 图','AN-CC-01'))
  add(fig('schema','数据库表关系图'))
- add('=== RBAC1 继承约束\n\n高级角色通过 role_inheritance 指向基础角色，获得其直接与间接权限。角色层次与部门层次独立；所有继承边限定同部门。新增边前从基础角色逐层读取继承关系。能走回高级角色时返回 409 ROLE_CYCLE。有效权限查询复用相同的遍历，多路径通过集合去重。移除一条边时其他路径继续有效。\n')
+ add('=== RBAC1 继承约束\n\n高级角色通过 role_inheritance 指向基础角色，获得其直接与间接权限。角色层次与部门层次独立；所有继承边两端角色均在操作者部门可分配集合内。新增边前从基础角色逐层读取继承关系。能走回高级角色时返回 409 ROLE_CYCLE。有效权限查询复用相同的遍历，多路径通过集合去重。移除一条边时其他路径继续有效。\n')
  add('''=== 第三轮数据迁移与字段
 
-Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 为 app_user 增加 password_hash、user_hmac，为 user_role、role_permission 增加 hmac，并扩展 name、phone 列保存 v1: 前缀密文；V12 登记审计查询、审计导出权限与界面码。历史数据由启动回填 CryptoBackfill 补齐 BCrypt、AES 和 HMAC。字段字典在下方列出全部结构。
+Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 为 app_user 增加 password_hash、user_hmac，为 user_role、role_permission 增加 hmac，并扩展 name、phone 列保存 v1: 前缀密文；V12 登记审计查询、审计导出权限与界面码；V13 新建 department_role 并迁移原 role.department_id，使部门侧定义可分配角色。历史数据由启动回填 CryptoBackfill 补齐 BCrypt、AES 和 HMAC。字段字典在下方列出全部结构。
 ''')
  add('''=== 索引、事务与删除
 
@@ -152,7 +152,7 @@ Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 
 
 === 功能描述
 
-以下每项列出需求、调用说明与详细交互。写请求先校验输入，角色名称 DTO 通过 CloneFactory 转为用例输入；操作者身份由 BearerFilter 和 CurrentIdentity 提供。DDD 的 User 校验可分配角色的部门，Role 校验基础角色与继承环路。应用服务保存授权关系。
+以下每项列出需求、调用说明与详细交互。写请求先校验输入，角色名称 DTO 通过 CloneFactory 转为用例输入；操作者身份由 BearerFilter 和 CurrentIdentity 提供。DDD 的 User 校验角色是否在部门可分配集合，Role 校验基础角色可分配性与继承环路。应用服务保存授权关系。
 ''')
  for case in CASES:
   key,title,req,keys,package,actor,description,trigger,pre,steps,errors,post,activity,module=case
@@ -183,7 +183,7 @@ Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 
    for mode,label in modes:add(fig('class-'+mode+'-'+module.lower(),MODULES[module][0]+' '+label+' 模块类图'))
  add(v4.detail_round3(fig, table))
  add('==== 课程管理系统接入\n\n需求 REQ-F-07。课程前端使用老师原版 web，调用 POST /course-api/login。老师后端先校验本地工号或学号，再用账号、手机号和目标系统调用平台 /auth/login。老师的业务规则保留，适配层完成验签、实时身份与 API 权限查询。')
- add('登录后，GET /course-api/me 返回本地师生资料和当前界面权限。课程库 teacher 和 student 的 user_id 对应平台用户编号，工号或学号沿用平台用户名。演示数据将总公司的 190 名账号分配为教师，其余 9,810 名账号分配为学生，角色均归属各自部门。导入按实际用户编号关联两个库，在独立演示班绑定样例教师和学生。')
+ add('登录后，GET /course-api/me 返回本地师生资料和当前界面权限。课程库 teacher 和 student 的 user_id 对应平台用户编号，工号或学号沿用平台用户名。演示数据将总公司的 190 名账号分配为教师，其余 9,810 名账号分配为学生，角色由 department_role 登记到各自部门。导入按实际用户编号关联两库，在独立演示班绑定样例教师和学生。')
  add(case_table(('COURSE-001','课程系统接入','REQ-F-07',[],'课程管理系统','教师、学生及课程管理员','使用统一身份进入对应工作台，查看自己的课程并按授权执行管理操作。','用户进入课程演示入口。','课程名册存在对应工号或学号，平台授予目标系统 login 和入口所需角色。',[
  ('读取当前身份与实时 API 权限。','课程后端按 operationId 调用平台。'),('检查本地教师或学生的课程归属。','平台授予全局许可，课程服务判断任课、选课和课程状态。'),('返回老师的业务结果。','前端按独立 UI 码启用管理菜单和按钮。')],[('无效登录或已退出','401。'),('无本次操作权限','403。'),('入口与课程名册不匹配','本地名册无对应工号或学号时返回 404。'),('统一身份服务不可用','503，停止业务操作。')],'当前授权影响后续课程请求。',None,None)))
  add(table(['图中处理 / 实际方法','调用说明 URL','功能'],[(operation,route,behavior+'；权限 '+permission) for operation,route,permission,behavior in COURSE],'3,5,5'))
@@ -226,7 +226,7 @@ JWT 使用 RS256，携带 iss、sub、aud、jti、iat 和 exp，默认有效期 
 /auth/me 返回 subject、no、name、departmentId、roles、permissions，permissions 只含当前系统的界面码；/auth/users/{userId} 返回 userId、no、name。角色名称用于显示，管理资格由权限集合确定。界面权限检查返回 allowed，API 许可检查返回 operationId 和 allowed。统一身份目录按层级和关键词分页查询。部门编码由 D 加现有部门编号组成。课程目录通过 TEC 授权。
 ''')
  add(table(['HTTP','业务码','含义'],ERRORS,'1,3,6'))
- add('==== 独立界面权限与禁用规则\n\n权限实体同时保存界面码和 API 码，两者经同一用户角色、角色权限关系分别授予。数据库沿用八张业务表。GET /auth/me 的 permissions 及 GET /auth/permissions/{permission} 仅返回或判断已登记的界面码。GET /auth/api-permissions/{operationId} 在 AuthService 中映射到 API 码；平台使用 user.list、role.grant 等资源加操作编号，课程保留老师的 operationId。未知操作返回 404 API_OPERATION_NOT_FOUND。')
+ add('==== 独立界面权限与禁用规则\n\n权限实体同时保存界面码和 API 码，两者经同一用户角色、角色权限关系分别授予。数据库包含九张业务表，department_role 表达部门可分配角色。GET /auth/me 的 permissions 及 GET /auth/permissions/{permission} 仅返回或判断已登记的界面码。GET /auth/api-permissions/{operationId} 在 AuthService 中映射到 API 码；平台使用 user.list、role.grant 等资源加操作编号，课程保留老师的 operationId。未知操作返回 404 API_OPERATION_NOT_FOUND。')
  add(table(['界面','菜单码','按钮码','后端 API 码'],[
  ('课程管理','MCO','MCOR 审核','CV 查询/详情；CR 审核'),
  ('学期维护','MTR','MTRC 新建；MTRE 修改；MTRD 删除','login 查询；TC 新建；TE 修改；TD 删除'),
@@ -268,7 +268,7 @@ JWT 使用 RS256，携带 iss、sub、aud、jti、iat 和 exp，默认有效期 
 旧版连接复用调整前，1,000 次请求出现 2 次 504（0.2%），网关记录上游连接超时。Nginx 启用 keepalive 后，表中全部请求成功；原始结果及配置见原实施报告。
 ''')
  deployment=deployment_results()
- if deployment:
+ if deployment and 'database' in deployment:
   count=deployment['database']
   add(f'''=== v{VERSION} 现行部署复测
 
@@ -277,6 +277,11 @@ JWT 使用 RS256，携带 iss、sub、aud、jti、iat 和 exp，默认有效期 
   add(table(['业务实现','计时请求','吞吐 req/s','P95 ms','错误数'],[
    (run['strategy'],run['requests'],run['requestsPerSecond'],run['p95Ms'],run['errors'])
    for run in deployment['performance']],'3,2,2,2,1'))
+ elif deployment:
+  add(f'''=== v{VERSION} 线上部署证据
+
+部署证据归档于 docs/implementation/deployment-v{VERSION}.json：三节点 Swarm、七项服务、两个网页入口、Logback 菜单请求、Redis 授权缓存键与 MongoDB 审计读写记录。远程版本为 {deployment.get('version',VERSION)}。
+''')
 
  add('第三轮引入 Redis 授权读缓存与满血模型后，发布验收分别对 structured、ddd、full 执行同一压测脚本并归档报告；缓存命中率、回源次数、P95 与故障演练结果写入 docs/implementation/。')
  add('''== 运行需求
@@ -320,14 +325,14 @@ def outline():
 
 === 术语与参考资料
 
-用户属于一个部门，角色属于一个部门，用户通过角色取得权限。Service Port 是两套业务实现共用的用例与存储契约；JWT 是签名身份凭据；数据库会话保存撤销和到期信息。
+用户属于一个部门，角色为全局实体且经 department_role 限定到部门可分配集合，用户通过角色取得权限。Service Port 是两套业务实现共用的用例与存储契约；JWT 是签名身份凭据；数据库会话保存撤销和到期信息。
 ''')
  add(refs())
  add('=== 模板对应与需求概述\n'+table(['模板内容','本文章节'],[('引言、任务概述与约束','第 1 章'),('总体设计与模块划分','第 2、3 章'),('设计转换、接口及数据','第 4、5、6 章'),('运行、部署及其他需求','第 7、8 章'),('需求追溯','第 9 章')],'3,5'))
  add(table(['编号','当前需求'],REQS,'2,6'))
  add('''=== 设计原则与约束
 
-RBAC 表达全部操作许可，部门限定账号、角色及管理范围。结构化与 DDD 采用一个分层架构下的两种业务实现，共用 API、数据契约及 Infrastructure。接口按资源划分，敏感字段采用白名单。
+RBAC 表达全部操作许可，部门限定账号、可分配角色及管理范围。结构化与 DDD 采用一个分层架构下的两种业务实现，共用 API、数据契约及 Infrastructure。接口按资源划分，敏感字段采用白名单。
 
 当前业务为单项维护、授权和两个系统接入。部署保留已有服务器服务。性能以当前资源实测建立基线，组号由提交打包参数补齐。
 
@@ -404,16 +409,16 @@ RBAC 表达全部操作许可，部门限定账号、角色及管理范围。结
 
 === 全局逻辑结构
 
-实体关系见 <<OV-ER-01>>。部门构成树，用户和角色各属于一个部门。用户与角色、角色与权限均为多对多。业务系统拥有权限。登录会话关联用户，适用的目标系统保存在已签发令牌的 aud 中。
+实体关系见 <<OV-ER-01>>。部门构成树，用户属于一个部门；角色为全局实体，经 department_role 与部门建立可分配关系。用户与角色、角色与权限均为多对多。业务系统拥有权限。登录会话关联用户，适用的目标系统保存在已签发令牌的 aud 中。
 '''+fig('chen','OV-ER-01 高层陈氏 ER 图','OV-ER-01'))
  add(fig('schema','数据库表关系图'))
  add('=== 概要级表结构\n'+table(['表','职责','主要字段及主外键'],[(x[0],x[1],x[2]) for x in TABLES],'2,2,6'))
- add('第三轮新增 rbac_constraint 表；app_user 增加 password_hash、user_hmac，name 与 phone 改为 v1: 前缀 AES-GCM 密文；user_role、role_permission 增加 hmac 列。迁移由 Flyway V10–V12 管理，启动时 CryptoBackfill 回填历史数据。')
+ add('第三轮新增 rbac_constraint 与 department_role 表；app_user 增加 password_hash、user_hmac，name 与 phone 改为 v1: 前缀 AES-GCM 密文；user_role、role_permission 增加 hmac 列。迁移由 Flyway V10–V13 管理，启动时 CryptoBackfill 回填历史数据。')
  add('''=== 存储与物理策略
 
 MySQL InnoDB 保存业务数据和登录会话，利用事务、外键及唯一约束维护关系一致性。平台与课程系统使用不同数据库和账号。当前采用单实例，不设置读写分离、分片或额外缓存；实体编号由数据库自增生成，登录会话使用随机 UUID。
 
-课程库师生名册以 user_id 引用平台用户编号，工号或学号对应平台用户名。演示导入在一个 MySQL 事务中写两库，以部门归属创建角色并绑定已有平台用户，课程库按名册唯一键核对。
+课程库师生名册以 user_id 引用平台用户编号，工号或学号对应平台用户名。演示导入在一个 MySQL 事务中写两库，由部门登记可分配角色并绑定已有平台用户，课程库按名册唯一键核对。
 
 授权从数据库当前关系查询，避免缓存失效改变撤权语义。用户、角色列表按部门及分页读取；关联索引用于当前权限查询。数据库连接池有界，性能场景在相同数据与配置下测量。
 

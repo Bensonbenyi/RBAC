@@ -1,9 +1,9 @@
 {
   "version": "4.0.0",
-  "date": "2026-12-16",
+  "date": "2026-12-20",
   "modules": {
     "backend": {
-      "tests": 268,
+      "tests": 273,
       "failures": 0,
       "errors": 0,
       "skipped": 0,
@@ -73,14 +73,14 @@
         },
         {
           "name": "cn.edu.xmu.rbac.DddIdentityContractTest",
-          "tests": 26,
+          "tests": 27,
           "failures": 0,
           "errors": 0,
           "skipped": 0
         },
         {
           "name": "cn.edu.xmu.rbac.DddManagementContractTest",
-          "tests": 8,
+          "tests": 9,
           "failures": 0,
           "errors": 0,
           "skipped": 0
@@ -95,6 +95,13 @@
         {
           "name": "cn.edu.xmu.rbac.DddRbacContractTest",
           "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.DepartmentRoleMigrationTest",
+          "tests": 1,
           "failures": 0,
           "errors": 0,
           "skipped": 0
@@ -157,14 +164,14 @@
         },
         {
           "name": "cn.edu.xmu.rbac.StructuredIdentityContractTest",
-          "tests": 26,
+          "tests": 27,
           "failures": 0,
           "errors": 0,
           "skipped": 0
         },
         {
           "name": "cn.edu.xmu.rbac.StructuredManagementContractTest",
-          "tests": 8,
+          "tests": 9,
           "failures": 0,
           "errors": 0,
           "skipped": 0
@@ -326,39 +333,39 @@
       ],
       "coverage": {
         "INSTRUCTION": {
-          "covered": 9592,
+          "covered": 9713,
           "missed": 0,
           "percent": 100.0
         },
         "BRANCH": {
-          "covered": 480,
+          "covered": 488,
           "missed": 0,
           "percent": 100.0
         },
         "LINE": {
-          "covered": 2257,
+          "covered": 2179,
           "missed": 0,
           "percent": 100.0
         },
         "COMPLEXITY": {
-          "covered": 745,
+          "covered": 759,
           "missed": 0,
           "percent": 100.0
         },
         "METHOD": {
-          "covered": 504,
+          "covered": 514,
           "missed": 0,
           "percent": 100.0
         },
         "CLASS": {
-          "covered": 104,
+          "covered": 107,
           "missed": 0,
           "percent": 100.0
         }
       }
     },
     "rbac-core": {
-      "tests": 27,
+      "tests": 31,
       "failures": 0,
       "errors": 0,
       "skipped": 0,
@@ -380,6 +387,13 @@
         {
           "name": "cn.edu.xmu.rbac.service.auth.AccessCatalogTest",
           "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.service.auth.OperationPermissionsTest",
+          "tests": 4,
           "failures": 0,
           "errors": 0,
           "skipped": 0
@@ -408,27 +422,27 @@
       ],
       "coverage": {
         "INSTRUCTION": {
-          "covered": 2226,
+          "covered": 2247,
           "missed": 0,
           "percent": 100.0
         },
         "BRANCH": {
-          "covered": 157,
+          "covered": 159,
           "missed": 0,
           "percent": 100.0
         },
         "LINE": {
-          "covered": 469,
+          "covered": 365,
           "missed": 0,
           "percent": 100.0
         },
         "COMPLEXITY": {
-          "covered": 164,
+          "covered": 167,
           "missed": 0,
           "percent": 100.0
         },
         "METHOD": {
-          "covered": 84,
+          "covered": 86,
           "missed": 0,
           "percent": 100.0
         },
@@ -440,14 +454,21 @@
       }
     },
     "backend-full": {
-      "tests": 58,
+      "tests": 60,
       "failures": 0,
       "errors": 0,
       "skipped": 0,
       "suites": [
         {
           "name": "cn.edu.xmu.rbac.full.FullContractTest",
-          "tests": 13,
+          "tests": 14,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        {
+          "name": "cn.edu.xmu.rbac.full.FullOcpConstraintTest",
+          "tests": 1,
           "failures": 0,
           "errors": 0,
           "skipped": 0
@@ -511,32 +532,32 @@
       ],
       "coverage": {
         "INSTRUCTION": {
-          "covered": 12319,
+          "covered": 12521,
           "missed": 0,
           "percent": 100.0
         },
         "BRANCH": {
-          "covered": 592,
+          "covered": 600,
           "missed": 0,
           "percent": 100.0
         },
         "LINE": {
-          "covered": 3172,
+          "covered": 2795,
           "missed": 0,
           "percent": 100.0
         },
         "COMPLEXITY": {
-          "covered": 995,
+          "covered": 1022,
           "missed": 0,
           "percent": 100.0
         },
         "METHOD": {
-          "covered": 698,
+          "covered": 721,
           "missed": 0,
           "percent": 100.0
         },
         "CLASS": {
-          "covered": 89,
+          "covered": 90,
           "missed": 0,
           "percent": 100.0
         }

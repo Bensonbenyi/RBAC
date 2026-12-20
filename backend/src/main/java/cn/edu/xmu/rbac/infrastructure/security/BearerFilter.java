@@ -110,7 +110,7 @@ public class BearerFilter extends OncePerRequestFilter {
     long start = System.nanoTime();
     try {
       String path = request.getRequestURI();
-      if (open(path)) {
+      if (open(path) || "OPTIONS".equalsIgnoreCase(request.getMethod())) {
         chain.doFilter(request, response);
         return;
       }

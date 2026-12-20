@@ -11,22 +11,20 @@ import org.junit.jupiter.api.Test;
 
 class DomainTest {
   @Test
-  void userAggregateRequiresRoleInSameDepartment() {
+  void userAggregateRequiresRoleAssignableToDepartment() {
     var user = new User(new Data.User(1L, "one", "姓名", "13800000000", 10L));
-    user.requireRoleInDepartment(new Data.Role(20L, "角色", 10L));
-    assertThrows(
-        BusinessException.class,
-        () -> user.requireRoleInDepartment(new Data.Role(30L, "外部门", 11L)));
+    user.requireRoleAssignable(true);
+    assertThrows(BusinessException.class, () -> user.requireRoleAssignable(false));
   }
 
   @Test
-  void roleRejectsInheritanceCycleAndDifferentDepartment() {
-    var role = new Role(new Data.Role(1L, "高级角色", 10L));
-    var base = new Data.Role(2L, "基础角色", 10L);
-    role.requireBaseRole(base, Set.of(2L));
-    assertThrows(BusinessException.class, () -> role.requireBaseRole(base, Set.of(2L, 1L)));
+  void roleRejectsInheritanceCycleAndRoleOutsideDepartmentScope() {
+    var role = new Role(new Data.Role(1L, "高级角色"));
+    var base = new Data.Role(2L, "基础角色");
+    role.requireBaseRole(base, true, Set.of(2L));
+    assertThrows(BusinessException.class, () -> role.requireBaseRole(base, true, Set.of(2L, 1L)));
     assertThrows(
         BusinessException.class,
-        () -> role.requireBaseRole(new Data.Role(3L, "外部门", 11L), Set.of(3L)));
+        () -> role.requireBaseRole(new Data.Role(3L, "外部门"), false, Set.of(3L)));
   }
 }

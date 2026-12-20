@@ -1,8 +1,8 @@
 {
   "version": "4.0.0",
-  "date": "2026-12-16",
+  "date": "2026-12-20",
   "openapiVersion": "4.0.0",
-  "openapiOperations": 37,
+  "openapiOperations": 38,
   "apis": [
     "POST /auth/login",
     "GET /auth/me",
@@ -34,6 +34,7 @@
     "DELETE /api/roles/{id}/inherited-roles/{juniorId}",
     "GET /api/roles/{id}/effective-permissions",
     "PUT /auth/password",
+    "GET /auth/api-permissions",
     "GET /api/constraints",
     "GET /api/constraints/{id}",
     "POST /api/constraints",
@@ -51,16 +52,16 @@
     {
       "name": "统一权限管理系统需求与详细设计说明书-v4.0.0.pdf",
       "pageSize": "A4 portrait",
-      "pages": 150
+      "pages": 151
     }
   ],
   "starUmlModel": {
-    "diagrams": 109,
-    "elements": 10966,
+    "diagrams": 118,
+    "elements": 11234,
     "references": "resolved",
-    "operationSignatures": 488
+    "operationSignatures": 492
   },
-  "svgFiguresChecked": 119,
+  "svgFiguresChecked": 120,
   "zipFile": "统一权限管理系统设计-v4.0.0.zip",
   "apifox": "pending after online deploy (4.0.0)",
   "toc": "converged"

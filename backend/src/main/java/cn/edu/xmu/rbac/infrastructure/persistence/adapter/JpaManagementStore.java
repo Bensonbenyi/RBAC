@@ -3,6 +3,7 @@ package cn.edu.xmu.rbac.infrastructure.persistence.adapter;
 import cn.edu.xmu.rbac.core.crypto.BcryptHashes;
 import cn.edu.xmu.rbac.core.crypto.HmacSigner;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.DepartmentEntity;
+import cn.edu.xmu.rbac.infrastructure.persistence.entity.DepartmentRoleEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.PermissionEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.RoleEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.RoleInheritanceEntity;
@@ -11,6 +12,7 @@ import cn.edu.xmu.rbac.infrastructure.persistence.entity.SystemEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.UserEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.UserRoleEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.repository.DepartmentJpaRepository;
+import cn.edu.xmu.rbac.infrastructure.persistence.repository.DepartmentRoleJpaRepository;
 import cn.edu.xmu.rbac.infrastructure.persistence.repository.PermissionJpaRepository;
 import cn.edu.xmu.rbac.infrastructure.persistence.repository.RoleInheritanceJpaRepository;
 import cn.edu.xmu.rbac.infrastructure.persistence.repository.RoleJpaRepository;
@@ -40,6 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class JpaManagementStore implements ManagementStore, RelationFactStore {
   private final UserJpaRepository users;
   private final DepartmentJpaRepository departments;
+  private final DepartmentRoleJpaRepository departmentRoles;
   private final SystemJpaRepository systems;
   private final PermissionJpaRepository permissions;
   private final RoleJpaRepository roles;
@@ -54,6 +57,7 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
    *
    * @param users 用户 JPA 仓储
    * @param departments 部门 JPA 仓储
+   * @param departmentRoles 部门可分配角色 JPA 仓储
    * @param systems 业务系统 JPA 仓储
    * @param permissions 权限 JPA 仓储
    * @param roles 角色 JPA 仓储
@@ -66,6 +70,7 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
   public JpaManagementStore(
       UserJpaRepository users,
       DepartmentJpaRepository departments,
+      DepartmentRoleJpaRepository departmentRoles,
       SystemJpaRepository systems,
       PermissionJpaRepository permissions,
       RoleJpaRepository roles,
@@ -76,6 +81,7 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
       DataIntegrityGuard guard) {
     this.users = users;
     this.departments = departments;
+    this.departmentRoles = departmentRoles;
     this.systems = systems;
     this.permissions = permissions;
     this.roles = roles;
@@ -346,19 +352,38 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
   @Override
   public Data.Page<Data.Role> roles(Long departmentId, int page, int size) {
     return page(
-        roles.findByDepartmentId(departmentId, request(page, size)).map(RoleEntity::toData));
+        roles
+            .findAssignableToDepartment(departmentId, request(page, size))
+            .map(RoleEntity::toData));
   }
 
   /**
-   * 保存新建角色.
+   * 新建全局角色并登记部门可分配关系.
    *
-   * @param departmentId 所属部门编号
+   * @param departmentId 允许分配该角色的部门编号
    * @param name 角色名称
    * @return 目标角色的数据
    */
   @Override
   public Data.Role createRole(Long departmentId, String name) {
-    return roles.save(new RoleEntity(name, departmentId)).toData();
+    if (roles.existsByName(name)) {
+      throw new BusinessException(409, "CONFLICT", "存在关联或重复数据");
+    }
+    Data.Role role = roles.save(new RoleEntity(name)).toData();
+    departmentRoles.save(new DepartmentRoleEntity(departmentId, role.id()));
+    return role;
+  }
+
+  /**
+   * 判断角色是否属于指定部门可分配集合.
+   *
+   * @param departmentId 部门编号
+   * @param roleId 角色编号
+   * @return 部门可分配该角色时为 true
+   */
+  @Override
+  public boolean roleAssignableToDepartment(Long departmentId, Long roleId) {
+    return departmentRoles.countByIdDepartmentIdAndIdRoleId(departmentId, roleId) > 0;
   }
 
   /**
@@ -379,6 +404,7 @@ public class JpaManagementStore implements ManagementStore, RelationFactStore {
    */
   @Override
   public void deleteRole(Long id) {
+    departmentRoles.deleteByRoleId(id);
     roles.deleteById(id);
   }
 

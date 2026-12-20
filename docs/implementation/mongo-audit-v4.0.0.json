@@ -1,0 +1,92 @@
+{
+  "checkedAt": "2026-12-20T08:41:17+0800",
+  "source": "MongoDB rbac_audit.audit_log 经 GET /api/audit-logs 读取（rbac 服务）",
+  "attemptedLoginItems": [
+    {
+      "actorUsername": "admin",
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "action": "login",
+      "occurredAt": "2026-12-20T00:41:16.721Z"
+    },
+    {
+      "actorUsername": "admin",
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "action": "login",
+      "occurredAt": "2026-12-20T00:40:45.322Z"
+    },
+    {
+      "actorUsername": "admin",
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "action": "login",
+      "occurredAt": "2026-12-20T00:40:37.128Z"
+    },
+    {
+      "actorUsername": "admin",
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "action": "login",
+      "occurredAt": "2026-12-16T12:00:49.460Z"
+    },
+    {
+      "actorUsername": "admin",
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "action": "login",
+      "occurredAt": "2026-12-16T12:00:10.680Z"
+    }
+  ],
+  "loginSuccessTotal": 21,
+  "denyTotal": 5,
+  "loginSuccessSample": [
+    {
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "actorUsername": "admin",
+      "action": "login",
+      "occurredAt": "2026-12-20T00:41:16.721Z"
+    },
+    {
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "actorUsername": "admin",
+      "action": "login",
+      "occurredAt": "2026-12-20T00:40:45.322Z"
+    },
+    {
+      "eventType": "LOGIN_SUCCESS",
+      "outcome": "SUCCESS",
+      "actorUsername": "admin",
+      "action": "login",
+      "occurredAt": "2026-12-20T00:40:37.128Z"
+    }
+  ],
+  "denySample": [
+    {
+      "eventType": "ROLE_PERMISSION_REVOKED",
+      "outcome": "DENY",
+      "actorUsername": "admin",
+      "action": "revokePermission",
+      "reasonCode": "demo-permission-coexistence",
+      "occurredAt": "2026-12-16T11:57:39.054Z"
+    },
+    {
+      "eventType": "USER_ROLE_ASSIGNED",
+      "outcome": "DENY",
+      "actorUsername": "admin",
+      "action": "assignRole",
+      "reasonCode": "demo-role-mutex",
+      "occurredAt": "2026-12-16T11:57:21.869Z"
+    },
+    {
+      "eventType": "USER_ROLE_ASSIGNED",
+      "outcome": "DENY",
+      "actorUsername": "admin",
+      "action": "assignRole",
+      "reasonCode": "demo-user-role-cardinality",
+      "occurredAt": "2026-12-09T08:41:43.762Z"
+    }
+  ]
+}

@@ -25,7 +25,7 @@ v4.0.0, 2026-12-16
 
 === 背景与术语
 
-平台统一维护用户、部门、角色、业务系统与权限。用户通过角色获得权限；部门限定账号和角色归属及管理员的数据范围。平台自身后台和老师的课程管理系统均登记为接入系统。
+平台统一维护用户、部门、角色、业务系统与权限。用户通过角色获得权限；部门经 department_role 定义可分配角色并限定账号与管理范围。平台自身后台和老师的课程管理系统均登记为接入系统。
 
 
 
@@ -33,11 +33,11 @@ v4.0.0, 2026-12-16
 |===
 |术语 |定义
 |用户 |员工与登录账号的统一实体，属于一个部门；账号资料由 SQL 维护。
-|角色 |属于一个部门的权限集合。
+|角色 |全局权限集合；部门通过 department_role 将其纳入可分配候选。
 |权限 |在一个业务系统内具有唯一编码的操作许可；界面码与 API 码分别授权。
 |Bearer JWT |客户端在 Authorization 请求头提交的签名凭据，不携带角色或权限。
 |登录会话 |服务器保存在 MySQL 的技术记录，关联用户、到期与撤销时间。
-|RBAC0 / RBAC1 / RBAC2 |用户通过角色取得权限；RBAC1 增加同部门角色继承；RBAC2 在用户角色与角色权限关系上增加基数、互斥和共现约束。
+|RBAC0 / RBAC1 / RBAC2 |用户通过角色取得权限；RBAC1 增加同部门可分配范围内的角色继承；RBAC2 在用户角色与角色权限关系上增加基数、互斥和共现约束。
 |约束定义 |保存在 rbac_constraint 中的关系约束，含类型、关系、作用域、参数、启用状态。
 |BCrypt |带随机盐的密码哈希算法，数据库只保存 $2 前缀哈希。
 |AES-GCM |姓名和电话的认证加密算法，密文带 v1: 版本前缀。
@@ -111,10 +111,10 @@ v4.0.0, 2026-12-16
 |===
 |编号 |约束
 |BR-01 |用户通过角色获得权限；用户角色、角色权限均为多对多关系。
-|BR-02 |每个用户和角色属于一个部门；管理员管理本部门直接成员。
-|BR-03 |角色分配要求操作者、目标用户、目标角色属于同一部门。
+|BR-02 |每个用户属于一个部门；角色为全局实体，部门通过 department_role 定义可分配角色集合；管理员管理本部门直接成员。
+|BR-03 |角色分配要求目标用户与操作者同部门，且目标角色在该部门可分配集合内。
 |BR-04 |角色可包含两个业务系统的权限；部门不直接获得系统权限。
-|BR-05 |用户名全局唯一、部门内角色名唯一、系统内权限码唯一、系统标识唯一。
+|BR-05 |用户名全局唯一、角色名全局唯一、系统内权限码唯一、系统标识唯一。
 |BR-06 |用户名、部门、系统标识、权限所属系统和权限码创建后固定；普通编辑使用字段白名单。
 |BR-07 |登录使用用户名和手机号，password 字段承载手机号；systems 接受一组不重复的目标系统。
 |BR-08 |访问目标系统须有有效会话和该系统的 login 权限。退出只需有效会话及令牌所含的目标系统。
@@ -122,7 +122,7 @@ v4.0.0, 2026-12-16
 |BR-10 |用户、部门、业务系统和权限定义通过 SQL 维护。删除角色前先处理关联。
 |BR-11 |结构化与 DDD 共用输入输出、存储端口和数据库约束；切换配置保持外部行为一致。
 |BR-13 |界面码与 API 码分别授予；界面展示和接口执行分别检查，统一复用 RBAC 表。
-|BR-14 |RBAC1 角色继承限同部门，支持多级多路径，禁止环；权限按可达角色去重取并集。
+|BR-14 |RBAC1 角色继承限定在同一部门可分配范围内，支持多级多路径，禁止环；权限按可达角色去重取并集。
 |BR-12 |本版功能为单项维护和授权，范围按已确认的精简设计执行。
 |BR-15 |RBAC2 约束作用于用户角色和角色权限写入，违规返回 409 并携带 constraintKey。
 |BR-16 |密码采用 BCrypt，姓名和电话采用 AES-GCM，用户及两类关系采用 HMAC-SHA256。
@@ -193,7 +193,7 @@ image::v33/dfd-1.svg[AN-DFD-01 第一层数据流,width=100%]
 
 === 概念与关系模型
 
-五类业务实体为部门、用户、角色、权限和业务系统。用户角色、角色权限和角色继承分别对应三张关联表。登录会话是技术表，通过 user_id 关联账号。
+五类业务实体为部门、用户、角色、权限和业务系统；department_role 由部门侧登记可分配角色，用户角色、角色权限和角色继承分别对应三张关联表。登录会话是技术表，通过 user_id 关联账号。
 
 
 
@@ -216,12 +216,12 @@ image::v33/schema.svg[数据库表关系图,width=100%]
 
 === RBAC1 继承约束
 
-高级角色通过 role_inheritance 指向基础角色，获得其直接与间接权限。角色层次与部门层次独立；所有继承边限定同部门。新增边前从基础角色逐层读取继承关系。能走回高级角色时返回 409 ROLE_CYCLE。有效权限查询复用相同的遍历，多路径通过集合去重。移除一条边时其他路径继续有效。
+高级角色通过 role_inheritance 指向基础角色，获得其直接与间接权限。角色层次与部门层次独立；所有继承边两端角色均在操作者部门可分配集合内。新增边前从基础角色逐层读取继承关系。能走回高级角色时返回 409 ROLE_CYCLE。有效权限查询复用相同的遍历，多路径通过集合去重。移除一条边时其他路径继续有效。
 
 
 === 第三轮数据迁移与字段
 
-Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 为 app_user 增加 password_hash、user_hmac，为 user_role、role_permission 增加 hmac，并扩展 name、phone 列保存 v1: 前缀密文；V12 登记审计查询、审计导出权限与界面码。历史数据由启动回填 CryptoBackfill 补齐 BCrypt、AES 和 HMAC。字段字典在下方列出全部结构。
+Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 为 app_user 增加 password_hash、user_hmac，为 user_role、role_permission 增加 hmac，并扩展 name、phone 列保存 v1: 前缀密文；V12 登记审计查询、审计导出权限与界面码；V13 新建 department_role 并迁移原 role.department_id，使部门侧定义可分配角色。历史数据由启动回填 CryptoBackfill 补齐 BCrypt、AES 和 HMAC。字段字典在下方列出全部结构。
 
 
 === 索引、事务与删除
@@ -277,8 +277,17 @@ Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 
 |===
 |字段 |类型 |可空 |约束 |含义
 |id |BIGINT |否 |主键，自增 |角色编号
-|name |VARCHAR(100) |否 |部门内唯一 |角色名称
-|department_id |BIGINT |否 |外键 department.id |角色归属及可分配范围
+|name |VARCHAR(100) |否 |应用层唯一，索引查询 |角色名称；存量跨部门同名保留
+|===
+
+
+==== department_role 部门可分配角色
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|department_id |BIGINT |否 |联合主键，外键 department.id |使用该角色的部门
+|role_id |BIGINT |否 |联合主键，外键 role.id |部门可分配的角色
 |===
 
 
@@ -408,7 +417,7 @@ image::v33/round3-architecture.svg[第三轮三模块架构,width=100%,link={ima
 
 ==== 分层与运行装配
 
-两套业务实现共用 API 输入层、Service Port 和 Infrastructure。结构化服务在事务内组织规则与存储调用；DDD 应用服务通过领域对象校验角色归属和继承规则。两套实现都通过存储端口调用 Spring Data JPA，查询返回共享 Data record。
+两套业务实现共用 API 输入层、Service Port 和 Infrastructure。结构化服务在事务内组织规则与存储调用；DDD 应用服务通过领域对象校验部门可分配角色和继承规则。两套实现都通过存储端口调用 Spring Data JPA，查询返回共享 Data record。
 
 [.diagram.plate]
 --
@@ -457,7 +466,7 @@ image::v33/architecture-classes-ddd.svg[系统总体架构类图 DDD,width=100%]
 --
 ==== 领域对象与数据契约
 
-DDD User 校验可分配角色的部门。Role 校验基础角色的部门和继承环路。目录采用共享服务和不可变 Data，关联写入由用例服务编排。
+DDD User 校验角色在部门可分配集合内。Role 校验基础角色可分配性和继承环路。目录采用共享服务和不可变 Data，关联写入由用例服务编排。
 
 [.diagram.plate]
 --
@@ -469,8 +478,8 @@ image::v33/domain.svg[DDD 领域对象完整类图,width=100%]
 [cols="2,3,5",options="header"]
 |===
 |领域对象 |实际状态 |行为与职责
-|User |Data.User |requireRoleInDepartment 校验候选角色归属。
-|Role |Data.Role |requireBaseRole 判断候选角色与可达集合，保证同部门且无环。
+|User |Data.User |requireRoleAssignable 校验候选角色在部门可分配集合内。
+|Role |Data.Role |requireBaseRole 判断候选角色可分配性与可达集合，保证无环。
 |Data.User / Role / Department / System / Permission |编号、名称、归属及固定业务字段 |共享不可变 record，用作查询结果、持久化契约与领域构造输入。
 |===
 ==== 共享持久化与适配器
@@ -627,7 +636,7 @@ image::v33/flow-adapter.svg[持久化读取与数据映射 顺序图,width=100%]
 
 === 功能描述
 
-以下每项列出需求、调用说明与详细交互。写请求先校验输入，角色名称 DTO 通过 CloneFactory 转为用例输入；操作者身份由 BearerFilter 和 CurrentIdentity 提供。DDD 的 User 校验可分配角色的部门，Role 校验基础角色与继承环路。应用服务保存授权关系。
+以下每项列出需求、调用说明与详细交互。写请求先校验输入，角色名称 DTO 通过 CloneFactory 转为用例输入；操作者身份由 BearerFilter 和 CurrentIdentity 提供。DDD 的 User 校验角色是否在部门可分配集合，Role 校验基础角色可分配性与继承环路。应用服务保存授权关系。
 
 
 ==== 登录
@@ -1055,15 +1064,15 @@ image::v33/class-shared-permission.svg[权限目录 共享 模块类图,width=10
 2+|*参与者：* 持有 role.manage 的管理用户
 2+|*描述：* 维护本部门角色及其跨业务系统的权限集合。
 2+|*触发事件：* 管理用户创建角色或编辑现有角色权限。
-2+|*前置条件：* 已登录 rbac，角色与操作者属于同一部门。
+2+|*前置条件：* 已登录 rbac，角色在操作者部门可分配集合内。
 |*主成功场景：* |*信息*
-|1. 按本部门分页查询角色或创建角色。 |部门从当前身份推导，名称在部门内唯一。
+|1. 按本部门可分配范围分页查询角色或创建角色。 |部门从当前身份推导，新角色同时登记 department_role，名称全局唯一。
 |2. 查询角色权限，选择现有权限授予或撤销。 |重复授予返回 409，重复撤销返回 204；权限可来自两个接入系统。
-|3. 修改角色名称或检查引用后删除。 |角色部门固定，存在用户或权限关系时拒绝删除。
+|3. 修改角色名称或检查引用后删除。 |角色为全局实体，存在用户或权限关系时拒绝删除。
 |*扩展场景：* |*处理及信息*
-|角色跨部门或无操作许可 |403。
+|角色不在部门可分配范围或无操作许可 |403。
 |角色或权限不存在 |404。
-|部门内重名或删除引用冲突 |409。
+|角色重名或删除引用冲突 |409。
 2+|*后置条件：* 角色及权限集合持久化，后续请求依据当前关系鉴权。
 |===
 
@@ -1077,10 +1086,10 @@ image::v33/class-shared-permission.svg[权限目录 共享 模块类图,width=10
 |===
 |图中处理／实际方法 |调用说明 URL |功能
 |`RoleController.list` |`GET /api/roles` |分页并限定本部门。
-|`RoleController.create` |`POST /api/roles` |角色部门取自操作者；名称在部门内唯一。
-|`RoleController.update` |`PATCH /api/roles/{id}` |部门固定，仅修改名称。
+|`RoleController.create` |`POST /api/roles` |新角色为全局实体并登记到操作者部门的 department_role；名称全局唯一。
+|`RoleController.update` |`PATCH /api/roles/{id}` |部门可分配范围不变，仅修改名称。
 |`RoleController.delete` |`DELETE /api/roles/{id}` |存在用户角色或角色权限引用时返回 409，先处理关联。
-|`RoleController.permissions` |`GET /api/roles/{id}/permissions` |角色限定本部门；权限可来自两个接入系统。
+|`RoleController.permissions` |`GET /api/roles/{id}/permissions` |角色须在操作者部门可分配集合内；权限可来自两个接入系统。
 |`RoleController.grant` |`POST /api/roles/{id}/permissions` |通过 permissionId 新建直接授权；重复提交返回 409。
 |`RoleController.revoke` |`DELETE /api/roles/{id}/permissions/{permissionId}` |同事务移除关联，提交后新鉴权请求读取新权限。
 |`SystemController.options` |`GET /api/systems/options` |仅开放授权任务所需的系统只读目录，按授权任务放行。
@@ -1117,7 +1126,7 @@ image::v33/role-01-ddd.svg[ROLE-01 DDD 详细交互,width=100%]
 
 ===== ROLE-03 新建角色
 
-角色部门取自操作者；名称在部门内唯一。
+新角色为全局实体并登记到操作者部门的 department_role；名称全局唯一。
 
 输入：ManagementDTOs.NameDTO：name。
 
@@ -1143,7 +1152,7 @@ image::v33/role-03-ddd.svg[ROLE-03 DDD 详细交互,width=100%]
 
 ===== ROLE-04 重命名角色
 
-部门固定，仅修改名称。
+部门可分配范围不变，仅修改名称。
 
 输入：ManagementDTOs.NameDTO：name。
 
@@ -1195,7 +1204,7 @@ image::v33/role-05-ddd.svg[ROLE-05 DDD 详细交互,width=100%]
 
 ===== ROLE-06 查询角色权限
 
-角色限定本部门；权限可来自两个接入系统。
+角色须在操作者部门可分配集合内；权限可来自两个接入系统。
 
 输入：路径 id。无请求体。
 
@@ -1334,13 +1343,13 @@ image::v33/class-ddd-role.svg[角色授权 DDD 模块类图,width=100%]
 2+|*级别：* 用户目标
 2+|*包：* 用户角色授权
 2+|*参与者：* 持有 user.role.assign 的管理用户
-2+|*描述：* 查看用户已有角色，为本部门用户分配本部门角色。
+2+|*描述：* 查看用户已有角色，为本部门用户分配部门可分配角色。
 2+|*触发事件：* 管理员选择用户并提交待分配角色。
 2+|*前置条件：* 已登录 rbac，操作者具有分配许可和非空部门。
 |*主成功场景：* |*信息*
 |1. 检查分配操作权限并读取用户、角色。 |操作者身份来自认证上下文。
-|2. 校验操作者、目标用户和角色同部门。 |部门与角色的一对多关系限定可分配范围。
-|3. 事务内新增 user_role 并提交。 |DDD User 校验角色归属，联合主键拒绝重复分配。
+|2. 校验操作者、目标用户与目标角色。 |department_role 定义部门可分配范围，跨部门或未登记角色拒绝写入。
+|3. 事务内新增 user_role 并提交。 |DDD User 校验角色可分配性，联合主键拒绝重复分配。
 |*扩展场景：* |*处理及信息*
 |无操作许可或跨部门 |403，不写入关系。
 |用户或角色不存在 |404。
@@ -1358,8 +1367,8 @@ image::v33/class-ddd-role.svg[角色授权 DDD 模块类图,width=100%]
 |===
 |图中处理／实际方法 |调用说明 URL |功能
 |`UserController.roles` |`GET /api/users/{id}/roles` |校验目标用户的部门范围。
-|`UserController.assign` |`POST /api/users/{id}/roles` |校验操作者、目标用户和角色同部门；重复分配返回 409。
-|`RoleController.options` |`GET /api/roles/options` |仅返回本部门角色；不要求 role.manage，分页上限 100。
+|`UserController.assign` |`POST /api/users/{id}/roles` |校验目标用户与操作者同部门、角色在部门可分配集合内；重复分配返回 409。
+|`RoleController.options` |`GET /api/roles/options` |仅返回 department_role 中本部门可分配角色；不要求 role.manage，分页上限 100。
 |===
 --
 
@@ -1401,7 +1410,7 @@ image::v33/user-06-ddd.svg[USER-06 DDD 详细交互,width=100%]
 
 ===== USER-07 分配用户角色
 
-校验操作者、目标用户和角色同部门；重复分配返回 409。
+校验目标用户与操作者同部门、角色在部门可分配集合内；重复分配返回 409。
 
 输入：ManagementDTOs.AssignRoleDTO：roleId；目标用户来自路径。
 
@@ -1436,7 +1445,7 @@ image::v33/user-07-ddd-domain.svg[USER-07 DDD 聚合修改与保存,width=100%]
 
 ===== ROLE-09 查询可分配角色候选
 
-仅返回本部门角色；不要求 role.manage，分页上限 100。
+仅返回 department_role 中本部门可分配角色；不要求 role.manage，分页上限 100。
 
 输入：page 从 0 开始，size 默认为 20、最大 100；前端遍历分页。
 
@@ -1462,9 +1471,9 @@ image::v33/role-09-shared.svg[ROLE-09 详细交互,width=100%]
 2+|*参与者：* 持有 user.role.assign 的管理用户
 2+|*描述：* 移除本部门用户的一项角色分配。
 2+|*触发事件：* 管理员撤销用户已有角色。
-2+|*前置条件：* 已登录 rbac，操作者、目标用户和角色同部门。
+2+|*前置条件：* 已登录 rbac，目标用户与操作者同部门，目标角色在部门可分配集合内。
 |*主成功场景：* |*信息*
-|1. 检查操作权限及用户、角色归属。 |跨部门请求在写入前拒绝。
+|1. 检查操作权限及用户、部门可分配角色范围。 |越出部门范围的请求在写入前拒绝。
 |2. 移除指定 user_role。 |关系已不存在时仍返回 204。
 |*扩展场景：* |*处理及信息*
 |无操作许可或跨部门 |403。
@@ -1481,14 +1490,14 @@ image::v33/role-09-shared.svg[ROLE-09 详细交互,width=100%]
 [cols="3,4,3",options="header",frame=all,grid=all]
 |===
 |图中处理／实际方法 |调用说明 URL |功能
-|`UserController.revoke` |`DELETE /api/users/{id}/roles/{roleId}` |校验用户及角色归属，重复撤销保持 204。
+|`UserController.revoke` |`DELETE /api/users/{id}/roles/{roleId}` |校验用户及角色在部门可分配集合内，重复撤销保持 204。
 |===
 --
 
 
 ===== USER-08 撤销用户角色
 
-校验用户及角色归属，重复撤销保持 204。
+校验用户及角色在部门可分配集合内，重复撤销保持 204。
 
 输入：路径 id、roleId。无请求体。
 
@@ -1666,7 +1675,7 @@ image::v33/class-identity-directory.svg[统一身份目录类图,width=100%]
 2+|*级别：* 用户目标
 2+|*包：* 角色继承
 2+|*参与者：* 持有 role.manage 的本部门管理员
-2+|*描述：* 建立同部门无环角色层次，使高级角色获得基础角色权限。
+2+|*描述：* 建立同一部门可分配范围内的无环角色层次，使高级角色获得基础角色权限。
 2+|*触发事件：* 在角色页选择配置继承。
 2+|*前置条件：* 已登录，具有 API 许可，前端控件还需要 ui.role.inheritance。
 |*主成功场景：* |*信息*
@@ -1675,7 +1684,7 @@ image::v33/class-identity-directory.svg[统一身份目录类图,width=100%]
 |3. 解除指定继承边。 |其他路径及直接授权继续有效；JWT 不缓存权限。
 |*扩展场景：* |*处理及信息*
 |自环或间接环 |409 ROLE_CYCLE，事务不落边。
-|跨部门或无 API 许可 |403。
+|跨部门可分配范围或无 API 许可 |403。
 |角色不存在 |404。
 |角色仍被继承关系引用时删除 |409，先解除关系。
 2+|*后置条件：* 继承图保持 DAG；两系统的界面及 API 决策都使用当前有效权限。
@@ -1690,8 +1699,8 @@ image::v33/class-identity-directory.svg[统一身份目录类图,width=100%]
 [cols="3,4,3",options="header",frame=all,grid=all]
 |===
 |图中处理／实际方法 |调用说明 URL |功能
-|`RoleController.inheritedRoles` |`GET /api/roles/{id}/inherited-roles` |同部门范围；返回直接继承边，不混入用户直接分配关系。
-|`RoleController.inherit` |`POST /api/roles/{id}/inherited-roles` |从高级角色指向 juniorId；同部门且无环。组合主键拒绝重复继承。
+|`RoleController.inheritedRoles` |`GET /api/roles/{id}/inherited-roles` |同一部门可分配范围；返回直接继承边，不混入用户直接分配关系。
+|`RoleController.inherit` |`POST /api/roles/{id}/inherited-roles` |从高级角色指向 juniorId；两端均须在部门可分配集合内且无环。组合主键拒绝重复继承。
 |`RoleController.uninherit` |`DELETE /api/roles/{id}/inherited-roles/{juniorId}` |只解除指定直接边，其他路径继续有效；下次请求实时计算权限，重复解除幂等。
 |`RoleController.effectivePermissions` |`GET /api/roles/{id}/effective-permissions` |返回直接授权与全部可达基础角色权限的去重并集，权限保留系统编号。
 |===
@@ -1700,7 +1709,7 @@ image::v33/class-identity-directory.svg[统一身份目录类图,width=100%]
 
 ===== ROLE-10 查询直接基础角色
 
-同部门范围；返回直接继承边，不混入用户直接分配关系。
+同一部门可分配范围；返回直接继承边，不混入用户直接分配关系。
 
 输入：路径 id。无请求体。
 
@@ -1726,7 +1735,7 @@ image::v33/role-10-ddd.svg[ROLE-10 DDD 详细交互,width=100%]
 
 ===== ROLE-11 添加角色继承
 
-从高级角色指向 juniorId；同部门且无环。组合主键拒绝重复继承。
+从高级角色指向 juniorId；两端均须在部门可分配集合内且无环。组合主键拒绝重复继承。
 
 输入：ManagementDTOs.InheritRoleDTO：juniorId。
 
@@ -1867,7 +1876,7 @@ image::v33/round3-constraint-activity.svg[约束求值活动图,width=100%,link=
 |===
 |作用域 |适用关系 |匹配规则
 |GLOBAL |USER_ROLE、ROLE_PERMISSION |始终参与求值，统计全量关系成员。
-|DEPARTMENT |USER_ROLE、ROLE_PERMISSION |按主体用户或角色所属部门与 scopeRef 匹配。
+|DEPARTMENT |USER_ROLE、ROLE_PERMISSION |按主体用户所属部门或操作者部门与 scopeRef 匹配；角色经 department_role 限定到部门可分配集合。
 |SYSTEM |ROLE_PERMISSION |按目标权限所属系统与 scopeRef 匹配，计数按该系统过滤。
 |===
 开闭扩展步骤：实现 RelationConstraint 和 ConstraintParameterParser 各一个 Bean，在约束定义中提交新类型；DefaultRbac2Policy、结构化服务、DDD 服务与满血服务不修改。OcpConstraintTest 以 LIST_LIMIT 类型验证创建、授权成功及超限 409。约束写入前在事务内锁定用户、角色或权限行并读取启用定义；并发变更由行锁串行化，违规升级失败返回 409 CONSTRAINT_VIOLATED 并携带 constraintKey、constraintType、details。
@@ -1998,7 +2007,7 @@ image::v33/round3-reactive-login.svg[满血模型响应式登录时序,width=100
 
 需求 REQ-F-07。课程前端使用老师原版 web，调用 POST /course-api/login。老师后端先校验本地工号或学号，再用账号、手机号和目标系统调用平台 /auth/login。老师的业务规则保留，适配层完成验签、实时身份与 API 权限查询。
 
-登录后，GET /course-api/me 返回本地师生资料和当前界面权限。课程库 teacher 和 student 的 user_id 对应平台用户编号，工号或学号沿用平台用户名。演示数据将总公司的 190 名账号分配为教师，其余 9,810 名账号分配为学生，角色均归属各自部门。导入按实际用户编号关联两个库，在独立演示班绑定样例教师和学生。
+登录后，GET /course-api/me 返回本地师生资料和当前界面权限。课程库 teacher 和 student 的 user_id 对应平台用户编号，工号或学号沿用平台用户名。演示数据将总公司的 190 名账号分配为教师，其余 9,810 名账号分配为学生，角色由 department_role 登记到各自部门。导入按实际用户编号关联两库，在独立演示班绑定样例教师和学生。
 
 
 [cols="1,1",frame=all,grid=all,role="use-case"]
@@ -2245,7 +2254,7 @@ JWT 使用 RS256，携带 iss、sub、aud、jti、iat 和 exp，默认有效期 
 
 ==== 独立界面权限与禁用规则
 
-权限实体同时保存界面码和 API 码，两者经同一用户角色、角色权限关系分别授予。数据库沿用八张业务表。GET /auth/me 的 permissions 及 GET /auth/permissions/{permission} 仅返回或判断已登记的界面码。GET /auth/api-permissions/{operationId} 在 AuthService 中映射到 API 码；平台使用 user.list、role.grant 等资源加操作编号，课程保留老师的 operationId。未知操作返回 404 API_OPERATION_NOT_FOUND。
+权限实体同时保存界面码和 API 码，两者经同一用户角色、角色权限关系分别授予。数据库包含九张业务表，department_role 表达部门可分配角色。GET /auth/me 的 permissions 及 GET /auth/permissions/{permission} 仅返回或判断已登记的界面码。GET /auth/api-permissions/{operationId} 在 AuthService 中映射到 API 码；平台使用 user.list、role.grant 等资源加操作编号，课程保留老师的 operationId。未知操作返回 404 API_OPERATION_NOT_FOUND。
 
 
 [cols="2,2,5,4",options="header"]
@@ -2337,6 +2346,7 @@ Flyway V2 在现有 permission 与 role_permission 中补齐旧版既有界面�
 |ROLE-12 |DELETE /api/roles/{id}/inherited-roles/{juniorId} |role.manage |204
 |ROLE-13 |GET /api/roles/{id}/effective-permissions |role.manage |200 List<Permission>
 |AUTH-10 |PUT /auth/password |有效登录 |204
+|AUTH-11 |GET /auth/api-permissions |有效登录 |200 ApiAuthorityList
 |CON-01 |GET /api/constraints |constraint.manage |200 Page<Constraint>
 |CON-02 |GET /api/constraints/{id} |constraint.manage |200 Constraint
 |CON-03 |POST /api/constraints |constraint.manage |201 Constraint
@@ -2382,6 +2392,11 @@ Flyway V2 在现有 permission 与 role_permission 中补齐旧版既有界面�
 两套实现共完成 10,000 次计时请求，全部返回 200，错误率为 0。8 并发三轮 P95 为结构化 36.67 至 52.61 ms、DDD 36.90 至 55.83 ms。结果受 JVM 预热、共享节点和网络波动影响，作为上述数据规模与部署环境的回归基线。
 
 旧版连接复用调整前，1,000 次请求出现 2 次 504（0.2%），网关记录上游连接超时。Nginx 启用 keepalive 后，表中全部请求成功；原始结果及配置见原实施报告。
+
+
+=== v4.0.0 线上部署证据
+
+部署证据归档于 docs/implementation/deployment-v4.0.0.json：三节点 Swarm、七项服务、两个网页入口、Logback 菜单请求、Redis 授权缓存键与 MongoDB 审计读写记录。远程版本为 4.0.0。
 
 
 第三轮引入 Redis 授权读缓存与满血模型后，发布验收分别对 structured、ddd、full 执行同一压测脚本并归档报告；缓存命中率、回源次数、P95 与故障演练结果写入 docs/implementation/。
@@ -2471,7 +2486,7 @@ Flyway V2 在现有 permission 与 role_permission 中补齐旧版既有界面�
 
 === 本轮测试与交付入口
 
-v4.0.0 平台后端测试 268 项、rbac-core 测试 27 项、满血模型测试 58 项全部通过。生成的 CloneFactory 工具类由拷贝测试与运行包检查单独验证，覆盖率按手写代码计算。三模块覆盖率门槛为行与分支遗漏数均为 0。
+v4.0.0 平台后端测试 273 项、rbac-core 测试 31 项、满血模型测试 60 项全部通过。生成的 CloneFactory 工具类由拷贝测试与运行包检查单独验证，覆盖率按手写代码计算。三模块覆盖率门槛为行与分支遗漏数均为 0。
 
 
 [cols="3,7",options="header"]
@@ -2482,7 +2497,7 @@ v4.0.0 平台后端测试 268 项、rbac-core 测试 27 项、满血模型测试
 |满血模型入口 |/full-api/（Nginx 去前缀转发 full:8080）
 |平台 API 文档 |运行 npm ci --prefix docs/api 后执行 python3 tooling/build-api.py。
 |覆盖率报告 |执行 ./mvnw verify 生成 backend/target/site/jacoco/。
-|部署与验收证据 |本版契约回归见 docs/implementation/test-summary-4.0.0.json。 部署后的三策略验收、压测与故障演练证据按阶段 09 写入 docs/implementation/。
+|部署与验收证据 |本版 Swarm 部署及线上联调见 docs/implementation/deployment-v4.0.0.json。本版契约回归见 docs/implementation/test-summary-4.0.0.json。
 |课程提交 |代码推送 GitHub，由已配置的自动同步更新 Gitee；课程网站提交与口试预约由组员完成。
 |===
 
@@ -2498,7 +2513,7 @@ v4.0.0 平台后端测试 268 项、rbac-core 测试 27 项、满血模型测试
 |原需求目标 |当前 v4.0.0 落点
 |集中维护组织和员工身份，管理员按管理范围维护数据 |部门、账号和权限目录通过 SQL 与 Flyway 迁移维护；平台仅提供只读目录查询；管理范围限定为操作者所属部门（BR-02、BR-03、BR-10）。
 |为多个独立系统提供统一登录，同一浏览器访问多系统免重复输入身份 |接入平台自身与课程管理系统；平台采用用户名加密码（演示初始密码为手机号）、MySQL 会话与 RS256 JWT；课程前端与后端按统一身份接口接入。
-|接收各系统不同的权限目录，按部门维护角色与员工授权 |权限目录由迁移 SQL 登记为只读，角色直接归属部门并配置跨系统权限；界面码与 API 码独立授予（BR-13）。
+|接收各系统不同的权限目录，按部门维护角色与员工授权 |权限目录由迁移 SQL 登记为只读，角色由部门经 department_role 登记为可分配并配置跨系统权限；界面码与 API 码独立授予（BR-13）。
 |业务系统执行受控操作前取得统一鉴权结论，权限变更最多 3 秒影响后续请求 |AUTH-05/AUTH-06 实时检查界面与 API 权限；Redis 版本化缓存及提交后版本递增使撤权、授权 3 秒内可见（REQ-N-07）。
 |支持早高峰登录与持续鉴权，并给出可复现的性能测试条件 |保留 ACC-P-001 至 ACC-P-005 验收口径，提供 benchmark.py 与结构化、DDD、满血模型三策略压测及缓存指标。
 |通过业务系统展示登录、授权、拒绝、撤权及故障处理 |通过权限后台和老师原版课程系统演示；页面含用户、角色、约束、审计、改密与课程师生工作台。
@@ -2564,7 +2579,7 @@ P4 的二级分解为：P4.1 校验约束并写入或撤销授权关系；P4.2 �
 |ADM-001 |任命、取消管理员 |不设固定管理身份；以角色和权限码授权，相关规则由 RBAC1、RBAC2 约束和审计覆盖。
 |SYS-001 |维护系统接入与部门可用系统 |改为只读业务系统目录 SYS-01；系统作用域约束支持按系统隔离计数。
 |PERM-001 |接收、更新及停用目录权限 |改为只读权限目录 PERM-01；目录由 Flyway V1–V9 与 SQL 维护，不提供外部系统上报接口。
-|ROLE-001 |维护全局模板 |未纳入当前基线；当前直接维护部门角色与跨系统权限，归档为历史需求。
+|ROLE-001 |维护全局模板 |未纳入当前基线；当前由部门登记可分配角色并维护跨系统权限，归档为历史需求。
 |ROLE-002 |新建、修改、停用部门角色 |对应 ROLE-01、ROLE-03 至 ROLE-08、ROLE-10 至 ROLE-13，并受 RBAC2 约束保护。
 |GRANT-001 |单个或批量分配、替换角色 |当前为 USER-07 分配用户角色；采用多对多关系，未实现按系统单角色替换与批量界面。
 |GRANT-002 |单个、批量或全部系统撤权 |当前为 USER-08 撤销用户角色，幂等返回 204；不结束登录会话。
@@ -2647,11 +2662,11 @@ P4 的二级分解为：P4.1 校验约束并写入或撤销授权关系；P4.2 �
 |R3-13 |结构化与 DDD 同步 |同一请求在两种策略下状态码、字段、错误码相同 |Structured*ContractTest、Ddd*ContractTest；本地通过，acceptance-v4.0.0-structured/ddd 待部署后生成
 |R3-14 |满血模型高频 API |登录、/auth/me、权限检查、API 权限由 WebFlux + R2DBC 提供；BlockHound 无告警；契约一致 |FullContractTest、FullBlockHoundIntegration、blockhound.txt；本地通过，acceptance-v4.0.0-full 待部署后生成
 |R3-15 |技术栈限定 |依赖仅含 Spring MVC、WebFlux、JPA、MongoDB、R2DBC、Spring Cache 与 Spring Security；无 MyBatis/JDBC 业务访问 |check-architecture.py、POM；架构检查通过，dependency-v4.0.0.json 待归档
-|R3-16 |后端测试 |现有与新增套件全部通过；三模块覆盖率门槛通过 |test-summary-4.0.0.json：268+27+58 项，行/分支遗漏 0；已通过
-|R3-17 |前端与联调 |登录改密、约束页、审计页可用；课程教师/学生登录、菜单权限、撤权 3 秒生效 |frontend Vitest 8 项通过；Playwright 50 项已列出，完整 e2e 与 smoke-v4.0.0.json 待补
+|R3-16 |后端测试 |现有与新增套件全部通过；三模块覆盖率门槛通过 |test-summary-4.0.0.json：273+31+60 项，行/分支遗漏 0；已通过
+|R3-17 |前端与联调 |登录改密、约束页、审计页、部门授权树可用；真实课程网页任意测试角色登录、菜单权限、撤权生效 |frontend Vitest 8 项通过；Playwright 52 项通过（含 department-tree 与 course-login 真实课程网页回归）；数据库断言通过
 |R3-18 |四模型文档 |结构化、DDD、满血、函数式有定义、代码位置、对照表、调用链、图；PDF 重建 |本说明书与概要设计 v4.0.0、document-check-v4.0.0.json；已通过
 |R3-19 |Swarm 部署 |七服务 Running；权限后台、课程系统、API 文档、满血入口可访问 |deploy/stack.yaml、部署说明；4.0.0 远程部署待执行，deployment-v4.0.0.json 待生成
-|R3-20 |发布同步 |Swagger、OpenAPI、Apifox 版本 4.0.0，接口方法和路径一致 |docs/api/openapi.json 37 项、document-check；线上 Swagger 与 Apifox 待部署后同步
+|R3-20 |发布同步 |Swagger、OpenAPI、Apifox 版本 4.0.0，接口方法和路径一致 |docs/api/openapi.json 38 项、document-check 通过；线上 Swagger 与 Apifox 待重新部署后同步
 |===
 === 历史文档归档说明
 
@@ -2669,10 +2684,10 @@ P4 的二级分解为：P4.1 校验约束并写入或撤销授权关系；P4.2 �
 [cols="2,5,5",options="header"]
 |===
 |层级 |范围与工具 |当前结果
-|单元与组件 |约束求值、密码策略、AES、HMAC、缓存键与分解器、响应式组件、持久化行映射；JUnit 5、AssertJ、Mockito、StepVerifier |rbac-core 27 项、backend 125 项、backend-full 45 项，全部通过
-|契约与集成 |HTTP 契约、MySQL、MongoDB、Redis、structured/ddd/full 三策略；Spring Boot Test、Testcontainers、WebTestClient |backend 143 项、backend-full 13 项，全部通过；backend 合计 268 项、backend-full 合计 58 项
+|单元与组件 |约束求值、密码策略、AES、HMAC、缓存键与分解器、响应式组件、持久化行映射；JUnit 5、AssertJ、Mockito、StepVerifier |rbac-core 31 项、backend 125 项、backend-full 46 项，全部通过
+|契约与集成 |HTTP 契约、MySQL、MongoDB、Redis、structured/ddd/full 三策略；Spring Boot Test、Testcontainers、WebTestClient |backend 148 项、backend-full 14 项，全部通过；backend 合计 273 项、backend-full 合计 60 项；含 V13 迁移一致性测试
 |前端单元 |权限目录、约束错误格式、改密校验与审计 503 状态；Vitest |8 项通过（permissions.test.ts 5 项、stage7.test.ts 3 项）
-|端到端 |登录、用户、角色、目录、约束、审计、接口边界；Playwright 驱动真实前端与后端、MySQL |e2e 目录 8 个文件共 50 项（playwright test --list）；v4.0.0 实施记录说明本轮未重新运行，需部署前重跑并归档
+|端到端 |登录、用户、角色、目录、约束、审计、接口边界、部门授权树、真实课程网页登录；Playwright 驱动真实前端、课程前端、后端与 MySQL |e2e 目录 10 个文件共 52 项全部通过（2026-12-20，含数据库断言）
 |===
 覆盖率门槛由三个模块的 pom.xml 配置：backend 行 2257/2257、分支 480/480；rbac-core 行 469/469、分支 157/157；backend-full 行 3172/3172、分支 592/592；未覆盖行与分支均为 0。排除项为 CloneFactory 生成工具类、rbac-core 端口接口和 FullApplication 入口类。结果记录在 docs/implementation/test-summary-4.0.0.json，BlockHound 告警 0 记录在 blockhound.txt。
 

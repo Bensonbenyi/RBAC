@@ -206,7 +206,7 @@ class CacheComponentsTest {
     StepVerifier.create(cache.permissionsForUser(5L, "rbac"))
         .expectNext(List.of("CR"))
         .verifyComplete();
-    when(repository.rolesForUser(5L)).thenReturn(Flux.just(new RoleRow(1L, "admin", 1L)));
+    when(repository.rolesForUser(5L)).thenReturn(Flux.just(new RoleRow(1L, "admin")));
     StepVerifier.create(cache.rolesForUser(5L)).expectNext(List.of("admin")).verifyComplete();
 
     when(circuit.bypassing()).thenReturn(false);

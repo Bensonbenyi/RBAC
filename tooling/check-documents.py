@@ -15,7 +15,7 @@ from v33_catalog import OPS
 version = (ROOT / 'docs/redesign/VERSION').read_text().strip()
 api = json.loads((ROOT / 'docs/api/openapi.json').read_text())
 assert api['info']['version'] == version, api['info']['version']
-assert len(OPS) == 37, len(OPS)
+assert len(OPS) == 38, len(OPS)
 for op in OPS:
     assert op.method.lower() in api['paths'].get(op.route, {}), (op.method, op.route)
 for title, expected_chapters in [

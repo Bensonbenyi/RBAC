@@ -1,6 +1,6 @@
 {
-  "operations": 29,
-  "diagrams": 109,
+  "operations": 38,
+  "diagrams": 118,
   "operationKeys": [
     "AUTH-01",
     "AUTH-02",
@@ -30,6 +30,15 @@
     "ROLE-10",
     "ROLE-11",
     "ROLE-12",
-    "ROLE-13"
+    "ROLE-13",
+    "AUTH-10",
+    "AUTH-11",
+    "CON-01",
+    "CON-02",
+    "CON-03",
+    "CON-04",
+    "CON-05",
+    "AUD-01",
+    "AUD-02"
   ]
 }

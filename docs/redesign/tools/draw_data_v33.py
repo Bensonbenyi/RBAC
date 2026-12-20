@@ -14,7 +14,7 @@ def chen():
  for entity,attrs in [(dept,[(95,90,'部门编号',True),(320,90,'部门名称',False)]),(user,[(550,80,'用户编号',True),(760,80,'用户名',False),(800,310,'姓名',False),(570,310,'手机号',False)]),(role,[(100,790,'角色编号',True),(330,790,'角色名称',False)]),(permission,[(550,530,'权限编号',True),(800,530,'权限编码',False),(800,780,'权限名称',False)]),(system,[(540,1150,'系统编号',True),(730,1150,'系统标识',False),(800,920,'系统名称',False)])]:
   for x,y,label,key in attrs:d.attr(entity,x,y,label,key)
  belongs=d.diamond(450,190,'属于');d.join(dept,belongs);d.join(belongs,user,total=True);d.text(350,170,'1',20,'middle');d.text(555,170,'N',20,'middle')
- owns=d.diamond(220,490,'设有');d.join(dept,owns);d.join(owns,role,total=True);d.text(190,330,'1',20,'middle');d.text(190,550,'N',20,'middle')
+ owns=d.diamond(220,490,'可分配');d.join(dept,owns);d.join(owns,role);d.text(190,330,'M',20,'middle');d.text(190,550,'N',20,'middle')
  assignment=d.diamond(450,420,'分配');d.line([(680,222),(680,420),(526,420)]);d.join(assignment,role);d.text(705,355,'M',20,'middle');d.text(340,545,'N',20,'middle')
  grants=d.diamond(450,650,'拥有');d.join(role,grants);d.join(grants,permission);d.text(345,625,'M',20,'middle');d.text(555,625,'N',20,'middle')
  defines=d.diamond(680,840,'定义');d.join(permission,defines,total=True);d.join(defines,system);d.text(650,755,'N',20,'middle');d.text(650,945,'1',20,'middle')
@@ -23,7 +23,7 @@ def chen():
  d.text(60,270,'1 父',18,'middle');d.text(155,285,'N 子',18,'middle')
  inherited=d.diamond(130,990,'继承');d.line([(137,650),(20,650),(20,990),(54,990)]);d.line([(130,944),(130,890),(220,890),(220,682)])
  d.text(65,880,'M 高级',17,'middle');d.text(270,880,'N 基础',17,'middle')
- d.text(450,1200,'键属性加下划线；双线为全参与；用户与角色均属于一个部门。',17,'middle');d.save('chen')
+ d.text(450,1200,'键属性加下划线；双线为全参与；用户属于一个部门，部门与角色经 department_role 为多对多可分配关系。',17,'middle');d.save('chen')
 
 def table(d, x, y, name, title, fields, unique=''):
     width = 360
@@ -47,8 +47,8 @@ def table(d, x, y, name, title, fields, unique=''):
 
 
 def physical():
-    d = Figure(900, 1220, 'relational-v33')
-    d.text(450, 40, '统一权限管理系统 数据库表关系图', 26, 'middle', True)
+    d = Figure(1320, 1220, 'relational-v33')
+    d.text(660, 40, '统一权限管理系统 数据库表关系图', 26, 'middle', True)
 
     # Foreign-key routes run between the table edges. The two inheritance
     # legs refer to distinct columns of the same relationship table.
@@ -65,6 +65,8 @@ def physical():
     d.relation([(52, 393), (12, 393), (12, 807), (52, 807)], 'one', 'many', True)
     d.relation([(412, 810), (488, 810)], 'many', 'one', True)
     d.relation([(675, 1020), (675, 954)], 'one', 'many')
+    d.relation([(412, 145), (870, 145), (870, 360), (900, 360)], 'one', 'many', True)
+    d.relation([(412, 400), (900, 400)], 'one', 'many', True)
 
     table(d, 52, 85, 'department', '部门', [
         ('id', 'BIGINT', 'PK NN'), ('name', 'VARCHAR(100)', 'NN'), ('parent_id', 'BIGINT', 'FK'),
@@ -75,8 +77,10 @@ def physical():
     ])
     table(d, 52, 313, 'role', '角色', [
         ('id', 'BIGINT', 'PK NN'), ('name', 'VARCHAR(100)', 'NN'),
-        ('department_id', 'BIGINT', 'FK NN'),
-    ], unique='department_id, name')
+    ], unique='name')
+    table(d, 900, 313, 'department_role', '部门可分配角色', [
+        ('department_id', 'BIGINT', 'PK FK NN'), ('role_id', 'BIGINT', 'PK FK NN'),
+    ])
     table(d, 488, 313, 'app_user', '用户账号', [
         ('id', 'BIGINT', 'PK NN'), ('username', 'VARCHAR(64)', 'NN'),
         ('name', 'VARCHAR(100)', 'NN'), ('phone', 'VARCHAR(20)', 'NN'),
@@ -105,7 +109,7 @@ def physical():
     d.text(52, 1050, '实线：外键是子表主键的一部分。', 17)
     d.text(52, 1085, '虚线：外键未纳入子表主键。', 17)
     d.text(52, 1120, '同表多个 PK 字段组成联合主键。', 17)
-    d.text(52, 1155, '八张业务表和一张技术会话表。', 17)
+    d.text(52, 1155, '九张业务表和一张技术会话表。', 17)
     d.save('schema')
 
 

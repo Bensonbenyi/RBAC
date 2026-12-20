@@ -336,8 +336,7 @@ public class AuthService {
    */
   public List<String> apiPermissions(Data.Identity actor) {
     return OperationPermissions.apiCodes(
-        actor.systemKey(),
-        effectiveAccess.permissionsForUser(actor.userId(), actor.systemKey()));
+        actor.systemKey(), effectiveAccess.permissionsForUser(actor.userId(), actor.systemKey()));
   }
 
   /**

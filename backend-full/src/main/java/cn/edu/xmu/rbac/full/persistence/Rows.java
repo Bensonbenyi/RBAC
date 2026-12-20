@@ -91,9 +91,8 @@ public final class Rows {
    *
    * @param id 角色编号
    * @param name 角色名称
-   * @param departmentId 所属部门编号
    */
-  public record RoleRow(Long id, String name, Long departmentId) {}
+  public record RoleRow(Long id, String name) {}
 
   /**
    * 用户角色关系行.
@@ -110,9 +109,8 @@ public final class Rows {
    * @param roleId 角色编号
    * @param hmac 关系签名
    * @param roleName 角色名称
-   * @param departmentId 角色所属部门编号
    */
-  public record UserRoleLinkRow(Long roleId, String hmac, String roleName, Long departmentId) {}
+  public record UserRoleLinkRow(Long roleId, String hmac, String roleName) {}
 
   /**
    * 角色权限关系行.
@@ -345,8 +343,7 @@ public final class Rows {
    * @return 行映射函数
    */
   public static BiFunction<Row, RowMetadata, RoleRow> roleMapper() {
-    return (row, meta) ->
-        new RoleRow(number(row, "id"), string(row, "name"), number(row, "department_id"));
+    return (row, meta) -> new RoleRow(number(row, "id"), string(row, "name"));
   }
 
   /**
@@ -369,8 +366,7 @@ public final class Rows {
         new UserRoleLinkRow(
             number(row, "role_id"),
             string(row, "hmac"),
-            string(row, "role_name"),
-            number(row, "department_id"));
+            string(row, "role_name"));
   }
 
   /**

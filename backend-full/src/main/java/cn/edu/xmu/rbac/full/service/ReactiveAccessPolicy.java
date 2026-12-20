@@ -107,6 +107,27 @@ public class ReactiveAccessPolicy {
   }
 
   /**
+   * 要求角色属于操作者部门可分配集合.
+   *
+   * @param actor 当前已认证身份
+   * @param roleId 角色编号
+   * @param assignable 部门可分配关系是否存在
+   * @return 通过时完成，否则记录审计并发出 403
+   */
+  public Mono<Void> requireRoleAssignable(
+      Data.Identity actor, Long roleId, boolean assignable) {
+    if (assignable) {
+      return Mono.empty();
+    }
+    return deny(
+        actor,
+        "scope",
+        "ROLE_DEPARTMENT",
+        String.valueOf(roleId),
+        "DEPARTMENT_SCOPE_DENIED");
+  }
+
+  /**
    * 写入拒绝事件并按当前部门归档.
    *
    * @param actor 当前已认证身份

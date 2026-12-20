@@ -1222,11 +1222,11 @@
               "fontColor": "#000000",
               "fillColor": "#ffffff",
               "font": "PingFang SC;21;0",
-              "left": 190.0,
+              "left": 188.5,
               "top": 476,
-              "width": 60,
+              "width": 63,
               "height": 29,
-              "text": "设有",
+              "text": "可分配",
               "wordWrap": false,
               "horzAlign": 2,
               "vertAlign": 5
@@ -1259,29 +1259,13 @@
               "fontColor": "#000000",
               "fillColor": "#ffffff",
               "font": "PingFang SC;18;0",
-              "points": "223.0:534.1842105263157;223.0:618.0000000000001",
-              "lineStyle": 1,
-              "lineMode": 0
-            },
-            {
-              "_type": "FreelineEdgeView",
-              "_id": "chen-v33-69",
-              "_parent": {
-                "$ref": "chen-v33"
-              },
-              "parentStyle": false,
-              "showShadow": false,
-              "lineColor": "#000000",
-              "fontColor": "#000000",
-              "fillColor": "#ffffff",
-              "font": "PingFang SC;18;0",
-              "points": "217.0:534.1842105263157;217.0:618.0000000000001",
+              "points": "220.0:536.0;220.0:618.0",
               "lineStyle": 1,
               "lineMode": 0
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-70",
+              "_id": "chen-v33-69",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1295,14 +1279,14 @@
               "top": 310,
               "width": 60,
               "height": 28,
-              "text": "1",
+              "text": "M",
               "wordWrap": false,
               "horzAlign": 2,
               "vertAlign": 5
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-71",
+              "_id": "chen-v33-70",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1323,7 +1307,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-72",
+              "_id": "chen-v33-71",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1339,7 +1323,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-73",
+              "_id": "chen-v33-72",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1360,7 +1344,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-74",
+              "_id": "chen-v33-73",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1376,7 +1360,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-75",
+              "_id": "chen-v33-74",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1392,7 +1376,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-76",
+              "_id": "chen-v33-75",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1413,7 +1397,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-77",
+              "_id": "chen-v33-76",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1434,7 +1418,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-78",
+              "_id": "chen-v33-77",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1450,7 +1434,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-79",
+              "_id": "chen-v33-78",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1471,7 +1455,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-80",
+              "_id": "chen-v33-79",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1487,7 +1471,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-81",
+              "_id": "chen-v33-80",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1503,7 +1487,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-82",
+              "_id": "chen-v33-81",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1524,7 +1508,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-83",
+              "_id": "chen-v33-82",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1545,7 +1529,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-84",
+              "_id": "chen-v33-83",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1561,7 +1545,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-85",
+              "_id": "chen-v33-84",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1582,7 +1566,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-86",
+              "_id": "chen-v33-85",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1598,7 +1582,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-87",
+              "_id": "chen-v33-86",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1614,7 +1598,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-88",
+              "_id": "chen-v33-87",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1630,7 +1614,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-89",
+              "_id": "chen-v33-88",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1651,7 +1635,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-90",
+              "_id": "chen-v33-89",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1672,7 +1656,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-91",
+              "_id": "chen-v33-90",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1688,7 +1672,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-92",
+              "_id": "chen-v33-91",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1709,7 +1693,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-93",
+              "_id": "chen-v33-92",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1725,7 +1709,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-94",
+              "_id": "chen-v33-93",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1741,7 +1725,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-95",
+              "_id": "chen-v33-94",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1762,7 +1746,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-96",
+              "_id": "chen-v33-95",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1783,7 +1767,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-97",
+              "_id": "chen-v33-96",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1799,7 +1783,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-98",
+              "_id": "chen-v33-97",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1820,7 +1804,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-99",
+              "_id": "chen-v33-98",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1836,7 +1820,7 @@
             },
             {
               "_type": "FreelineEdgeView",
-              "_id": "chen-v33-100",
+              "_id": "chen-v33-99",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1852,7 +1836,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-101",
+              "_id": "chen-v33-100",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1873,7 +1857,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-102",
+              "_id": "chen-v33-101",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1894,7 +1878,7 @@
             },
             {
               "_type": "UMLTextView",
-              "_id": "chen-v33-103",
+              "_id": "chen-v33-102",
               "_parent": {
                 "$ref": "chen-v33"
               },
@@ -1904,11 +1888,11 @@
               "fontColor": "#000000",
               "fillColor": "#ffffff",
               "font": "PingFang SC;17;0",
-              "left": 212.0,
+              "left": -34.5,
               "top": 1183,
-              "width": 476,
+              "width": 969,
               "height": 25,
-              "text": "键属性加下划线；双线为全参与；用户与角色均属于一个部门。",
+              "text": "键属性加下划线；双线为全参与；用户属于一个部门，部门与角色经 department_role 为多对多可分配关系。",
               "wordWrap": false,
               "horzAlign": 2,
               "vertAlign": 5

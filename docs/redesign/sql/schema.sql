@@ -32,14 +32,22 @@ CREATE TABLE app_user (
 
 CREATE TABLE `role` (
     id BIGINT NOT NULL AUTO_INCREMENT COMMENT '角色编号',
-    name VARCHAR(100) NOT NULL COMMENT '角色名称；部门内唯一',
-    department_id BIGINT NOT NULL COMMENT '角色所属部门；限定本部门可分配角色',
+    name VARCHAR(100) NOT NULL COMMENT '角色名称；应用层保证全局唯一（存量跨部门同名保留）',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_role_department_name (department_id, name),
-    CONSTRAINT fk_role_department FOREIGN KEY (department_id)
-        REFERENCES department (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    KEY idx_role_name (name),
     CONSTRAINT ck_role_name CHECK (CHAR_LENGTH(TRIM(name)) > 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs COMMENT='角色';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs COMMENT='全局角色';
+
+CREATE TABLE department_role (
+    department_id BIGINT NOT NULL COMMENT '部门编号',
+    role_id BIGINT NOT NULL COMMENT '可分配角色编号',
+    PRIMARY KEY (department_id, role_id),
+    KEY idx_department_role_role (role_id),
+    CONSTRAINT fk_department_role_department FOREIGN KEY (department_id)
+        REFERENCES department (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT fk_department_role_role FOREIGN KEY (role_id)
+        REFERENCES `role` (id) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_as_cs COMMENT='部门可分配角色';
 
 CREATE TABLE business_system (
     id BIGINT NOT NULL AUTO_INCREMENT COMMENT '系统编号',

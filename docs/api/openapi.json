@@ -1284,7 +1284,7 @@
           "User"
         ],
         "summary": "分配用户角色",
-        "description": "校验操作者、目标用户和角色同部门；重复分配返回 409。\n\nAPI 许可：user.role.assign",
+        "description": "校验目标用户与操作者同部门、角色在部门可分配集合内；重复分配返回 409。\n\nAPI 许可：user.role.assign",
         "parameters": [
           {
             "name": "id",
@@ -1414,7 +1414,7 @@
           "User"
         ],
         "summary": "撤销用户角色",
-        "description": "校验用户及角色归属，重复撤销保持 204。\n\nAPI 许可：user.role.assign",
+        "description": "校验用户及角色在部门可分配集合内，重复撤销保持 204。\n\nAPI 许可：user.role.assign",
         "parameters": [
           {
             "name": "id",
@@ -1653,7 +1653,7 @@
           "Role"
         ],
         "summary": "新建角色",
-        "description": "角色部门取自操作者；名称在部门内唯一。\n\nAPI 许可：role.manage",
+        "description": "新角色为全局实体并登记到操作者部门的 department_role；名称全局唯一。\n\nAPI 许可：role.manage",
         "parameters": [],
         "responses": {
           "201": {
@@ -1779,7 +1779,7 @@
           "Role"
         ],
         "summary": "重命名角色",
-        "description": "部门固定，仅修改名称。\n\nAPI 许可：role.manage",
+        "description": "部门可分配范围不变，仅修改名称。\n\nAPI 许可：role.manage",
         "parameters": [
           {
             "name": "id",
@@ -2011,7 +2011,7 @@
           "Role"
         ],
         "summary": "查询角色权限",
-        "description": "角色限定本部门；权限可来自两个接入系统。\n\nAPI 许可：role.manage",
+        "description": "角色须在操作者部门可分配集合内；权限可来自两个接入系统。\n\nAPI 许可：role.manage",
         "parameters": [
           {
             "name": "id",
@@ -2740,7 +2740,7 @@
           "Role"
         ],
         "summary": "查询可分配角色候选",
-        "description": "仅返回本部门角色；不要求 role.manage，分页上限 100。\n\nAPI 许可：user.role.assign",
+        "description": "仅返回 department_role 中本部门可分配角色；不要求 role.manage，分页上限 100。\n\nAPI 许可：user.role.assign",
         "parameters": [
           {
             "name": "page",
@@ -3107,7 +3107,7 @@
           "Role"
         ],
         "summary": "查询直接基础角色",
-        "description": "同部门范围；返回直接继承边，不混入用户直接分配关系。\n\nAPI 许可：role.manage",
+        "description": "同一部门可分配范围；返回直接继承边，不混入用户直接分配关系。\n\nAPI 许可：role.manage",
         "parameters": [
           {
             "name": "id",
@@ -3217,7 +3217,7 @@
           "Role"
         ],
         "summary": "添加角色继承",
-        "description": "从高级角色指向 juniorId；同部门且无环。组合主键拒绝重复继承。\n\nAPI 许可：role.manage",
+        "description": "从高级角色指向 juniorId；两端均须在部门可分配集合内且无环。组合主键拒绝重复继承。\n\nAPI 许可：role.manage",
         "parameters": [
           {
             "name": "id",
@@ -5346,11 +5346,6 @@
           },
           "name": {
             "type": "string"
-          },
-          "departmentId": {
-            "type": "string",
-            "pattern": "^[1-9][0-9]*$",
-            "description": "BIGINT 以字符串返回，避免前端精度丢失"
           }
         },
         "additionalProperties": false

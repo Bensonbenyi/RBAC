@@ -139,6 +139,7 @@ abstract class FullTestBase {
             List.of(
                 "department",
                 "app_user",
+                "department_role",
                 "role",
                 "business_system",
                 "permission",
@@ -253,6 +254,17 @@ abstract class FullTestBase {
         update.addBatch();
       }
       update.executeBatch();
+    }
+  }
+
+  long scalarSql(String sql) throws Exception {
+    try (Connection connection =
+            DriverManager.getConnection(
+                MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
+        Statement statement = connection.createStatement();
+        ResultSet rows = statement.executeQuery(sql)) {
+      rows.next();
+      return rows.getLong(1);
     }
   }
 

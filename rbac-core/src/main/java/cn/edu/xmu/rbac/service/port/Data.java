@@ -76,7 +76,7 @@ public final class Data {
    * @param name 用于展示的记录名称
    * @param departmentId 所属部门编号
    */
-  public record Role(Long id, String name, Long departmentId) {}
+  public record Role(Long id, String name) {}
 
   /**
    * 权限领域对象，维护名称.

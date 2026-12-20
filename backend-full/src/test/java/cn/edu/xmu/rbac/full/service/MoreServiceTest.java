@@ -133,7 +133,7 @@ class MoreServiceTest {
             card("ROLE_PERMISSION", "OTHER", null, 5)));
     when(authorization.rolesOfPermission(4L)).thenReturn(Flux.just(1L));
     when(authorization.permissionSystems(Set.of())).thenReturn(Mono.just(Map.of()));
-    var role = new Data.Role(1L, "r", 7L);
+    var role = new Data.Role(1L, "r");
     StepVerifier.create(policy.checkRolePermission(
             rbacActor, role, 9L, Set.of(), new ProposedChange(ChangeKind.ADD, 1L, 4L)))
         .verifyComplete();

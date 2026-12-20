@@ -22,13 +22,13 @@ OPS=[
  Operation('AUTH-09','Auth','GET','/auth/departments/{departmentId}/users','directoryUsers','查询部门下的用户','user.view 或 TEC','200 IdentityDepartmentUserPage','按姓名或账号分页查询部门直接成员。平台限定本部门，响应仅包含身份字段。'),
  Operation('USER-01','User','GET','/api/users','list','查询本部门用户','user.view','200 Page<User>','分页并限定本部门直接成员。'),
  Operation('USER-06','User','GET','/api/users/{id}/roles','roles','查询用户角色','user.role.assign','200 List<Role>','校验目标用户的部门范围。'),
- Operation('USER-07','User','POST','/api/users/{id}/roles','assign','分配用户角色','user.role.assign','201','校验操作者、目标用户和角色同部门；重复分配返回 409。'),
- Operation('USER-08','User','DELETE','/api/users/{id}/roles/{roleId}','revoke','撤销用户角色','user.role.assign','204','校验用户及角色归属，重复撤销保持 204。'),
+ Operation('USER-07','User','POST','/api/users/{id}/roles','assign','分配用户角色','user.role.assign','201','校验目标用户与操作者同部门、角色在部门可分配集合内；重复分配返回 409。'),
+ Operation('USER-08','User','DELETE','/api/users/{id}/roles/{roleId}','revoke','撤销用户角色','user.role.assign','204','校验用户及角色在部门可分配集合内，重复撤销保持 204。'),
  Operation('ROLE-01','Role','GET','/api/roles','list','查询本部门角色','role.manage','200 Page<Role>','分页并限定本部门。'),
- Operation('ROLE-03','Role','POST','/api/roles','create','新建角色','role.manage','201 Role','角色部门取自操作者；名称在部门内唯一。'),
- Operation('ROLE-04','Role','PATCH','/api/roles/{id}','update','重命名角色','role.manage','204','部门固定，仅修改名称。'),
+ Operation('ROLE-03','Role','POST','/api/roles','create','新建角色','role.manage','201 Role','新角色为全局实体并登记到操作者部门的 department_role；名称全局唯一。'),
+ Operation('ROLE-04','Role','PATCH','/api/roles/{id}','update','重命名角色','role.manage','204','部门可分配范围不变，仅修改名称。'),
  Operation('ROLE-05','Role','DELETE','/api/roles/{id}','delete','删除角色','role.manage','204','存在用户角色或角色权限引用时返回 409，先处理关联。'),
- Operation('ROLE-06','Role','GET','/api/roles/{id}/permissions','permissions','查询角色权限','role.manage','200 List<Permission>','角色限定本部门；权限可来自两个接入系统。'),
+ Operation('ROLE-06','Role','GET','/api/roles/{id}/permissions','permissions','查询角色权限','role.manage','200 List<Permission>','角色须在操作者部门可分配集合内；权限可来自两个接入系统。'),
  Operation('ROLE-07','Role','POST','/api/roles/{id}/permissions','grant','授予角色权限','role.manage','201','通过 permissionId 新建直接授权；重复提交返回 409。'),
  Operation('ROLE-08','Role','DELETE','/api/roles/{id}/permissions/{permissionId}','revoke','撤销角色权限','role.manage','204','同事务移除关联，提交后新鉴权请求读取新权限。'),
 ]
@@ -38,12 +38,12 @@ OPS.extend([
  Operation('PERM-01','Permission','GET','/api/systems/{systemId}/permissions','list','查询权限','permission.manage','200 Page','按所属系统分页读取权限。'),
 ])
 OPS.extend([
- Operation('ROLE-09','Role','GET','/api/roles/options','options','查询可分配角色候选','user.role.assign','200 Page<Role>','仅返回本部门角色；不要求 role.manage，分页上限 100。'),
+ Operation('ROLE-09','Role','GET','/api/roles/options','options','查询可分配角色候选','user.role.assign','200 Page<Role>','仅返回 department_role 中本部门可分配角色；不要求 role.manage，分页上限 100。'),
  Operation('SYS-05','System','GET','/api/systems/options','options','查询授权系统候选','role.manage 或 permission.manage','200 Page<System>','仅开放授权任务所需的系统只读目录，按授权任务放行。'),
  Operation('PERM-05','Permission','GET','/api/permissions/options','options','查询可授予权限候选','role.manage','200 Page<Permission>','查询参数 systemId；返回该系统权限，分页上限 100。')])
 OPS.extend([
- Operation('ROLE-10','Role','GET','/api/roles/{id}/inherited-roles','inheritedRoles','查询直接基础角色','role.manage','200 List<Role>','同部门范围；返回直接继承边，不混入用户直接分配关系。'),
- Operation('ROLE-11','Role','POST','/api/roles/{id}/inherited-roles','inherit','添加角色继承','role.manage','201','从高级角色指向 juniorId；同部门且无环。组合主键拒绝重复继承。'),
+ Operation('ROLE-10','Role','GET','/api/roles/{id}/inherited-roles','inheritedRoles','查询直接基础角色','role.manage','200 List<Role>','同一部门可分配范围；返回直接继承边，不混入用户直接分配关系。'),
+ Operation('ROLE-11','Role','POST','/api/roles/{id}/inherited-roles','inherit','添加角色继承','role.manage','201','从高级角色指向 juniorId；两端均须在部门可分配集合内且无环。组合主键拒绝重复继承。'),
  Operation('ROLE-12','Role','DELETE','/api/roles/{id}/inherited-roles/{juniorId}','uninherit','解除角色继承','role.manage','204','只解除指定直接边，其他路径继续有效；下次请求实时计算权限，重复解除幂等。'),
  Operation('ROLE-13','Role','GET','/api/roles/{id}/effective-permissions','effectivePermissions','查询角色有效权限','role.manage','200 List<Permission>','返回直接授权与全部可达基础角色权限的去重并集，权限保留系统编号。')])
 OPS.extend([

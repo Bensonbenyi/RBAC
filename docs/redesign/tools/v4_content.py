@@ -51,7 +51,7 @@ def detail_round3(fig, table):
     ], '2,3,3,7')
     s += table(['作用域', '适用关系', '匹配规则'], [
         ('GLOBAL', 'USER_ROLE、ROLE_PERMISSION', '始终参与求值，统计全量关系成员。'),
-        ('DEPARTMENT', 'USER_ROLE、ROLE_PERMISSION', '按主体用户或角色所属部门与 scopeRef 匹配。'),
+        ('DEPARTMENT', 'USER_ROLE、ROLE_PERMISSION', '按主体用户所属部门或操作者部门与 scopeRef 匹配；角色经 department_role 限定到部门可分配集合。'),
         ('SYSTEM', 'ROLE_PERMISSION', '按目标权限所属系统与 scopeRef 匹配，计数按该系统过滤。'),
     ], '3,3,6')
     s += '''开闭扩展步骤：实现 RelationConstraint 和 ConstraintParameterParser 各一个 Bean，在约束定义中提交新类型；DefaultRbac2Policy、结构化服务、DDD 服务与满血服务不修改。OcpConstraintTest 以 LIST_LIMIT 类型验证创建、授权成功及超限 409。约束写入前在事务内锁定用户、角色或权限行并读取启用定义；并发变更由行锁串行化，违规升级失败返回 409 CONSTRAINT_VIOLATED 并携带 constraintKey、constraintType、details。
@@ -234,7 +234,7 @@ def detail_requirements_appendix(table):
     s += table(['原需求目标', '当前 v4.0.0 落点'], [
         ('集中维护组织和员工身份，管理员按管理范围维护数据', '部门、账号和权限目录通过 SQL 与 Flyway 迁移维护；平台仅提供只读目录查询；管理范围限定为操作者所属部门（BR-02、BR-03、BR-10）。'),
         ('为多个独立系统提供统一登录，同一浏览器访问多系统免重复输入身份', '接入平台自身与课程管理系统；平台采用用户名加密码（演示初始密码为手机号）、MySQL 会话与 RS256 JWT；课程前端与后端按统一身份接口接入。'),
-        ('接收各系统不同的权限目录，按部门维护角色与员工授权', '权限目录由迁移 SQL 登记为只读，角色直接归属部门并配置跨系统权限；界面码与 API 码独立授予（BR-13）。'),
+        ('接收各系统不同的权限目录，按部门维护角色与员工授权', '权限目录由迁移 SQL 登记为只读，角色由部门经 department_role 登记为可分配并配置跨系统权限；界面码与 API 码独立授予（BR-13）。'),
         ('业务系统执行受控操作前取得统一鉴权结论，权限变更最多 3 秒影响后续请求', 'AUTH-05/AUTH-06 实时检查界面与 API 权限；Redis 版本化缓存及提交后版本递增使撤权、授权 3 秒内可见（REQ-N-07）。'),
         ('支持早高峰登录与持续鉴权，并给出可复现的性能测试条件', '保留 ACC-P-001 至 ACC-P-005 验收口径，提供 benchmark.py 与结构化、DDD、满血模型三策略压测及缓存指标。'),
         ('通过业务系统展示登录、授权、拒绝、撤权及故障处理', '通过权限后台和老师原版课程系统演示；页面含用户、角色、约束、审计、改密与课程师生工作台。'),
@@ -293,7 +293,7 @@ def detail_requirements_appendix(table):
         ('ADM-001', '任命、取消管理员', '不设固定管理身份；以角色和权限码授权，相关规则由 RBAC1、RBAC2 约束和审计覆盖。'),
         ('SYS-001', '维护系统接入与部门可用系统', '改为只读业务系统目录 SYS-01；系统作用域约束支持按系统隔离计数。'),
         ('PERM-001', '接收、更新及停用目录权限', '改为只读权限目录 PERM-01；目录由 Flyway V1–V9 与 SQL 维护，不提供外部系统上报接口。'),
-        ('ROLE-001', '维护全局模板', '未纳入当前基线；当前直接维护部门角色与跨系统权限，归档为历史需求。'),
+        ('ROLE-001', '维护全局模板', '未纳入当前基线；当前由部门登记可分配角色并维护跨系统权限，归档为历史需求。'),
         ('ROLE-002', '新建、修改、停用部门角色', '对应 ROLE-01、ROLE-03 至 ROLE-08、ROLE-10 至 ROLE-13，并受 RBAC2 约束保护。'),
         ('GRANT-001', '单个或批量分配、替换角色', '当前为 USER-07 分配用户角色；采用多对多关系，未实现按系统单角色替换与批量界面。'),
         ('GRANT-002', '单个、批量或全部系统撤权', '当前为 USER-08 撤销用户角色，幂等返回 204；不结束登录会话。'),
@@ -369,11 +369,11 @@ def detail_requirements_appendix(table):
         ('R3-13', '结构化与 DDD 同步', '同一请求在两种策略下状态码、字段、错误码相同', 'Structured*ContractTest、Ddd*ContractTest；本地通过，acceptance-v4.0.0-structured/ddd 待部署后生成'),
         ('R3-14', '满血模型高频 API', '登录、/auth/me、权限检查、API 权限由 WebFlux + R2DBC 提供；BlockHound 无告警；契约一致', 'FullContractTest、FullBlockHoundIntegration、blockhound.txt；本地通过，acceptance-v4.0.0-full 待部署后生成'),
         ('R3-15', '技术栈限定', '依赖仅含 Spring MVC、WebFlux、JPA、MongoDB、R2DBC、Spring Cache 与 Spring Security；无 MyBatis/JDBC 业务访问', 'check-architecture.py、POM；架构检查通过，dependency-v4.0.0.json 待归档'),
-        ('R3-16', '后端测试', '现有与新增套件全部通过；三模块覆盖率门槛通过', 'test-summary-4.0.0.json：268+27+58 项，行/分支遗漏 0；已通过'),
-        ('R3-17', '前端与联调', '登录改密、约束页、审计页可用；课程教师/学生登录、菜单权限、撤权 3 秒生效', 'frontend Vitest 8 项通过；Playwright 50 项已列出，完整 e2e 与 smoke-v4.0.0.json 待补'),
+        ('R3-16', '后端测试', '现有与新增套件全部通过；三模块覆盖率门槛通过', 'test-summary-4.0.0.json：273+31+60 项，行/分支遗漏 0；已通过'),
+        ('R3-17', '前端与联调', '登录改密、约束页、审计页、部门授权树可用；真实课程网页任意测试角色登录、菜单权限、撤权生效', 'frontend Vitest 8 项通过；Playwright 52 项通过（含 department-tree 与 course-login 真实课程网页回归）；数据库断言通过'),
         ('R3-18', '四模型文档', '结构化、DDD、满血、函数式有定义、代码位置、对照表、调用链、图；PDF 重建', '本说明书与概要设计 v4.0.0、document-check-v4.0.0.json；已通过'),
         ('R3-19', 'Swarm 部署', '七服务 Running；权限后台、课程系统、API 文档、满血入口可访问', 'deploy/stack.yaml、部署说明；4.0.0 远程部署待执行，deployment-v4.0.0.json 待生成'),
-        ('R3-20', '发布同步', 'Swagger、OpenAPI、Apifox 版本 4.0.0，接口方法和路径一致', 'docs/api/openapi.json 37 项、document-check；线上 Swagger 与 Apifox 待部署后同步'),
+        ('R3-20', '发布同步', 'Swagger、OpenAPI、Apifox 版本 4.0.0，接口方法和路径一致', 'docs/api/openapi.json 38 项、document-check 通过；线上 Swagger 与 Apifox 待重新部署后同步'),
     ], '1,3,5,5')
 
     s += '''=== 历史文档归档说明
@@ -393,10 +393,10 @@ def detail_test_design(table):
 
 '''
     s += table(['层级', '范围与工具', '当前结果'], [
-        ('单元与组件', '约束求值、密码策略、AES、HMAC、缓存键与分解器、响应式组件、持久化行映射；JUnit 5、AssertJ、Mockito、StepVerifier', 'rbac-core 27 项、backend 125 项、backend-full 45 项，全部通过'),
-        ('契约与集成', 'HTTP 契约、MySQL、MongoDB、Redis、structured/ddd/full 三策略；Spring Boot Test、Testcontainers、WebTestClient', 'backend 143 项、backend-full 13 项，全部通过；backend 合计 268 项、backend-full 合计 58 项'),
+        ('单元与组件', '约束求值、密码策略、AES、HMAC、缓存键与分解器、响应式组件、持久化行映射；JUnit 5、AssertJ、Mockito、StepVerifier', 'rbac-core 31 项、backend 125 项、backend-full 46 项，全部通过'),
+        ('契约与集成', 'HTTP 契约、MySQL、MongoDB、Redis、structured/ddd/full 三策略；Spring Boot Test、Testcontainers、WebTestClient', 'backend 148 项、backend-full 14 项，全部通过；backend 合计 273 项、backend-full 合计 60 项；含 V13 迁移一致性测试'),
         ('前端单元', '权限目录、约束错误格式、改密校验与审计 503 状态；Vitest', '8 项通过（permissions.test.ts 5 项、stage7.test.ts 3 项）'),
-        ('端到端', '登录、用户、角色、目录、约束、审计、接口边界；Playwright 驱动真实前端与后端、MySQL', 'e2e 目录 8 个文件共 50 项（playwright test --list）；v4.0.0 实施记录说明本轮未重新运行，需部署前重跑并归档'),
+        ('端到端', '登录、用户、角色、目录、约束、审计、接口边界、部门授权树、真实课程网页登录；Playwright 驱动真实前端、课程前端、后端与 MySQL', 'e2e 目录 10 个文件共 52 项全部通过（2026-12-20，含数据库断言）'),
     ], '2,5,5')
     s += '''覆盖率门槛由三个模块的 pom.xml 配置：backend 行 2257/2257、分支 480/480；rbac-core 行 469/469、分支 157/157；backend-full 行 3172/3172、分支 592/592；未覆盖行与分支均为 0。排除项为 CloneFactory 生成工具类、rbac-core 端口接口和 FullApplication 入口类。结果记录在 docs/implementation/test-summary-4.0.0.json，BlockHound 告警 0 记录在 blockhound.txt。
 

@@ -118,7 +118,7 @@ public class ReactiveConstraintPolicy {
                                                     Set.copyOf(roles),
                                                     systems);
                                             ConstraintContext context =
-                                                new ConstraintContext(role.departmentId(), systemId);
+                                                new ConstraintContext(actor.departmentId(), systemId);
                                             return evaluate(defs, context, snapshot, change);
                                           })));
         });

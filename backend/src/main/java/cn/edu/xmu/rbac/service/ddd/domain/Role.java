@@ -22,14 +22,15 @@ public class Role {
   }
 
   /**
-   * 基础角色与当前角色同部门，且不能经继承关系到达当前角色.
+   * 基础角色必须在当前部门可分配集合内，且不能经继承关系到达当前角色.
    *
    * @param baseRole 拟继承的基础角色
+   * @param assignable 部门是否允许分配该基础角色
    * @param reachableRoles 从基础角色出发可到达的角色编号集合
-   * @throws BusinessException 跨部门继承或形成继承环
+   * @throws BusinessException 越出部门可分配范围或形成继承环
    */
-  public void requireBaseRole(Data.Role baseRole, Set<Long> reachableRoles) {
-    if (!data.departmentId().equals(baseRole.departmentId())) {
+  public void requireBaseRole(Data.Role baseRole, boolean assignable, Set<Long> reachableRoles) {
+    if (!assignable) {
       throw BusinessException.forbidden();
     }
     RoleHierarchy.requireAcyclic(reachableRoles, data.id());

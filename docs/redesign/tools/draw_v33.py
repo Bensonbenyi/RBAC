@@ -19,7 +19,7 @@ def architecture():
  box(d,80,426,345,104,'结构化业务实现',['事务脚本 Service','校验、编排、调用存储'])
  box(d,475,426,345,104,'DDD 业务实现',['应用服务','领域实体与业务规则'])
  box(d,80,559,740,106,'共享 Infrastructure',['Spring Data JPA  MySQL   JWT 签名与校验','存储适配器  Logback 分层日志'])
- box(d,80,694,740,78,'MySQL 8.4',['八张业务表和一张技术会话表'])
+ box(d,80,694,740,78,'MySQL 8.4',['九张业务表和一张技术会话表'])
  for a,b in [(155,184),(290,319),(665,694)]:d.line([(450,a+5),(450,b-5)],'dep')
  for x in [252,647]:
   d.line([(x,402),(x,421)],'dep')
@@ -57,7 +57,7 @@ def domain_relations():
   d.line(pts);d.view('UMLAssociationView',m,tail=u.ref(items[a][1]),head=u.ref(items[b][1]),points=';'.join(f'{x}:{y}' for x,y in pts))
   for x,y,text in labels:d.text(x,y,text,18)
  association('Department','User',[(385,190),(515,190)],'1','0..*','属于',[(395,172,'1'),(468,172,'0..*')])
- association('Department','Role',[(130,265),(130,505)],'1','0..*','设有',[(145,295,'1'),(145,490,'0..*')])
+ association('Department','Role',[(130,265),(130,505)],'0..*','0..*','可分配',[(145,295,'0..*'),(145,490,'0..*')])
  association('User','Role',[(690,295),(690,385),(300,385),(300,505)],'0..*','0..*','分配',[(705,325,'0..*'),(315,490,'0..*')])
  association('Role','Permission',[(385,585),(515,585)],'0..*','0..*','授权',[(390,567,'0..*'),(468,567,'0..*')])
  association('Permission','System',[(690,655),(690,845)],'0..*','1','所属系统',[(705,690,'0..*'),(705,825,'1')])
@@ -69,7 +69,7 @@ def core_classes():
  for mode,prefix in [('structured','Structured'),('ddd','Ddd')]:
   for name in ['UserController','UserUseCase','ManagementStore','User','Role']:u.CLASSES.pop(name,None)
   d=D('core-'+mode,('结构化' if mode=='structured' else 'DDD')+' 核心设计类图',900,1180)
-  specs=[('UserController',[],[('assign','user: Identifier;role: Identifier','void')],'boundary'),('UserUseCase',[],[('assign','actor: Identity;user: Identifier;role: Identifier','void')],''),(prefix+'UserService',[],[('assign','actor: Identity;user: Identifier;role: Identifier','void')],'control'),('ManagementStore',[],[('user','id: Identifier','UserData'),('assignRole','user: Identifier;role: Identifier','void')],''),('User',[('username','String'),('name','String'),('phone','String')],[('requireRoleInDepartment','role: Data.Role','void')] if mode=='ddd' else [],'entity'),('Role',[('name','String')],[('requireBaseRole','baseRole: Data.Role','void')] if mode=='ddd' else [],'entity')]
+  specs=[('UserController',[],[('assign','user: Identifier;role: Identifier','void')],'boundary'),('UserUseCase',[],[('assign','actor: Identity;user: Identifier;role: Identifier','void')],''),(prefix+'UserService',[],[('assign','actor: Identity;user: Identifier;role: Identifier','void')],'control'),('ManagementStore',[],[('user','id: Identifier','UserData'),('assignRole','user: Identifier;role: Identifier','void')],''),('User',[('username','String'),('name','String'),('phone','String')],[('requireRoleAssignable','assignable: boolean','void')] if mode=='ddd' else [],'entity'),('Role',[('name','String')],[('requireBaseRole','role: Role; ok: boolean','void')] if mode=='ddd' else [],'entity')]
   nodes={}
   # Short diagram method signatures keep prose at subsystem level elsewhere.
   for name,attrs,methods,stereo in specs:
@@ -127,6 +127,7 @@ def auth_sequence(op):
   'AUTH-03':[('sessions','SessionStore','revoke(sessionId, now)')],
   'AUTH-05':[('access','AccessPolicy','[界面码] allowed(userId, system, code)')],
   'AUTH-06':[('access','AccessPolicy','[操作已知] allowed(userId, system, code)')],
+  'AUTH-11':[('effective','EffectiveAccessStore','permissionsForUser(userId, systemKey)')],
  }[op.key]
  parts=[('obj','Caller'),('api','AuthController'),('service','AuthService')]+[(name,typ) for name,typ,_ in calls]
  return_y = 420 + 96 * len(calls)
@@ -141,7 +142,8 @@ def auth_sequence(op):
  s.msg(1,0,return_y+54,op.result,reply=True)
  note={'AUTH-01':'验证后保存会话并签发 JWT，详见登录会话图。',
        'AUTH-03':'撤销当前会话，后续请求由 BearerFilter 拒绝。',
-       'AUTH-06':'OperationPermissions 将 operationId 映射为权限码；未知操作返回 404。'
+       'AUTH-06':'OperationPermissions 将 operationId 映射为权限码；未知操作返回 404。',
+       'AUTH-11':'OperationPermissions 剔除界面码并按系统返回升序 operationIds。'
  }.get(op.key,'当前有效授权随请求读取。')
  s.note(return_y+91,note)
 
@@ -337,7 +339,7 @@ def dataflow():
    flow(first, 502, 731, y + 59, '会话记录或撤销时间')
   elif number == '3':
    flow(first, 502, 731, y + 10, '角色与授权变更')
- first.text(450, 613, 'D1 为八张业务表，D2 为登录会话表。同编号表示同一数据存储。', 17, True)
+ first.text(450, 613, 'D1 为九张业务表，D2 为登录会话表。同编号表示同一数据存储。', 17, True)
 
 def analysis():
  d=D('usecases','系统用例图',900,668,'UMLUseCaseDiagram')
@@ -354,7 +356,7 @@ def analysis():
   rel=d.model('UMLAssociation',name='');rel['end1']=u.obj('UMLAssociationEnd',rel,reference=u.ref(actor[0]),multiplicity='');rel['end2']=u.obj('UMLAssociationEnd',rel,reference=u.ref(m),multiplicity='')
   d.view('UMLAssociationView',rel,tail=u.ref(actor[1]),head=u.ref(v),points=f'{x0}:{y0};{x1}:{y+38}')
  d.note(80,591,740,['AN-UC-01：详细功能编号见需求表和各功能用例。'])
- for key,title,steps in [('login','登录活动',['接收并校验登录输入','账号及目标系统许可有效？','保存会话并签发 JWT','返回 accessToken']),('assign','角色分配活动',['读取身份、用户和角色','具备操作权限且同部门？','同事务分配角色','返回分配结果'])]:
+ for key,title,steps in [('login','登录活动',['接收并校验登录输入','账号及目标系统许可有效？','保存会话并签发 JWT','返回 accessToken']),('assign','角色分配活动',['读取身份、用户和角色','具备操作权限且角色在部门可分配范围？','同事务分配角色','返回分配结果'])]:
   d=D('activity-'+key,title,900,707,'UMLActivityDiagram')
   activity=d.model('UMLActivity',name=title,nodes=[],edges=[])
   def node(typ,name,x,y,w,h):

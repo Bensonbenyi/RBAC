@@ -78,7 +78,7 @@ public class DefaultRbac2Policy implements Rbac2Policy {
             Set.copyOf(currentPermissionIds),
             facts.rolesOfPermission(change.memberId()),
             facts.permissionSystems(currentPermissionIds));
-    check(ROLE_PERMISSION, new ConstraintContext(role.departmentId(), systemId), snapshot, change);
+    check(ROLE_PERMISSION, new ConstraintContext(actor.departmentId(), systemId), snapshot, change);
   }
 
   /**

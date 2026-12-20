@@ -2,6 +2,7 @@ package cn.edu.xmu.rbac.full.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -162,21 +163,22 @@ class AuthAndRoleServiceTest {
     var invalidator = mock(ReactiveCacheInvalidator.class);
     var service = roleService(authorization, users, cache, access, constraints, guard, audit, invalidator);
     when(access.require(any(), anyString())).thenReturn(Mono.empty());
-    when(access.scope(any(), any())).thenReturn(Mono.empty());
-    when(authorization.findRole(10L)).thenReturn(Mono.just(new RoleRow(10L, "r", 2L)));
+    when(access.requireRoleAssignable(any(), any(), anyBoolean())).thenReturn(Mono.empty());
+    when(authorization.roleAssignableToDepartment(2L, 10L)).thenReturn(Mono.just(true));
+    when(authorization.findRole(10L)).thenReturn(Mono.just(new RoleRow(10L, "r")));
     when(authorization.rolePermissionLinks(10L))
         .thenReturn(Flux.just(new RolePermissionLinkRow(3L, "h", 9L, "CR", "审核")));
     when(guard.verifyRolePermission(10L, 3L, "h")).thenReturn(Mono.empty());
     StepVerifier.create(service.permissions(actor, 10L))
         .expectNext(List.of(new Data.Permission(3L, 9L, "CR", "审核")))
         .verifyComplete();
-    when(authorization.inheritedRoles(10L)).thenReturn(Flux.just(new RoleRow(11L, "base", 2L)));
+    when(authorization.inheritedRoles(10L)).thenReturn(Flux.just(new RoleRow(11L, "base")));
     StepVerifier.create(service.inheritedRoles(actor, 10L))
-        .expectNext(List.of(new Data.Role(11L, "base", 2L)))
+        .expectNext(List.of(new Data.Role(11L, "base")))
         .verifyComplete();
 
     when(invalidator.requireWritable()).thenReturn(Mono.empty());
-    when(authorization.lockRole(10L)).thenReturn(Mono.just(new RoleRow(10L, "r", 2L)));
+    when(authorization.lockRole(10L)).thenReturn(Mono.just(new RoleRow(10L, "r")));
     when(authorization.lockRole(11L)).thenReturn(Mono.empty());
     when(cache.reachableRoleIds(10L)).thenReturn(Flux.just(10L));
     when(cache.reachableRoleIds(11L)).thenReturn(Flux.empty());
@@ -199,10 +201,11 @@ class AuthAndRoleServiceTest {
     var invalidator = mock(ReactiveCacheInvalidator.class);
     var service = roleService(authorization, users, cache, access, constraints, guard, audit, invalidator);
     when(access.require(any(), anyString())).thenReturn(Mono.empty());
-    when(access.scope(any(), any())).thenReturn(Mono.empty());
+    when(access.requireRoleAssignable(any(), any(), anyBoolean())).thenReturn(Mono.empty());
+    when(authorization.roleAssignableToDepartment(2L, 10L)).thenReturn(Mono.just(true));
     when(invalidator.requireWritable()).thenReturn(Mono.empty());
     when(invalidator.bumpCatalog()).thenReturn(Mono.empty());
-    when(authorization.lockRole(10L)).thenReturn(Mono.just(new RoleRow(10L, "r", 2L)));
+    when(authorization.lockRole(10L)).thenReturn(Mono.just(new RoleRow(10L, "r")));
     when(authorization.lockPermission(3L)).thenReturn(Mono.just(new PermissionRow(3L, 9L, "CR", "审核")));
     when(authorization.rolePermissionRows(10L)).thenReturn(Flux.empty());
     var violation = new RbacConstraintViolationException("key", "MUTUAL_EXCLUSION", "violated", Map.of());
@@ -236,10 +239,11 @@ class AuthAndRoleServiceTest {
     var invalidator = mock(ReactiveCacheInvalidator.class);
     var service = roleService(authorization, users, cache, access, constraints, guard, audit, invalidator);
     when(access.require(any(), anyString())).thenReturn(Mono.empty());
-    when(access.scope(any(), any())).thenReturn(Mono.empty());
+    when(access.requireRoleAssignable(any(), any(), anyBoolean())).thenReturn(Mono.empty());
+    when(authorization.roleAssignableToDepartment(2L, 10L)).thenReturn(Mono.just(true));
     when(invalidator.requireWritable()).thenReturn(Mono.empty());
     when(invalidator.bumpCatalog()).thenReturn(Mono.empty());
-    when(authorization.lockRole(10L)).thenReturn(Mono.just(new RoleRow(10L, "r", 2L)));
+    when(authorization.lockRole(10L)).thenReturn(Mono.just(new RoleRow(10L, "r")));
     when(authorization.lockPermission(3L)).thenReturn(Mono.just(new PermissionRow(3L, 9L, "CR", "审核")));
     when(authorization.rolePermissionRows(10L)).thenReturn(Flux.empty());
     when(constraints.checkRolePermission(any(), any(), any(), any(), any())).thenReturn(Mono.empty());

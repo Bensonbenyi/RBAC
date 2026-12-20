@@ -1,5 +1,11 @@
 # 设计版本记录
 
+## v4.0.0 2026-12-20 验收整改补充
+
+- 数据模型：新增 `department_role(department_id, role_id)` 与 Flyway V13，角色表移除 `department_id` 并改为名称全局唯一；部门侧定义可分配角色，用户仍通过用户—角色—权限取权。同步陈氏 ER 图、数据库表关系图、类图、时序图、两份说明书与设计包。
+- 接口：OpenAPI 增至 38 项操作，补充批量 `GET /auth/api-permissions` 与课程教师登录调用说明；更新 `Role` 响应模型（仅 `id`、`name`）。
+- 前端与测试：部门树串联成员/可分配角色/权限分支授权；新增部门树 E2E 与真实课程网页任意测试角色登录回归；后端 273 项、rbac-core 31 项、backend-full 60 项、Playwright 52 项通过。
+
 ## v4.0.0 2026-12-16
 
 第三轮补齐 RBAC2 基数/互斥/共现约束与开闭原则、BCrypt 密码、AES-GCM 姓名电话、HMAC 签名、MongoDB 同步审计、Redis 版本化授权缓存和 WebFlux + R2DBC 满血模型。结构化与 DDD 同步实现同一契约，满血模型通过 `/full-api/` 独立部署。

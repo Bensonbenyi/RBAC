@@ -114,7 +114,7 @@ public class ReactiveCatalogService {
             Mono.zip(
                 repository
                     .pageRoles(actor.departmentId(), size, (long) page * size)
-                    .map(row -> new Data.Role(row.id(), row.name(), row.departmentId()))
+                    .map(row -> new Data.Role(row.id(), row.name()))
                     .collectList(),
                 repository.countRoles(actor.departmentId()),
                 (items, total) -> new Data.Page<>(items, page, size, total)));

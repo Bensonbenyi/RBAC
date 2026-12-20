@@ -248,7 +248,7 @@ public class AuthorizationR2dbcRepository {
    * @return 角色行；不存在时为空
    */
   public Mono<RoleRow> findRole(Long id) {
-    return db.sql("SELECT id, name, department_id FROM `role` WHERE id = :id")
+    return db.sql("SELECT id, name FROM `role` WHERE id = :id")
         .bind("id", id)
         .map(Rows.roleMapper())
         .one();
@@ -261,7 +261,7 @@ public class AuthorizationR2dbcRepository {
    * @return 角色行；不存在时为空
    */
   public Mono<RoleRow> lockRole(Long id) {
-    return db.sql("SELECT id, name, department_id FROM `role` WHERE id = :id FOR UPDATE")
+    return db.sql("SELECT id, name FROM `role` WHERE id = :id FOR UPDATE")
         .bind("id", id)
         .map(Rows.roleMapper())
         .one();
@@ -277,8 +277,10 @@ public class AuthorizationR2dbcRepository {
    */
   public Flux<RoleRow> pageRoles(Long departmentId, int limit, long offset) {
     return db.sql(
-            "SELECT id, name, department_id FROM `role` WHERE department_id = :departmentId"
-                + " ORDER BY id LIMIT :limit OFFSET :offset")
+            "SELECT r.id, r.name FROM department_role dr"
+                + " JOIN `role` r ON r.id = dr.role_id"
+                + " WHERE dr.department_id = :departmentId"
+                + " ORDER BY r.id LIMIT :limit OFFSET :offset")
         .bind("departmentId", departmentId)
         .bind("limit", limit)
         .bind("offset", offset)
@@ -293,10 +295,43 @@ public class AuthorizationR2dbcRepository {
    * @return 角色总数
    */
   public Mono<Long> countRoles(Long departmentId) {
-    return db.sql("SELECT COUNT(*) AS total FROM `role` WHERE department_id = :departmentId")
+    return db.sql(
+            "SELECT COUNT(*) AS total FROM department_role WHERE department_id = :departmentId")
         .bind("departmentId", departmentId)
         .map((row, meta) -> Rows.number(row, "total"))
         .one();
+  }
+
+  /**
+   * 判断角色名称是否已存在.
+   *
+   * @param name 角色名称
+   * @return 已存在时为 true
+   */
+  public Mono<Boolean> roleNameExists(String name) {
+    return db.sql("SELECT COUNT(*) AS total FROM `role` WHERE name = :name")
+        .bind("name", name)
+        .map((row, meta) -> Rows.number(row, "total"))
+        .one()
+        .map(total -> total > 0);
+  }
+
+  /**
+   * 判断角色是否属于指定部门可分配集合.
+   *
+   * @param departmentId 部门编号
+   * @param roleId 角色编号
+   * @return 部门可分配该角色时为 true
+   */
+  public Mono<Boolean> roleAssignableToDepartment(Long departmentId, Long roleId) {
+    return db.sql(
+            "SELECT COUNT(*) AS total FROM department_role"
+                + " WHERE department_id = :departmentId AND role_id = :roleId")
+        .bind("departmentId", departmentId)
+        .bind("roleId", roleId)
+        .map((row, meta) -> Rows.number(row, "total"))
+        .one()
+        .map(total -> total > 0);
   }
 
   /**
@@ -307,11 +342,19 @@ public class AuthorizationR2dbcRepository {
    * @return 新角色编号
    */
   public Mono<Long> createRole(Long departmentId, String name) {
-    return db.sql("INSERT INTO `role`(name, department_id) VALUES (:name, :departmentId)")
+    return db.sql("INSERT INTO `role`(name) VALUES (:name)")
         .bind("name", name)
-        .bind("departmentId", departmentId)
         .then()
-        .then(lastInsertId());
+        .then(lastInsertId())
+        .flatMap(
+            id ->
+                db.sql(
+                        "INSERT INTO department_role(department_id, role_id)"
+                            + " VALUES (:departmentId, :roleId)")
+                    .bind("departmentId", departmentId)
+                    .bind("roleId", id)
+                    .then()
+                    .thenReturn(id));
   }
 
   /**
@@ -357,7 +400,7 @@ public class AuthorizationR2dbcRepository {
    */
   public Flux<RoleRow> inheritedRoles(Long roleId) {
     return db.sql(
-            "SELECT r.id, r.name, r.department_id FROM role_inheritance ri"
+            "SELECT r.id, r.name FROM role_inheritance ri"
                 + " JOIN `role` r ON r.id = ri.junior_role_id"
                 + " WHERE ri.senior_role_id = :roleId ORDER BY r.id")
         .bind("roleId", roleId)
@@ -419,8 +462,7 @@ public class AuthorizationR2dbcRepository {
    */
   public Flux<UserRoleLinkRow> userRoleLinks(Long userId) {
     return db.sql(
-            "SELECT ur.role_id AS role_id, ur.hmac AS hmac, r.name AS role_name,"
-                + " r.department_id AS department_id"
+            "SELECT ur.role_id AS role_id, ur.hmac AS hmac, r.name AS role_name"
                 + " FROM user_role ur JOIN `role` r ON r.id = ur.role_id"
                 + " WHERE ur.user_id = :userId ORDER BY r.id")
         .bind("userId", userId)
@@ -620,7 +662,7 @@ public class AuthorizationR2dbcRepository {
     return db.sql(
             RECURSIVE_FROM_USER
                 + """
-                SELECT r.id AS id, r.name AS name, r.department_id AS department_id
+                SELECT r.id AS id, r.name AS name
                 FROM reachable reach JOIN `role` r ON r.id = reach.role_id
                 ORDER BY r.id
                 """)

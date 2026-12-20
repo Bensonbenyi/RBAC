@@ -12,6 +12,7 @@ const TABLES = [
   'permission',
   'business_system',
   'app_user',
+  'department_role',
   'role',
   'department',
 ];

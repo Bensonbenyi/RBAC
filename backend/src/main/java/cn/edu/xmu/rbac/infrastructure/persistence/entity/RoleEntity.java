@@ -16,7 +16,6 @@ public class RoleEntity {
   Long id;
 
   String name;
-  Long departmentId;
 
   /** 供 Hibernate 加载持久化实体. */
   protected RoleEntity() {}
@@ -25,11 +24,9 @@ public class RoleEntity {
    * 构造待插入的角色记录.
    *
    * @param name 角色名称
-   * @param departmentId 所属部门编号
    */
-  public RoleEntity(String name, Long departmentId) {
+  public RoleEntity(String name) {
     this.name = name;
-    this.departmentId = departmentId;
   }
 
   /**
@@ -47,6 +44,6 @@ public class RoleEntity {
    * @return 目标角色的数据
    */
   public Data.Role toData() {
-    return new Data.Role(id, name, departmentId);
+    return new Data.Role(id, name);
   }
 }

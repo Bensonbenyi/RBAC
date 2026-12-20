@@ -14,6 +14,7 @@ public class SchemaValidator implements SmartLifecycle {
           "department",
           "app_user",
           "role",
+          "department_role",
           "business_system",
           "permission",
           "user_role",
@@ -56,7 +57,7 @@ public class SchemaValidator implements SmartLifecycle {
         db.sql(
                 "SELECT COUNT(*) AS total FROM information_schema.tables"
                     + " WHERE table_schema = DATABASE() AND table_name IN"
-                    + " ('department','app_user','role','business_system','permission',"
+                    + " ('department','app_user','role','department_role','business_system','permission',"
                     + "'user_role','role_permission','role_inheritance','login_session',"
                     + "'rbac_constraint')")
             .map((row, meta) -> {

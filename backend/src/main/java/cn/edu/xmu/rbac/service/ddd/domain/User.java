@@ -5,7 +5,6 @@ import cn.edu.xmu.rbac.core.constraint.ProposedChange;
 import cn.edu.xmu.rbac.service.constraint.Rbac2Policy;
 import cn.edu.xmu.rbac.service.port.BusinessException;
 import cn.edu.xmu.rbac.service.port.Data;
-import java.util.Objects;
 import java.util.Set;
 
 /** 用户聚合，校验可分配角色的部门与关系约束. */
@@ -22,13 +21,13 @@ public class User {
   }
 
   /**
-   * 角色必须与用户属于同一部门，关联唯一性由数据库保证.
+   * 角色必须属于用户部门可分配集合，关联唯一性由数据库保证.
    *
-   * @param role 拟分配的角色
-   * @throws BusinessException 角色归属与用户所属部门不同
+   * @param assignable 部门与角色的可分配关系是否存在
+   * @throws BusinessException 角色不在用户部门的可分配范围
    */
-  public void requireRoleInDepartment(Data.Role role) {
-    if (!Objects.equals(data.departmentId(), role.departmentId())) {
+  public void requireRoleAssignable(boolean assignable) {
+    if (!assignable) {
       throw BusinessException.forbidden();
     }
   }
@@ -37,13 +36,18 @@ public class User {
    * 分配角色：先校验部门，再交给约束策略判定.
    *
    * @param target 拟分配的角色
+   * @param assignable 部门是否允许分配该角色
    * @param currentRoleIds 用户当前直接持有的角色编号
    * @param policy 关系约束策略
    * @param actor 当前已认证账号及其系统、部门和会话
    */
   public void assign(
-      Data.Role target, Set<Long> currentRoleIds, Rbac2Policy policy, Data.Identity actor) {
-    requireRoleInDepartment(target);
+      Data.Role target,
+      boolean assignable,
+      Set<Long> currentRoleIds,
+      Rbac2Policy policy,
+      Data.Identity actor) {
+    requireRoleAssignable(assignable);
     policy.checkUserRole(
         actor, data, currentRoleIds, new ProposedChange(ChangeKind.ADD, data.id(), target.id()));
   }
@@ -52,13 +56,18 @@ public class User {
    * 撤销角色：先校验部门，再交给约束策略判定.
    *
    * @param target 拟撤销的角色
+   * @param assignable 部门是否允许分配该角色
    * @param currentRoleIds 用户当前直接持有的角色编号
    * @param policy 关系约束策略
    * @param actor 当前已认证账号及其系统、部门和会话
    */
   public void revoke(
-      Data.Role target, Set<Long> currentRoleIds, Rbac2Policy policy, Data.Identity actor) {
-    requireRoleInDepartment(target);
+      Data.Role target,
+      boolean assignable,
+      Set<Long> currentRoleIds,
+      Rbac2Policy policy,
+      Data.Identity actor) {
+    requireRoleAssignable(assignable);
     policy.checkUserRole(
         actor, data, currentRoleIds, new ProposedChange(ChangeKind.REMOVE, data.id(), target.id()));
   }

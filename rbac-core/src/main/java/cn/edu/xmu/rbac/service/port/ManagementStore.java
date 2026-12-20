@@ -141,13 +141,22 @@ public interface ManagementStore {
   Data.Page<Data.Role> roles(Long departmentId, int page, int size);
 
   /**
-   * 保存新建角色.
+   * 新建全局角色并登记为指定部门可分配.
    *
-   * @param departmentId 所属部门编号
+   * @param departmentId 允许分配该角色的部门编号
    * @param name 角色名称
    * @return 目标角色的数据
    */
   Data.Role createRole(Long departmentId, String name);
+
+  /**
+   * 判断角色是否属于指定部门可分配集合.
+   *
+   * @param departmentId 部门编号
+   * @param roleId 角色编号
+   * @return 部门可分配该角色时为 true
+   */
+  boolean roleAssignableToDepartment(Long departmentId, Long roleId);
 
   /**
    * 更新角色名称.

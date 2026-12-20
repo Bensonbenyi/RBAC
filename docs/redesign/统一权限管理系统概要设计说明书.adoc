@@ -25,7 +25,7 @@ v4.0.0, 2026-12-16
 
 === 术语与参考资料
 
-用户属于一个部门，角色属于一个部门，用户通过角色取得权限。Service Port 是两套业务实现共用的用例与存储契约；JWT 是签名身份凭据；数据库会话保存撤销和到期信息。
+用户属于一个部门，角色为全局实体且经 department_role 限定到部门可分配集合，用户通过角色取得权限。Service Port 是两套业务实现共用的用例与存储契约；JWT 是签名身份凭据；数据库会话保存撤销和到期信息。
 
 
 
@@ -85,7 +85,7 @@ v4.0.0, 2026-12-16
 
 === 设计原则与约束
 
-RBAC 表达全部操作许可，部门限定账号、角色及管理范围。结构化与 DDD 采用一个分层架构下的两种业务实现，共用 API、数据契约及 Infrastructure。接口按资源划分，敏感字段采用白名单。
+RBAC 表达全部操作许可，部门限定账号、可分配角色及管理范围。结构化与 DDD 采用一个分层架构下的两种业务实现，共用 API、数据契约及 Infrastructure。接口按资源划分，敏感字段采用白名单。
 
 当前业务为单项维护、授权和两个系统接入。部署保留已有服务器服务。性能以当前资源实测建立基线，组号由提交打包参数补齐。
 
@@ -417,8 +417,8 @@ image::v33/domain-relations.svg[OV-DOMAIN-01 DDD 领域对象关系,width=100%]
 |===
 |原则 |代码位置与职责
 |Controller |RoleController 接收 HTTP，StructuredRoleService 或 DddRoleService 编排事务；不把业务防环放到 HTTP 层。
-|Information Expert |RoleHierarchy 根据基础角色的可达集合判断环路；User 根据自身部门校验可分配的角色。
-|Creator |DddUserService 根据当前用户资料创建 User，交由 User 校验目标角色的部门。
+|Information Expert |RoleHierarchy 根据基础角色的可达集合判断环路；User 根据 department_role 可分配结果校验目标角色。
+|Creator |DddUserService 根据当前用户资料创建 User，交由 User 校验目标角色是否属于部门可分配集合。
 |Low Coupling |API 依赖 RoleUseCase，业务依赖 ManagementStore；领域规则使用 Java 集合，与 Spring Data JPA、HTTP 解耦。
 |High Cohesion |Controller 处理输入输出，Service 处理事务与范围，RoleHierarchy 处理无环规则，适配器封装 JPA 数据访问。
 |Polymorphism |用户与角色端口分别有 Structured 与 Ddd 实现。启动时按配置选择，目录服务由两套实现共用。
@@ -431,7 +431,7 @@ image::v33/domain-relations.svg[OV-DOMAIN-01 DDD 领域对象关系,width=100%]
 |===
 |比较项 |结构化实现 |DDD 实现
 |业务规则位置 |StructuredRoleService 在事务脚本中调用共享防环规则并写入继承边。 |DddRoleService 编排事务和范围，调用 Role.requireBaseRole 检查归属和环路。
-|已有授权修改 |Service 校验权限和范围，数据库拒绝重复分配。 |User 校验角色部门，应用服务保存关联，数据库拒绝重复分配。
+|已有授权修改 |Service 校验权限和范围，数据库拒绝重复分配。 |User 校验角色可分配性，应用服务保存关联，数据库拒绝重复分配。
 |继承图生命周期 |事务从基础角色出发查询可达集合。 |Role 接收相同的可达集合，检查其中是否包含当前角色。
 |共同部分 |API、认证、用例端口、数据库迁移、Spring Data JPA、日志及页面。 |相同契约和基础设施，不复制两套数据库与接口。
 |配置切换 |BACKEND_STRATEGY=structured。 |BACKEND_STRATEGY=ddd，重启生效。
@@ -599,26 +599,10 @@ image::v33/round3-reactive-login.svg[OV-SEQ-03 满血模型响应式登录时序
 |扩展新约束 |新增策略 Bean，Service 不改 |新增策略 Bean，聚合不改 |共用策略 Bean，Handler 不改 |新增纯函数并组合
 |审计失败处理 |事务内同步写 Mongo，失败 503 回滚 |同左，由应用服务统一处理 |响应式事务内插入，失败返回 503 |纯函数只表示结果，失败语义在外层
 |缓存失效 |提交前探活、afterCommit 递增版本 |同左 |响应式版本键与 ReactiveCacheInvalidator |版本计算是纯函数，Redis 操作在边界
-|真实调用链（统一以“用户-角色分配 assign”为例） |UserController.assign → StructuredUserService.assign → AccessPolicy.require("user.role.assign")/scope → Rbac2Policy.checkUserRole → JpaManagementStore.insertUserRole → MongoAuditRecorder.record |UserController.assign → DddUserService.assign → User.assign(聚合方法) → Rbac2Policy.checkUserRole → JpaManagementStore.insertUserRole → MongoAuditRecorder.record |ManagementHandler.assignUserRole → ReactiveUserService.assign → ReactiveAccessPolicy.require → assignTransaction(lockById/lockRole/scope) → ReactiveConstraints.checkUserRole → AuthorizationR2dbcRepository.insertUserRole → ReactiveAuditRecorder → ReactiveAuthzCacheInvalidator.bumpUser |assign 的约束判定纯函数链：Rbac2Policy.checkUserRole → ConstraintRegistry.require(USER_ROLE) → CardinalityConstraint/MutualExclusionConstraint/CoexistenceConstraint.check（RelationSnapshot × ProposedChange → Optional&lt;Violation&gt;）
+|真实调用链 |UserController.assign → StructuredUserService.assign → Rbac2Policy.checkUserRole → JpaManagementStore → MongoAuditRecorder |UserController.assign → DddUserService.assign → User.assign → Rbac2Policy.checkUserRole → JpaManagementStore → MongoAuditRecorder |AuthRoutes.login → AuthHandler.login → ReactiveAuthService.login → UserR2dbcRepository / ReactiveAuthzCache / ReactiveAuditRecorder |ConstraintRegistry.require → CardinalityConstraint.check；AesGcmCipher.encrypt；HmacSigner.sign
 |测试证据 |Structured*ContractTest、ConstraintContract |Ddd*ContractTest、领域对象测试 |FullContractTest、FullBlockHoundIntegration |ConstraintEngineTest、CryptoPrimitivesTest
 |适用场景 |规则简单、交付优先、MVC 运维成熟 |规则复杂、生命周期和状态迁移明显 |高并发读、长连接、响应式链路 |规则密集、需要高可测性和可组合性
 |不选择理由 |复杂规则会让事务脚本膨胀 |简单 CRUD 增加对象映射成本 |双栈维护和调试成本高于 MVC |不能独立承载事务、HTTP 和持久化
-|===
-
-=== 七大设计原则映射
-
-下表把经典七大设计原则逐条落到本项目代码结构与测试证据，作为四模型之外的通用设计对照（同一“用户-角色分配”用例同样适用）。
-
-[cols="2,5,4",options="header"]
-|===
-|设计原则 |落点（代码与结构） |测试证据
-|单一职责 SRP |rbac-core 只承载纯规则（约束求值、AES/HMAC 原语），Service 只编排用例，Infrastructure 只做持久化与外部访问；RelationConstraint 只负责“判定一个变更是否违反约束” |ConstraintEngineTest、CryptoPrimitivesTest
-|开闭原则 OCP |新增约束类型只需新增 RelationConstraint 与 ConstraintParameterParser 两个 Bean，Rbac2Policy 与两套业务 Service 不改；MVC 的 ConstraintConfiguration 与满血 CryptoConfiguration 均改为从容器收集实现列表（本轮修正满血硬编码） |OcpConstraintTest（MVC）、FullOcpConstraintTest（满血）
-|里氏替换 LSP |注册表以 RelationConstraint 接口持有全部实现，基数/互斥/共现/自定义 LIST_LIMIT 可相互替换而不改变调用方预期 |OcpConstraintTest 以新增 LIST_LIMIT 实现替换生效
-|依赖倒置 DIP |Service 依赖端口接口（EffectiveAccessStore、ManagementStore、SessionStore、AuditRecorder、UserUseCase），不依赖 JPA/R2DBC 具体实现；Adapter 实现端口 |Structured*ContractTest、Ddd*ContractTest 同一契约基类跨实现验证
-|接口隔离 ISP |端口按用途拆分：EffectiveAccessStore 只读鉴权、ManagementStore 管理写、SessionStore 会话、AuditRecorder 审计，避免胖接口 |契约测试按用例分别注入使用
-|迪米特法则 LoD |Controller → Service → Port 单层协作，不穿透访问仓储内部；CurrentIdentity 封装请求内身份读取 |SecurityBoundaryTest、IdentityContract
-|合成复用 CRP |四模型共用 rbac-core 约束引擎与加密原语（组合复用而非继承复制代码）；结构化与 DDD 共享抽象契约基类复用测试 |三策略一致性（R3-13）、FullContractTest
 |===
 
 
@@ -681,7 +665,7 @@ image::v33/round3-reactive-login.svg[OV-SEQ-03 满血模型响应式登录时序
 
 === 全局逻辑结构
 
-实体关系见 <<OV-ER-01>>。部门构成树，用户和角色各属于一个部门。用户与角色、角色与权限均为多对多。业务系统拥有权限。登录会话关联用户，适用的目标系统保存在已签发令牌的 aud 中。
+实体关系见 <<OV-ER-01>>。部门构成树，用户属于一个部门；角色为全局实体，经 department_role 与部门建立可分配关系。用户与角色、角色与权限均为多对多。业务系统拥有权限。登录会话关联用户，适用的目标系统保存在已签发令牌的 aud 中。
 
 [.diagram.plate]
 --
@@ -708,7 +692,8 @@ image::v33/schema.svg[数据库表关系图,width=100%]
 |role_inheritance |角色继承 |senior_role_id PK/FK；junior_role_id PK/FK
 |department |部门 |id PK；name；parent_id FK 自关联
 |app_user |用户账号 |id PK；username 唯一；name/phone 密文；password_hash；user_hmac；department_id FK 非空
-|role |角色 |id PK；name；department_id FK 非空
+|role |角色 |id PK；name 索引
+|department_role |部门可分配角色 |department_id PK/FK；role_id PK/FK
 |business_system |业务系统 |id PK；system_key 唯一；name
 |permission |操作权限 |id PK；system_id FK；code；name
 |user_role |用户角色 |user_id PK/FK；role_id PK/FK；hmac
@@ -718,13 +703,13 @@ image::v33/schema.svg[数据库表关系图,width=100%]
 |===
 
 
-第三轮新增 rbac_constraint 表；app_user 增加 password_hash、user_hmac，name 与 phone 改为 v1: 前缀 AES-GCM 密文；user_role、role_permission 增加 hmac 列。迁移由 Flyway V10–V12 管理，启动时 CryptoBackfill 回填历史数据。
+第三轮新增 rbac_constraint 与 department_role 表；app_user 增加 password_hash、user_hmac，name 与 phone 改为 v1: 前缀 AES-GCM 密文；user_role、role_permission 增加 hmac 列。迁移由 Flyway V10–V13 管理，启动时 CryptoBackfill 回填历史数据。
 
 === 存储与物理策略
 
 MySQL InnoDB 保存业务数据和登录会话，利用事务、外键及唯一约束维护关系一致性。平台与课程系统使用不同数据库和账号。当前采用单实例，不设置读写分离、分片或额外缓存；实体编号由数据库自增生成，登录会话使用随机 UUID。
 
-课程库师生名册以 user_id 引用平台用户编号，工号或学号对应平台用户名。演示导入在一个 MySQL 事务中写两库，以部门归属创建角色并绑定已有平台用户，课程库按名册唯一键核对。
+课程库师生名册以 user_id 引用平台用户编号，工号或学号对应平台用户名。演示导入在一个 MySQL 事务中写两库，由部门登记可分配角色并绑定已有平台用户，课程库按名册唯一键核对。
 
 授权从数据库当前关系查询，避免缓存失效改变撤权语义。用户、角色列表按部门及分页读取；关联索引用于当前权限查询。数据库连接池有界，性能场景在相同数据与配置下测量。
 
@@ -899,7 +884,7 @@ image::v33/round3-deployment.svg[OV-DEPLOY-02 Docker Swarm 三节点与七服务
 
 === 本轮测试与交付入口
 
-v4.0.0 平台后端测试 268 项、rbac-core 测试 27 项、满血模型测试 58 项全部通过。生成的 CloneFactory 工具类由拷贝测试与运行包检查单独验证，覆盖率按手写代码计算。三模块覆盖率门槛为行与分支遗漏数均为 0。
+v4.0.0 平台后端测试 273 项、rbac-core 测试 31 项、满血模型测试 60 项全部通过。生成的 CloneFactory 工具类由拷贝测试与运行包检查单独验证，覆盖率按手写代码计算。三模块覆盖率门槛为行与分支遗漏数均为 0。
 
 
 [cols="3,7",options="header"]
@@ -910,7 +895,7 @@ v4.0.0 平台后端测试 268 项、rbac-core 测试 27 项、满血模型测试
 |满血模型入口 |/full-api/（Nginx 去前缀转发 full:8080）
 |平台 API 文档 |运行 npm ci --prefix docs/api 后执行 python3 tooling/build-api.py。
 |覆盖率报告 |执行 ./mvnw verify 生成 backend/target/site/jacoco/。
-|部署与验收证据 |本版契约回归见 docs/implementation/test-summary-4.0.0.json。 部署后的三策略验收、压测与故障演练证据按阶段 09 写入 docs/implementation/。
+|部署与验收证据 |本版 Swarm 部署及线上联调见 docs/implementation/deployment-v4.0.0.json。本版契约回归见 docs/implementation/test-summary-4.0.0.json。
 |课程提交 |代码推送 GitHub，由已配置的自动同步更新 Gitee；课程网站提交与口试预约由组员完成。
 |===
 

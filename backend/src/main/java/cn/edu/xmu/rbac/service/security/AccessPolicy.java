@@ -83,6 +83,21 @@ public class AccessPolicy {
   }
 
   /**
+   * 要求角色属于操作者部门可分配集合.
+   *
+   * @param actor 当前已认证账号及其系统、部门和会话
+   * @param roleId 角色编号
+   * @param assignable 部门可分配关系是否存在
+   * @throws BusinessException 角色不在本部门可分配范围
+   */
+  public void requireRoleAssignable(Data.Identity actor, Long roleId, boolean assignable) {
+    if (!assignable) {
+      throw deny(
+          actor, "scope", "ROLE_DEPARTMENT", String.valueOf(roleId), "DEPARTMENT_SCOPE_DENIED");
+    }
+  }
+
+  /**
    * 写入拒绝事件并按部门范围归档.
    *
    * @param actor 当前已认证账号及其系统、部门和会话

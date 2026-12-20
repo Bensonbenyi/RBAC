@@ -240,6 +240,7 @@ class FullContractTest extends FullTestBase {
     expect(403, "GET", "/api/users/" + userId("other") + "/roles", null, token);
 
     JsonNode role = expect(201, "POST", "/api/roles", "{\"name\":\"临时角色\"}", token);
+    expect(409, "POST", "/api/roles", "{\"name\":\"临时角色\"}", token);
     long roleId = role.path("id").asLong();
     expect(204, "PATCH", "/api/roles/" + roleId, "{\"name\":\"已改名\"}", token);
     assertTrue(expect(200, "GET", "/api/roles", null, token).toString().contains("已改名"));
@@ -269,6 +270,26 @@ class FullContractTest extends FullTestBase {
             > 0);
     expect(200, "GET", "/api/roles/options", null, token);
     expect(200, "GET", "/api/systems/options", null, token);
+    assertEquals(1L, queryLong(
+        "select count(*) from department_role dr join `role` r on r.id = dr.role_id "
+            + "join department d on d.id = dr.department_id "
+            + "where d.name = '教学部' and r.name = 'admin'"));
+    assertEquals(0L, queryLong(
+        "select count(*) from information_schema.columns where table_schema = database() "
+            + "and table_name = 'role' and column_name = 'department_id'"));
+    exec("insert into `role`(name) values ('外部门可分配角色')");
+    long foreign = roleId("外部门可分配角色");
+    exec("insert into department_role(department_id, role_id) select id, " + foreign
+        + " from department where name = '教务部'");
+    expect(403, "POST", "/api/users/" + viewer + "/roles", "{\"roleId\":" + foreign + "}", token);
+    assertFalse(expect(200, "GET", "/api/roles/options?page=0&size=100", null, token)
+        .toString().contains("外部门可分配角色"));
+    raw("insert into department_role(department_id, role_id) select id, " + foreign
+        + " from department where name = '教学部'");
+    assertTrue(expect(200, "GET", "/api/roles/options?page=0&size=100", null, token)
+        .toString().contains("外部门可分配角色"));
+    expect(201, "POST", "/api/users/" + viewer + "/roles", "{\"roleId\":" + foreign + "}", token);
+    expect(204, "DELETE", "/api/users/" + viewer + "/roles/" + foreign, null, token);
     expect(400, "GET", "/api/users?size=101", null, token);
     expect(405, "PUT", "/api/users", "{}", token);
     expect(405, "POST", "/api/departments", "{}", token);

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cn.edu.xmu.rbac.infrastructure.persistence.entity.DepartmentRoleEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.RoleInheritanceEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.RolePermissionEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.UserRoleEntity;
@@ -96,8 +97,51 @@ abstract class ManagementContract extends ContractFixture {
   }
 
   @Test
+  void restrictsAssignableRolesByDepartmentSideMapping() {
+    long adminDept = store.userByUsername("admin").departmentId();
+    long otherDept = store.userByUsername("other").departmentId();
+    var foreign = store.createRole(otherDept, "跨部门共享候选");
+    String options = "/api/roles/options?page=0&size=100";
+    assertFalse(expect(200, "GET", options, null, token).toString().contains("跨部门共享候选"));
+    expect(
+        403,
+        "POST",
+        "/api/users/" + userId("viewer") + "/roles",
+        "{\"roleId\":\"" + foreign.id() + "\"}",
+        token);
+    insert(
+        "insert into department_role(department_id, role_id) values ("
+            + adminDept
+            + ", "
+            + foreign.id()
+            + ");");
+    entities.clear();
+    var departmentRoleKey = new DepartmentRoleEntity.Key(adminDept, foreign.id());
+    assertEquals(
+        departmentRoleKey, entities.find(DepartmentRoleEntity.class, departmentRoleKey).getId());
+    assertTrue(expect(200, "GET", options, null, token).toString().contains("跨部门共享候选"));
+    expect(
+        201,
+        "POST",
+        "/api/users/" + userId("viewer") + "/roles",
+        "{\"roleId\":\"" + foreign.id() + "\"}",
+        token);
+    assertEquals(
+        1L,
+        entities
+            .createQuery(
+                "select count(link) from UserRoleEntity link "
+                    + "where link.id.userId = :user and link.id.roleId = :role",
+                Long.class)
+            .setParameter("user", userId("viewer"))
+            .setParameter("role", foreign.id())
+            .getSingleResult());
+  }
+
+  @Test
   void assignsAndRevokesRoleWithConflictAndIdempotence() {
     var role = expect(201, "POST", "/api/roles", "{\"name\":\"临时角色\"}", token);
+    expect(409, "POST", "/api/roles", "{\"name\":\"临时角色\"}", token);
     String roleId = role.get("id").asText();
     expect(204, "PATCH", "/api/roles/" + roleId, "{\"name\":\"已改名\"}", token);
     assertTrue(expect(200, "GET", "/api/roles", null, token).toString().contains("已改名"));

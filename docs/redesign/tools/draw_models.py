@@ -2,6 +2,7 @@
 from pathlib import Path
 from html import escape
 import json
+import shutil
 import math
 import subprocess
 
@@ -88,6 +89,7 @@ class Drawing:
         OUT.mkdir(exist_ok=True)
         svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.width}" height="{self.height}" viewBox="0 0 {self.width} {self.height}"><style>text{{font-family:{FONT};fill:black}}</style><rect width="100%" height="100%" fill="white"/>'+''.join(self.svg)+'</svg>'
         (OUT/f'{stem}.svg').write_text(svg)
-        subprocess.run(['rsvg-convert', '-z', '1.3', str(OUT/f'{stem}.svg'), '-o', str(OUT/f'{stem}.png')], check=True)
+        if shutil.which('rsvg-convert'):
+            subprocess.run(['rsvg-convert', '-z', '1.3', str(OUT/f'{stem}.svg'), '-o', str(OUT/f'{stem}.png')], check=True)
         project={'_type':'Project','_id':self.name+'-project','name':stem,'ownedElements':[{'_type':'UMLModel','_id':self.name+'-model','_parent':{'$ref':self.name+'-project'},'name':'人工布局图元','ownedElements':[{'_type':'UMLClassDiagram','_id':self.name,'_parent':{'$ref':self.name+'-model'},'name':'可编辑基本图元','defaultDiagram':True,'ownedViews':self.views}]}]}
         (OUT/f'{stem}.mdj').write_text(json.dumps(project,ensure_ascii=False,indent=2))

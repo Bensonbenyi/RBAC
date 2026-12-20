@@ -20,7 +20,7 @@ WRITES={
  'USER-08':'revokeRole(userId, roleId)', 'ROLE-04':'renameRole(id, name)',
  'ROLE-05':'deleteRole(id)', 'ROLE-06':'result = rolePermissions(id)',
  'ROLE-07':'grantPermission(id, permissionId)', 'ROLE-08':'revokePermission(id, permissionId)'}
-DOMAIN={'USER-07':'requireRoleInDepartment(role)'}
+DOMAIN={'USER-07':'requireRoleAssignable(assignable)'}
 
 def service_sequence(op,mode):
  prefix={'structured':'Structured','ddd':'Ddd','shared':''}[mode]
@@ -39,9 +39,9 @@ def service_sequence(op,mode):
  if scoped:
   if op.key in ['USER-07','USER-08']:
    scope_calls=['scope(actor, user.departmentId)']
-   if not domain:scope_calls.append('scope(actor, role.departmentId)')
+   if not domain:scope_calls.append('requireRoleAssignable(actor, roleId, assignable)')
   else:
-   scope_calls=['scope(actor, '+module.lower()+'.departmentId)']
+   scope_calls=['requireRoleAssignable(actor, '+module.lower()+'.id, assignable)']
  y=410
  final_y=y+67*(len(calls)+len(scope_calls)+int(bool(write) and not domain))
  if domain:final_y+=107
@@ -66,7 +66,7 @@ def service_sequence(op,mode):
   sub.msg(2,0,542,'«exception» BusinessException',reply=True)
   sub.msg(1,3,592,write,end=626)
   sub.msg(1,0,660,'返回结果；事务结束',reply=True)
-  sub.note(708,'与前图属于同一事务；领域对象校验角色归属，保存失败时整体回滚。')
+  sub.note(708,'与前图属于同一事务；领域对象校验部门可分配角色，保存失败时整体回滚。')
   seq.d.rect(35,y+35,830,64);seq.d.text(65,y+60,'ref',20,native=False)
   seq.d.text(450,y+78,'聚合修改与保存（见续图）',20,True,native=False)
   model=u.obj('UMLInteractionUse',seq.owner,name='聚合修改与保存',refersTo=u.ref(sub.owner))

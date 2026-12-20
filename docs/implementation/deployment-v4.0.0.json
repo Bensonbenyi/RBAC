@@ -1,0 +1,131 @@
+{
+  "checkedAt": "2026-12-20T08:40:48+0800",
+  "version": "4.0.0",
+  "nodes": [
+    {
+      "hostname": "course-manager",
+      "manager": "Leader",
+      "status": "Ready"
+    },
+    {
+      "hostname": "course-node1",
+      "manager": "",
+      "status": "Ready"
+    },
+    {
+      "hostname": "course-node2",
+      "manager": "",
+      "status": "Ready"
+    }
+  ],
+  "services": [
+    {
+      "name": "rbac_v33_course",
+      "replicas": "1/1",
+      "image": "rbac/course:4.0.0"
+    },
+    {
+      "name": "rbac_v33_db",
+      "replicas": "1/1",
+      "image": "rbac/mysql:8.4.13-amd64"
+    },
+    {
+      "name": "rbac_v33_full",
+      "replicas": "1/1",
+      "image": "rbac/backend-full:4.0.0"
+    },
+    {
+      "name": "rbac_v33_mongo",
+      "replicas": "1/1",
+      "image": "docker.m.daocloud.io/library/mongo:8.0"
+    },
+    {
+      "name": "rbac_v33_rbac",
+      "replicas": "1/1",
+      "image": "rbac/backend:4.0.0"
+    },
+    {
+      "name": "rbac_v33_redis",
+      "replicas": "1/1",
+      "image": "docker.m.daocloud.io/library/redis:7.4-alpine"
+    },
+    {
+      "name": "rbac_v33_web",
+      "replicas": "1/1",
+      "image": "rbac/web:4.0.0"
+    }
+  ],
+  "tasks": [
+    {
+      "name": "rbac_v33_course.1",
+      "node": "course-manager",
+      "state": "Running 3 days ago"
+    },
+    {
+      "name": "rbac_v33_db.1",
+      "node": "course-node1",
+      "state": "Running 3 days ago"
+    },
+    {
+      "name": "rbac_v33_full.1",
+      "node": "course-manager",
+      "state": "Running 3 days ago"
+    },
+    {
+      "name": "rbac_v33_mongo.1",
+      "node": "course-node1",
+      "state": "Running 3 days ago"
+    },
+    {
+      "name": "rbac_v33_rbac.1",
+      "node": "course-manager",
+      "state": "Running 3 days ago"
+    },
+    {
+      "name": "rbac_v33_redis.1",
+      "node": "course-manager",
+      "state": "Running 3 days ago"
+    },
+    {
+      "name": "rbac_v33_web.1",
+      "node": "course-manager",
+      "state": "Running 3 days ago"
+    }
+  ],
+  "endpoints": {
+    "platform": {
+      "url": "http://113.44.144.119/platform/",
+      "status": 200,
+      "contentType": "text/html",
+      "sample": "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"UTF-8\"><meta name=\"viewpo"
+    },
+    "course": {
+      "url": "http://113.44.144.119/course/",
+      "status": 200,
+      "contentType": "text/html",
+      "sample": "<!doctype html>\n<html lang=\"zh-CN\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <m"
+    },
+    "apiDocs": {
+      "url": "http://113.44.144.119/api-docs/",
+      "status": 200,
+      "contentType": "text/html",
+      "sample": "<!doctype html>\n<html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewp"
+    },
+    "coverage": {
+      "url": "http://113.44.144.119/coverage/",
+      "status": 200,
+      "contentType": "text/html",
+      "sample": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1"
+    },
+    "rbacHealth": {
+      "url": "http://113.44.144.119/actuator/health",
+      "error": "HTTP Error 404: Not Found"
+    },
+    "fullHealth": {
+      "url": "http://113.44.144.119/full-api/actuator/health",
+      "status": 200,
+      "contentType": "application/vnd.spring-boot.actuator.v3+json",
+      "sample": "{\"groups\":[\"liveness\",\"readiness\"],\"status\":\"UP\"}"
+    }
+  }
+}

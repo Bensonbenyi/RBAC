@@ -67,9 +67,7 @@ export interface User extends Named {
   username: string;
   departmentId: string;
 }
-export interface Role extends Named {
-  departmentId: string;
-}
+export interface Role extends Named {}
 export interface System extends Named {
   systemKey: string;
 }

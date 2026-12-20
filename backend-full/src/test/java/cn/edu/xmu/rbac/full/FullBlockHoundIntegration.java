@@ -23,5 +23,8 @@ public class FullBlockHoundIntegration implements BlockHoundIntegration {
     builder.allowBlockingCallsInside("io.lettuce.core.protocol.SharedLock", "lockWritersExclusive");
     builder.allowBlockingCallsInside("io.lettuce.core.protocol.SharedLock", "unlockWritersExclusive");
     builder.allowBlockingCallsInside("io.lettuce.core.protocol.SharedLock", "doExclusive");
+    // Spring Data Redis 在共享响应式连接获取处使用可重入锁保护连接工厂字段。
+    builder.allowBlockingCallsInside(
+        "org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory", "doInLock");
   }
 }

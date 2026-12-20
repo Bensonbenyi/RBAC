@@ -12,11 +12,13 @@ INSERT INTO app_user(username, name, phone, department_id) VALUES
     ('reviewer', '审核教师', @phone, @dept),
     ('viewer', '普通教师', @phone, @dept),
     ('other', '其他部门用户', @phone, @other_dept);
-INSERT INTO `role`(name, department_id) VALUES
-    ('admin', @dept), ('reviewer', @dept), ('viewer', @dept), ('teacher', @dept);
+INSERT INTO `role`(name) VALUES
+    ('admin'), ('reviewer'), ('viewer'), ('teacher');
+INSERT INTO department_role(department_id, role_id)
+SELECT @dept, r.id FROM `role` r WHERE r.name IN ('admin', 'reviewer', 'viewer', 'teacher');
 INSERT INTO user_role(user_id, role_id)
 SELECT u.id, r.id
-FROM app_user u JOIN `role` r ON r.department_id = u.department_id
+FROM app_user u JOIN `role` r
 WHERE u.department_id = @dept
   AND (r.name = u.username OR (r.name = 'teacher' AND u.username IN ('reviewer', 'viewer')));
 
@@ -48,7 +50,7 @@ INSERT INTO permission(system_id, code, name) VALUES
     (@system, 'ui.audit', '审计菜单');
 INSERT INTO role_permission(role_id, permission_id)
 SELECT r.id, p.id FROM `role` r CROSS JOIN permission p
-WHERE r.department_id = @dept AND r.name = 'admin' AND p.system_id = @system;
+WHERE r.name = 'admin' AND EXISTS (SELECT 1 FROM department_role dr WHERE dr.department_id = @dept AND dr.role_id = r.id) AND p.system_id = @system;
 
 INSERT INTO business_system(system_key, name) VALUES ('course-project-management', '课程管理系统');
 SET @system = LAST_INSERT_ID();
@@ -89,7 +91,7 @@ INSERT INTO permission(system_id, code, name) VALUES
     (@system, 'MTEL', '教师列表按钮');
 INSERT INTO role_permission(role_id, permission_id)
 SELECT r.id, p.id FROM `role` r CROSS JOIN permission p
-WHERE r.department_id = @dept AND p.system_id = @system AND (
+WHERE EXISTS (SELECT 1 FROM department_role dr WHERE dr.department_id = @dept AND dr.role_id = r.id) AND p.system_id = @system AND (
     r.name = 'admin'
     OR (r.name = 'reviewer' AND p.code IN (
         'login', 'TC', 'TE', 'TD', 'CV', 'CR', 'UL',

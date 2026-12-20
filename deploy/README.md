@@ -37,7 +37,7 @@ RBAC_VERSION="$(cat docs/redesign/VERSION)" RBAC_ALLOWED_ORIGINS=http://113.44.1
 docker stack services rbac_v33
 ```
 
-先部署 `mongo`、`redis` 并等待健康，再部署 `rbac`，避免启动回填期间审计和缓存依赖抖动。首次发布可暂不启动 `full`，待 `rbac` 完成 Flyway V10–V12 迁移和 `CryptoBackfill` 回填后再启动。默认 `BACKEND_STRATEGY=structured`。设置为 `ddd` 后重部署，可同时选择平台与教师应用各自的 DDD 实现。两种实现使用相同接口和数据库。满血模型独立为 `full` 服务，使用 `rbac/backend-full` 镜像、R2DBC 连接权限库，与 `rbac` 共用 Flyway 迁移后的表、JWT/AES/HMAC Secret、Mongo 审计集合和 Redis 版本键；它不执行迁移，启动时验证关键表和列存在后对外提供 `/full-api/` 入口。Stack 更新为 stop-first；等待新任务的环境与 health 都符合目标配置，再执行验收。入口 `/platform/`、`/course/`，反向代理将 `/course-api/auth/*` 转到平台认证接口，其余 `/course-api/*` 去掉前缀后交给教师后端；`/full-api/*` 去掉前缀后转发给满血模型。
+先部署 `mongo`、`redis` 并等待健康，再部署 `rbac`，避免启动回填期间审计和缓存依赖抖动。首次发布可暂不启动 `full`，待 `rbac` 完成 Flyway V10–V13 迁移和 `CryptoBackfill` 回填后再启动。默认 `BACKEND_STRATEGY=structured`。设置为 `ddd` 后重部署，可同时选择平台与教师应用各自的 DDD 实现。两种实现使用相同接口和数据库。满血模型独立为 `full` 服务，使用 `rbac/backend-full` 镜像、R2DBC 连接权限库，与 `rbac` 共用 Flyway 迁移后的表、JWT/AES/HMAC Secret、Mongo 审计集合和 Redis 版本键；它不执行迁移，启动时验证关键表和列存在后对外提供 `/full-api/` 入口。Stack 更新为 stop-first；等待新任务的环境与 health 都符合目标配置，再执行验收。入口 `/platform/`、`/course/`，反向代理将 `/course-api/auth/*` 转到平台认证接口，其余 `/course-api/*` 去掉前缀后交给教师后端；`/full-api/*` 去掉前缀后转发给满血模型。
 
 集群节点不能直连 Docker Hub，`mongo:8.0` 与 `redis:7.4-alpine` 从 `docker.m.daocloud.io` 镜像源拉取。
 
@@ -62,7 +62,7 @@ docker exec -i "$db" sh -c 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" 
 docker exec -i "$db" sh -c 'MYSQL_PWD="$(cat /run/secrets/mysql_root_password)" exec mysql -uroot --default-character-set=utf8mb4 rbac' < deploy/mysql/round3-demo.sql
 ```
 
-Flyway V5 移除旧管理码和会话的目标系统列，V6 清理两类只读目录的五个旧按钮权限，V7 把已有权限的显示名改为中文，V8 补齐课程系统其余 20 项权限的显示名，V9 补齐课程系统 34 项权限目录（18 个 API 码与 16 个 UI 码，只补目录、不授予角色）。请求从已验签的 JWT 读取目标系统，沿用旧会话的 jti、账号、到期时间及撤销状态。
+Flyway V5 移除旧管理码和会话的目标系统列，V6 清理两类只读目录的五个旧按钮权限，V7 把已有权限的显示名改为中文，V8 补齐课程系统其余 20 项权限的显示名，V9 补齐课程系统 34 项权限目录（18 个 API 码与 16 个 UI 码，只补目录、不授予角色），V13 新建 `department_role` 并迁移 `role.department_id`。请求从已验签的 JWT 读取目标系统，沿用旧会话的 jti、账号、到期时间及撤销状态。
 
 ## API 文档同步
 
@@ -117,7 +117,7 @@ python3 docs/redesign/tools/bundle.py
 
 1. 执行 `bash deploy/backup.sh` 备份 MySQL 两库。
 2. 部署 `mongo`、`redis` 并等待健康。
-3. 部署 `rbac`（首次发布可暂不启动 `full`），等待 Flyway V10、V11、V12 执行，应用启动后 `CryptoBackfill` 完成 BCrypt、AES 与 HMAC 回填。
+3. 部署 `rbac`（首次发布可暂不启动 `full`），等待 Flyway V10、V11、V12、V13 执行，应用启动后 `CryptoBackfill` 完成 BCrypt、AES 与 HMAC 回填。
 4. 在数据库 Worker 执行 `deploy/mysql/verify-backfill-v4.sql`，六项计数均为 0：五个回填项分别核对密码哈希、AES 密文（`v1:` 前缀）、用户 HMAC、用户角色 HMAC 与角色权限 HMAC；`invalid_constraint_rows` 按约束类型、作用域和参数结构检查 `rbac_constraint`。
 
 5. 按需导入 `deploy/mysql/round3-demo.sql` 演示约束；已有用户不重复导入 `demo.sql`。

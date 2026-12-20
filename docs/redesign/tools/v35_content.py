@@ -15,8 +15,8 @@ def grasp(table):
 
 '''+table(['原则','代码位置与职责'],[
  ('Controller','RoleController 接收 HTTP，StructuredRoleService 或 DddRoleService 编排事务；不把业务防环放到 HTTP 层。'),
- ('Information Expert','RoleHierarchy 根据基础角色的可达集合判断环路；User 根据自身部门校验可分配的角色。'),
- ('Creator','DddUserService 根据当前用户资料创建 User，交由 User 校验目标角色的部门。'),
+ ('Information Expert','RoleHierarchy 根据基础角色的可达集合判断环路；User 根据 department_role 可分配结果校验目标角色。'),
+ ('Creator','DddUserService 根据当前用户资料创建 User，交由 User 校验目标角色是否属于部门可分配集合。'),
  ('Low Coupling','API 依赖 RoleUseCase，业务依赖 ManagementStore；领域规则使用 Java 集合，与 Spring Data JPA、HTTP 解耦。'),
  ('High Cohesion','Controller 处理输入输出，Service 处理事务与范围，RoleHierarchy 处理无环规则，适配器封装 JPA 数据访问。'),
  ('Polymorphism','用户与角色端口分别有 Structured 与 Ddd 实现。启动时按配置选择，目录服务由两套实现共用。'),
@@ -24,7 +24,7 @@ def grasp(table):
  ('Pure Fabrication','JpaManagementStore 管理直接关系；JpaEffectiveAccessStore 批量逐层读取基础角色；AccessPolicy 检查权限及部门边界。'),
  ('Protected Variations','共享 API、Data 和存储端口保护两种业务实现变化；同一契约套件验证外部行为。')],'3,7')+table(['比较项','结构化实现','DDD 实现'],[
  ('业务规则位置','StructuredRoleService 在事务脚本中调用共享防环规则并写入继承边。','DddRoleService 编排事务和范围，调用 Role.requireBaseRole 检查归属和环路。'),
- ('已有授权修改','Service 校验权限和范围，数据库拒绝重复分配。','User 校验角色部门，应用服务保存关联，数据库拒绝重复分配。'),
+ ('已有授权修改','Service 校验权限和范围，数据库拒绝重复分配。','User 校验角色可分配性，应用服务保存关联，数据库拒绝重复分配。'),
  ('继承图生命周期','事务从基础角色出发查询可达集合。','Role 接收相同的可达集合，检查其中是否包含当前角色。'),
  ('共同部分','API、认证、用例端口、数据库迁移、Spring Data JPA、日志及页面。','相同契约和基础设施，不复制两套数据库与接口。'),
  ('配置切换','BACKEND_STRATEGY=structured。','BACKEND_STRATEGY=ddd，重启生效。')],'2,5,5')+'''

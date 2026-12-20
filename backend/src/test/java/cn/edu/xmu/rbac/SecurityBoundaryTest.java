@@ -177,6 +177,12 @@ class SecurityBoundaryTest {
         disabledResponse,
         (request, result) -> {});
     assertEquals(401, disabledResponse.getStatus());
+    var optionsResponse = new MockHttpServletResponse();
+    bearer.doFilter(
+        new MockHttpServletRequest("OPTIONS", "/auth/me"),
+        optionsResponse,
+        (request, result) -> {});
+    assertEquals(200, optionsResponse.getStatus());
     var enabled = new BearerFilter(decoder, sessions, store, permissions, audit, true);
     var response = new MockHttpServletResponse();
     enabled.doFilter(

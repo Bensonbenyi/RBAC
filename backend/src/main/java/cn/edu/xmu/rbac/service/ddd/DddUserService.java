@@ -117,8 +117,9 @@ public class DddUserService implements UserUseCase {
     Data.Role role = store.role(roleId);
     Set<Long> current =
         store.userRoles(userId).stream().map(Data.Role::id).collect(Collectors.toSet());
+    boolean assignable = store.roleAssignableToDepartment(userData.departmentId(), roleId);
     try {
-      user.assign(role, current, policy, actor);
+      user.assign(role, assignable, current, policy, actor);
     } catch (RbacConstraintViolationException e) {
       record(actor, userData, roleId, current, AuditEventTypes.USER_ROLE_ASSIGNED, true, e);
       throw e;
@@ -146,8 +147,9 @@ public class DddUserService implements UserUseCase {
     Data.Role role = store.role(roleId);
     Set<Long> current =
         store.userRoles(userId).stream().map(Data.Role::id).collect(Collectors.toSet());
+    boolean assignable = store.roleAssignableToDepartment(userData.departmentId(), roleId);
     try {
-      user.revoke(role, current, policy, actor);
+      user.revoke(role, assignable, current, policy, actor);
     } catch (RbacConstraintViolationException e) {
       record(actor, userData, roleId, current, AuditEventTypes.USER_ROLE_REVOKED, false, e);
       throw e;
