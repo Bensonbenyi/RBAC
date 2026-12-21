@@ -1,5 +1,9 @@
 # 前端端到端测试
 
+测试标题使用 `BB-功能编号-序号`。例如 `BB-USER-07-01` 是分配角色的正常用例。按编号运行可用 `./tooling/e2e.sh --grep BB-USER-07-01`。用例的输入、预期与测试代码见[详细设计附录 B](../../docs/redesign/统一权限管理系统需求与详细设计说明书.adoc#blackbox-tests)。
+
+`course-contract.spec.ts` 在独立测试库验证课程学期、审核、当前身份、跨域目录及师生课程归属。需要确认持久化的地方直接查课设数据库。
+
 Playwright 驱动真实 Chromium，经 Vite 开发服务器代理访问 Spring Boot 后端，后端读写 MySQL。用例同时用 `mysql2` 直连同一个数据库，核对界面操作是否真正落库。
 
 ![端到端测试链路](assets/e2e-architecture.svg)

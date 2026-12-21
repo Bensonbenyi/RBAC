@@ -1,5 +1,6 @@
 """第三轮功能、约束、加密、审计、缓存、满血模型与四模型比较内容。"""
 
+from blackbox_cases import trace_table as blackbox_trace_table
 from round3_trace import trace_table
 
 FOUR_MODELS = [
@@ -410,8 +411,8 @@ def detail_requirements_appendix(table):
         ('R3-13', '结构化与 DDD 同步', '同一请求在两种策略下状态码、字段、错误码相同', 'Structured*ContractTest、Ddd*ContractTest 运行同一套契约'),
         ('R3-14', '满血模型高频 API', '登录、/auth/me、权限检查、API 权限由 WebFlux + R2DBC 提供；BlockHound 无告警；契约一致', 'FullContractTest、FullBlockHoundIntegration、blockhound.txt；线上健康入口见部署证据'),
         ('R3-15', '技术栈限定', '依赖仅含 Spring MVC、WebFlux、JPA、MongoDB、R2DBC、Spring Cache 与 Spring Security；无 MyBatis/JDBC 业务访问', 'check-architecture.py、各模块 pom.xml；架构检查通过'),
-        ('R3-16', '后端测试', '现有与新增套件全部通过；三模块覆盖率门槛通过', 'test-summary-4.0.1.json：273+31+60 项，行/分支遗漏 0；已通过'),
-        ('R3-17', '前端与联调', '登录改密、约束页、审计页、部门授权树可用；真实课程网页任意测试角色登录、菜单权限、撤权生效', 'frontend Vitest 8 项通过；Playwright 52 项通过（含 department-tree 与 course-login 真实课程网页回归）；数据库断言通过'),
+        ('R3-16', '后端测试', '现有与新增套件全部通过；三模块覆盖率门槛通过', 'test-summary-4.0.1.json：277+31+60 项，行/分支遗漏 0；已通过'),
+        ('R3-17', '前端与联调', '登录改密、约束页、审计页、部门授权树可用；真实课程网页任意测试角色登录、菜单权限、撤权生效', 'frontend Vitest 8 项通过；Playwright 56 项（含部门树、真实课程网页及课程接口契约）；数据库断言通过'),
         ('R3-18', '四模型文档', '结构化、DDD、满血、函数式有定义、代码位置、对照表、调用链、图；PDF 重建', '四模型比较、FullPower 与课程示例对照、七大设计原则'),
         ('R3-19', 'Swarm 部署', '七服务 Running；权限后台、课程系统、API 文档、满血入口可访问', 'deploy/stack.yaml、第三轮验收索引与部署证据'),
         ('R3-20', '发布同步', 'Swagger、OpenAPI、Apifox 的版本、方法和路径一致', 'docs/api/openapi.json 38 项；公开页核对结果见部署证据'),
@@ -435,14 +436,15 @@ def detail_test_design(table):
 '''
     s += table(['层级', '范围与工具', '当前结果'], [
         ('单元与组件', '约束求值、密码策略、AES、HMAC、缓存键与分解器、响应式组件、持久化行映射；JUnit 5、AssertJ、Mockito、StepVerifier', 'rbac-core 31 项、backend 125 项、backend-full 46 项，全部通过'),
-        ('契约与集成', 'HTTP 契约、MySQL、MongoDB、Redis、structured/ddd/full 三策略；Spring Boot Test、Testcontainers、WebTestClient', 'backend 148 项、backend-full 14 项，全部通过；backend 合计 273 项、backend-full 合计 60 项；含 V13 迁移一致性测试'),
+        ('契约与集成', 'HTTP 契约、MySQL、MongoDB、Redis、structured/ddd/full 三策略；Spring Boot Test、Testcontainers、WebTestClient', 'backend 152 项、backend-full 14 项，全部通过；backend 合计 277 项、backend-full 合计 60 项；含 V13 迁移一致性测试'),
         ('前端单元', '权限目录、约束错误格式、改密校验与审计 503 状态；Vitest', '8 项通过（permissions.test.ts 5 项、stage7.test.ts 3 项）'),
-        ('端到端', '登录、用户、角色、目录、约束、审计、接口边界、部门授权树、真实课程网页登录；Playwright 驱动真实前端、课程前端、后端与 MySQL', 'e2e 目录 10 个文件共 52 项，包含两套真实前端和数据库断言'),
+        ('端到端', '登录、用户、角色、目录、约束、审计、接口边界、部门授权树、真实课程网页登录；Playwright 驱动真实前端、课程前端、后端与 MySQL', 'e2e 目录 11 个文件共 56 项，包含两套真实前端、课程接口和数据库断言'),
     ], '2,5,5')
-    s += '''覆盖率门槛由三个模块的 pom.xml 配置：backend 行 2257/2257、分支 480/480；rbac-core 行 469/469、分支 157/157；backend-full 行 3172/3172、分支 592/592；未覆盖行与分支均为 0。排除项为 CloneFactory 生成工具类、rbac-core 端口接口和 FullApplication 入口类。结果记录在 docs/implementation/test-summary-4.0.1.json，BlockHound 告警 0 记录在 blockhound.txt。
+    s += '''覆盖率门槛由三个模块的 pom.xml 配置：行与分支的遗漏数上限均为 0。排除项为 CloneFactory 生成工具类、rbac-core 端口接口和 FullApplication 入口类。结果记录在 docs/implementation/test-summary-4.0.1.json，BlockHound 告警 0 记录在 blockhound.txt。
 
 '''
     s += trace_table(table)
+    s += blackbox_trace_table(table)
     s += '''
 === 等价类与边界值
 

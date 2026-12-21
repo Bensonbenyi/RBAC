@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
@@ -192,6 +193,9 @@ abstract class ConstraintContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName(
+      "BB-CON-01-01 BB-CON-01-02 BB-CON-01-03 BB-CON-02-01 BB-CON-02-02 "
+          + "BB-CON-03-01 BB-CON-04-01 BB-CON-04-02 BB-CON-05-01 BB-CON-05-02")
   void managesConstraintsAndFiltersLists() {
     assertEquals(0, expect(200, "GET", CONSTRAINTS, null, token).get("total").asInt());
     var created =
@@ -305,6 +309,7 @@ abstract class ConstraintContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("BB-CON-03-03")
   void rejectsInvalidConstraintDefinitions() {
     assertCode(
         "UNKNOWN_CONSTRAINT_TYPE",
@@ -549,6 +554,7 @@ abstract class ConstraintContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("BB-GRANT-003-01 BB-GRANT-003-02 BB-GRANT-003-04")
   void enforcesUserRoleCardinalityMutexAndCoexistence() {
     long user = createUser("constraint-user");
     long left = store.createRole(store.user(user).departmentId(), "约束角色A").id();
@@ -684,6 +690,7 @@ abstract class ConstraintContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("BB-ROLE-08-02 BB-GRANT-003-03")
   void enforcesRolePermissionConstraintsAndSystemScope() {
     long role = store.createRole(store.user(userId("admin")).departmentId(), "权限约束角色").id();
     final long other = store.createRole(store.user(userId("admin")).departmentId(), "权限约束角色二").id();

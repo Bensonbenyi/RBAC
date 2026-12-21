@@ -162,7 +162,7 @@ abstract class AuditContract extends ContractFixture {
   }
 
   @Test
-  @DisplayName("查询按时间、类型、操作者和目标筛选并分页")
+  @DisplayName("BB-AUD-01-02 查询按时间、类型、操作者和目标筛选并分页")
   void filtersAndPagesAuditRecords() {
     Instant boundary = Instant.parse("2026-12-08T10:00:00Z");
     insertDocument(boundary, "boundary", 99L, 1L);
@@ -221,8 +221,9 @@ abstract class AuditContract extends ContractFixture {
   }
 
   @Test
-  @DisplayName("CSV 导出包含表头、空结果和超限拒绝")
+  @DisplayName("BB-AUD-02-01 BB-AUD-02-02 BB-AUD-02-03 CSV 导出包含表头、空结果和超限拒绝")
   void exportsCsvAndEnforcesLimit() throws Exception {
+    expect(401, "GET", AUDIT + "/export", null, null);
     var response = call("GET", AUDIT + "/export?eventType=LOGIN_SUCCESS", null, token);
     assertEquals(200, response.statusCode());
     assertTrue(response.headers().firstValue("Content-Disposition").orElse("").contains("audit-"));
@@ -245,7 +246,7 @@ abstract class AuditContract extends ContractFixture {
   }
 
   @Test
-  @DisplayName("普通部门管理员只看本部门；全量权限看全部")
+  @DisplayName("BB-AUD-01-01 BB-AUD-01-04 普通部门管理员只看本部门；全量权限看全部")
   void isolatesDepartmentsUnlessGrantedFullView() {
     long other = userId("other");
     long otherDepartment = store.user(other).departmentId();

@@ -8,6 +8,8 @@ import cn.edu.xmu.rbac.infrastructure.persistence.entity.DepartmentRoleEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.RoleInheritanceEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.RolePermissionEntity;
 import cn.edu.xmu.rbac.infrastructure.persistence.entity.UserRoleEntity;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 abstract class ManagementContract extends ContractFixture {
@@ -40,6 +42,7 @@ abstract class ManagementContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("BB-USER-06-01 BB-ROLE-06-01")
   void listsDirectGrantsSeparatelyFromInheritedPermissions() {
     long user = userId("viewer");
     long role = roleId("viewer");
@@ -81,6 +84,7 @@ abstract class ManagementContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("BB-USER-06-02")
   void enforcesDirectDepartmentScope() {
     var list = expect(200, "GET", "/api/users", null, token);
     assertEquals(3, list.get("total").asInt());
@@ -97,6 +101,7 @@ abstract class ManagementContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("BB-USER-07-03 BB-ROLE-09-01")
   void restrictsAssignableRolesByDepartmentSideMapping() {
     long adminDept = store.userByUsername("admin").departmentId();
     long otherDept = store.userByUsername("other").departmentId();
@@ -139,6 +144,7 @@ abstract class ManagementContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("BB-USER-08-02")
   void assignsAndRevokesRoleWithConflictAndIdempotence() {
     var role = expect(201, "POST", "/api/roles", "{\"name\":\"临时角色\"}", token);
     expect(409, "POST", "/api/roles", "{\"name\":\"临时角色\"}", token);
@@ -154,6 +160,46 @@ abstract class ManagementContract extends ContractFixture {
     expect(204, "DELETE", path + "/" + roleId, null, token);
     expect(204, "DELETE", path + "/" + roleId, null, token);
     expect(204, "DELETE", "/api/roles/" + roleId, null, token);
+  }
+
+  @Test
+  @DisplayName(
+      "BB-USER-07-07 BB-USER-08-03 BB-ROLE-04-03 BB-ROLE-05-03 BB-ROLE-06-03 " + "BB-ROLE-13-02")
+  void rejectsUnknownResources() {
+    expect(404, "GET", "/api/roles/9999999/effective-permissions", null, token);
+    expect(404, "GET", "/api/roles/9999999/permissions", null, token);
+    String role = "/api/roles/" + roleId("reviewer");
+    expect(400, "PATCH", role, "{\"name\":\"" + "x".repeat(101) + "\"}", token);
+    expect(400, "DELETE", "/api/roles/0", null, token);
+    String userRoles = "/api/users/" + userId("viewer") + "/roles";
+    expect(400, "POST", userRoles, "{\"roleId\":0}", token);
+    expect(404, "DELETE", userRoles + "/9999999", null, token);
+  }
+
+  @Test
+  @DisplayName(
+      "BB-ROLE-01-03 BB-ROLE-09-02 BB-ROLE-09-03 BB-DEPT-01-02 BB-DEPT-01-03 "
+          + "BB-SYS-01-02 BB-SYS-01-03 BB-SYS-05-03 BB-PERM-01-03 BB-PERM-05-03")
+  void validatesCatalogPaginationBoundaries() {
+    long system = systemId("rbac");
+    for (String path :
+        List.of(
+            "/api/departments?",
+            "/api/systems?",
+            "/api/roles?",
+            "/api/roles/options?",
+            "/api/systems/options?",
+            "/api/systems/" + system + "/permissions?",
+            "/api/permissions/options?systemId=" + system + "&")) {
+      var first = expect(200, "GET", path + "page=0&size=1", null, token);
+      assertEquals(1, first.path("items").size(), path);
+      assertTrue(first.path("total").asInt() >= 1, path);
+      expect(200, "GET", path + "page=0&size=100", null, token);
+      expect(400, "GET", path + "page=-1", null, token);
+      expect(400, "GET", path + "size=0", null, token);
+      expect(400, "GET", path + "size=101", null, token);
+      expect(401, "GET", path + "size=1", null, null);
+    }
   }
 
   @Test

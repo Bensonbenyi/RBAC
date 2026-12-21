@@ -153,6 +153,8 @@ Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 
 === 功能描述
 
 以下每项列出需求、调用说明与详细交互。写请求先校验输入，角色名称 DTO 通过 CloneFactory 转为用例输入；操作者身份由 BearerFilter 和 CurrentIdentity 提供。DDD 的 User 校验角色是否在部门可分配集合，Role 校验基础角色可分配性与继承环路。应用服务保存授权关系。
+
+按下文的功能编号到附录 B <<blackbox-tests>> 查阅正常、异常和边界用例及测试代码。
 ''')
  for case in CASES:
   key,title,req,keys,package,actor,description,trigger,pre,steps,errors,post,activity,module=case
@@ -207,7 +209,7 @@ Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 
   ('TeacherCourseController +\nlistTeacherCourses','GET /course-api/teacher/courses','返回所属教学课程。'),
   ('CourseMilestoneController +\nlistMilestones','GET /course-api +\n/courses/{courseId}/milestones','返回所属课程的里程碑，学生读取时还需课程已开放。')],'5,6,4'))
  add('''[.course-note]
-课程列表 page 从 1 开始，courseStatus 为 1 申请、2 待审核、3 已开课。审核输入 decision 为 approved 或 rejected，驳回必须填写 comment。接入补丁固定到 990cea2，沿用老师的课程实体和业务规则。
+课程列表 page 从 1 开始，courseStatus 为 1 申请、2 待审核、3 已开课。审核输入 decision 为 approved 或 rejected，驳回必须填写 comment。接入补丁固定到 24a4d7d，沿用老师的课程实体和业务规则。
 ''')
  add('''=== 接口与输入设计
 

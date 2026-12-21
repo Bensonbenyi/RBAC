@@ -7,7 +7,9 @@ const COURSE_API = process.env.E2E_COURSE_API_URL ?? 'http://127.0.0.1:18081';
 const API_URL = process.env.E2E_API_URL ?? 'http://127.0.0.1:18080';
 
 test.describe('新建测试角色的真实课程网页登录回归', () => {
-  test('正常情况与异常：任意名称测试角色授予课程 login 后可登录，撤权后拒绝', async ({ page }) => {
+  test('BB-COURSE-09-01 BB-COURSE-09-02 正常情况与异常：任意名称测试角色授予课程 login 后可登录，撤权后拒绝', async ({
+    page,
+  }) => {
     await rows(
       `insert into app_user(username, name, phone, department_id)
        select 'course-roster-teacher', '课程名册教师', '13800000000', id

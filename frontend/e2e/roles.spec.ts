@@ -10,7 +10,7 @@ import {
 } from './support/actions';
 
 test.describe('角色列表、授权与继承', () => {
-  test('正常情况与边界：33 个角色按 20/13 分页', async ({ page }) => {
+  test('BB-ROLE-01-01 正常情况与边界：33 个角色按 20/13 分页', async ({ page }) => {
     await login(page);
     await openMenu(page, '角色', '/roles', '本部门角色');
 
@@ -26,7 +26,9 @@ test.describe('角色列表、授权与继承', () => {
     await expect(page.getByRole('button', { name: '下一页' })).toBeDisabled();
   });
 
-  test('正常情况：新建角色并重命名，数据库同步更新', async ({ page }) => {
+  test('BB-ROLE-03-01 BB-ROLE-04-01 正常情况：新建角色并重命名，数据库同步更新', async ({
+    page,
+  }) => {
     await login(page);
     await openMenu(page, '角色', '/roles', '本部门角色');
 
@@ -53,7 +55,9 @@ test.describe('角色列表、授权与继承', () => {
     expect(await scalar('select count(*) from `role` where name = ?', ['测试角色'])).toBe(0);
   });
 
-  test('边界值：角色名 1 字符、100 字符可保存，101 字符被输入框截断', async ({ page }) => {
+  test('BB-ROLE-03-03 边界值：角色名 1 字符、100 字符可保存，101 字符被输入框截断', async ({
+    page,
+  }) => {
     await login(page);
     await openMenu(page, '角色', '/roles', '本部门角色');
     const input = page.getByLabel('新建角色');
@@ -74,7 +78,7 @@ test.describe('角色列表、授权与继承', () => {
     await expectScalar('select count(*) from `role` where name = ?', ['丙'.repeat(100)], 1);
   });
 
-  test('边界值：空白角色名被必填校验拦截，后端拒绝 101 字符', async ({ page }) => {
+  test('BB-ROLE-03-04 边界值：空白角色名被必填校验拦截，后端拒绝 101 字符', async ({ page }) => {
     await login(page);
     await openMenu(page, '角色', '/roles', '本部门角色');
     const before = await scalar<number>('select count(*) from `role`');
@@ -111,7 +115,7 @@ test.describe('角色列表、授权与继承', () => {
     expect(await scalar('select count(*) from `role` where name = ?', ['戊'.repeat(100)])).toBe(1);
   });
 
-  test('异常情况：重复角色名返回 409 且不新增记录', async ({ page }) => {
+  test('BB-ROLE-03-02 异常情况：重复角色名返回 409 且不新增记录', async ({ page }) => {
     await login(page);
     await openMenu(page, '角色', '/roles', '本部门角色');
 
@@ -121,7 +125,9 @@ test.describe('角色列表、授权与继承', () => {
     expect(await scalar('select count(*) from `role` where name = ?', ['admin'])).toBe(1);
   });
 
-  test('正常情况与异常情况：删除无关联角色成功，删除有关联角色返回 409', async ({ page }) => {
+  test('BB-ROLE-05-01 BB-ROLE-05-02 正常情况与异常情况：删除无关联角色成功，删除有关联角色返回 409', async ({
+    page,
+  }) => {
     await login(page);
     const token = await sessionToken(page);
     const created = await page.request.post('/api/roles', {
@@ -146,7 +152,9 @@ test.describe('角色列表、授权与继承', () => {
     expect(await scalar('select count(*) from `role` where name = ?', ['admin'])).toBe(1);
   });
 
-  test('正常情况：授予权限后数据库出现关联，重复授予 409，撤销后关联删除', async ({ page }) => {
+  test('BB-ROLE-07-01 BB-ROLE-07-02 BB-ROLE-08-01 正常情况：授予权限后数据库出现关联，重复授予 409，撤销后关联删除', async ({
+    page,
+  }) => {
     await login(page);
     await openMenu(page, '角色', '/roles', '本部门角色');
     await page
@@ -187,7 +195,9 @@ test.describe('角色列表、授权与继承', () => {
     expect(await linkCount()).toBe(0);
   });
 
-  test('正常情况：添加继承后有效权限包含基础角色权限，解除后消失', async ({ page }) => {
+  test('BB-ROLE-11-01 BB-ROLE-13-03 正常情况：添加继承后有效权限包含基础角色权限，解除后消失', async ({
+    page,
+  }) => {
     await login(page);
     await openMenu(page, '角色', '/roles', '本部门角色');
     await page
@@ -228,7 +238,7 @@ test.describe('角色列表、授权与继承', () => {
     ).toBe(0);
   });
 
-  test('异常情况：自继承和环继承返回 409，数据库不写入非法边', async ({ page }) => {
+  test('BB-ROLE-11-02 异常情况：自继承和环继承返回 409，数据库不写入非法边', async ({ page }) => {
     await login(page);
     const token = await sessionToken(page);
     const seniorId = await scalar<number>('select id from `role` where name = ?', ['继承上级']);
@@ -254,7 +264,7 @@ test.describe('角色列表、授权与继承', () => {
     ).toBe(1);
   });
 
-  test('边界值：重复解除继承保持幂等，返回 204', async ({ page }) => {
+  test('BB-ROLE-12-03 边界值：重复解除继承保持幂等，返回 204', async ({ page }) => {
     await login(page);
     const token = await sessionToken(page);
     const seniorId = await scalar<number>('select id from `role` where name = ?', ['继承上级']);
@@ -271,7 +281,9 @@ test.describe('角色列表、授权与继承', () => {
     expect(await scalar('select count(*) from role_inheritance')).toBe(0);
   });
 
-  test('异常情况：跨部门角色改名和删除返回 403 且数据库不变', async ({ page }) => {
+  test('BB-ROLE-04-02 BB-ROLE-05-04 异常情况：跨部门角色改名和删除返回 403 且数据库不变', async ({
+    page,
+  }) => {
     await login(page);
     const token = await sessionToken(page);
     const otherRoleId = await scalar<number>('select id from `role` where name = ?', [

@@ -2,7 +2,9 @@ import { test, expect } from './fixtures';
 import { bearer, login, openMenu, sessionToken } from './support/actions';
 
 test.describe('MongoDB 审计页', () => {
-  test('正常情况：展示登录审计，可按类型筛选并导出 CSV', async ({ page }) => {
+  test('BB-AUD-01-03 BB-AUD-02-04 正常情况：展示登录审计，可按类型筛选并导出 CSV', async ({
+    page,
+  }) => {
     await login(page);
     await openMenu(page, '审计', '/audit', '审计日志');
     await expect(page.locator('tbody tr').first()).toContainText('LOGIN_SUCCESS');

@@ -3,7 +3,7 @@ import { rows, scalar } from './support/db';
 import { bearer, login, loginAndExpectError, sessionToken } from './support/actions';
 
 test.describe('登录认证与浏览器会话', () => {
-  test('正常情况：管理员用用户名和手机号登录并进入个人资料', async ({ page }) => {
+  test('BB-AUTH-01-01 正常情况：管理员用用户名和手机号登录并进入个人资料', async ({ page }) => {
     await login(page);
 
     await expect(page.getByRole('banner').getByText('演示管理员')).toBeVisible();
@@ -22,7 +22,7 @@ test.describe('登录认证与浏览器会话', () => {
     expect(new Date(sessions[0].expires_at).getTime()).toBeGreaterThan(Date.now());
   });
 
-  test('正常情况：用户名前后空格在提交前被去除', async ({ page }) => {
+  test('BB-AUTH-01-05 正常情况：用户名前后空格在提交前被去除', async ({ page }) => {
     await login(page, '  admin  ', '13800000000');
     await expect(page.getByRole('banner').getByText('演示管理员')).toBeVisible();
     expect(await scalar('select count(*) from login_session where user_id = 1')).toBe(1);
@@ -33,7 +33,7 @@ test.describe('登录认证与浏览器会话', () => {
       ['boundary-min', '13000000000', '最小号段'],
       ['boundary-max', '19999999999', '最大号段'],
     ]) {
-      test(`${phone} 落在 1[3-9] + 9 位数字的合法边界内`, async ({ page }) => {
+      test(`BB-AUTH-01-06 ${phone} 落在 1[3-9] + 9 位数字的合法边界内`, async ({ page }) => {
         await login(page, username, phone);
         await expect(page.getByRole('banner').getByText(name)).toBeVisible();
         await expect(page.getByRole('button', { name: '用户', exact: true })).toHaveCount(0);
@@ -47,7 +47,9 @@ test.describe('登录认证与浏览器会话', () => {
     }
   });
 
-  test('异常情况：密码错误、账号不存在和手机号不匹配均返回同一 401', async ({ page }) => {
+  test('BB-AUTH-01-02 异常情况：密码错误、账号不存在和手机号不匹配均返回同一 401', async ({
+    page,
+  }) => {
     for (const [username, password] of [
       ['admin', '13800000001'],
       ['missing-user', '13800000000'],
@@ -58,20 +60,24 @@ test.describe('登录认证与浏览器会话', () => {
     expect(await scalar('select count(*) from login_session')).toBe(0);
   });
 
-  test('异常值：SQL 注入样式用户名按普通账号处理并返回 401', async ({ page }) => {
+  test('BB-AUTH-01-07 异常值：SQL 注入样式用户名按普通账号处理并返回 401', async ({ page }) => {
     await loginAndExpectError(page, "' OR 1=1 --", '13800000000', /^401 账号或密码错误$/);
     expect(await scalar('select count(*) from app_user')).toBeGreaterThan(1);
     expect(await scalar('select count(*) from login_session')).toBe(0);
   });
 
-  test('异常情况：没有目标系统登录许可的账号返回 403 且不创建会话', async ({ page }) => {
+  test('BB-AUTH-01-03 异常情况：没有目标系统登录许可的账号返回 403 且不创建会话', async ({
+    page,
+  }) => {
     for (const username of ['reviewer', 'viewer', 'other']) {
       await loginAndExpectError(page, username, '13800000000', /^403 无操作权限$/);
     }
     expect(await scalar('select count(*) from login_session')).toBe(0);
   });
 
-  test('边界值：用户名输入框在 64 字符处截断，超长值不会进入后端', async ({ page }) => {
+  test('BB-AUTH-01-08 边界值：用户名输入框在 64 字符处截断，超长值不会进入后端', async ({
+    page,
+  }) => {
     await page.goto('/');
     const username = page.getByLabel('用户名');
     await username.fill('u'.repeat(65));
@@ -82,7 +88,7 @@ test.describe('登录认证与浏览器会话', () => {
     expect(await scalar('select count(*) from login_session')).toBe(0);
   });
 
-  test('边界值：密码输入框为 password 类型并在 72 字符处截断', async ({ page }) => {
+  test('BB-AUTH-01-09 边界值：密码输入框为 password 类型并在 72 字符处截断', async ({ page }) => {
     await page.goto('/');
     await page.getByLabel('用户名').fill('admin');
     const password = page.getByLabel('密码');
@@ -93,7 +99,7 @@ test.describe('登录认证与浏览器会话', () => {
     expect(await scalar('select count(*) from login_session')).toBe(0);
   });
 
-  test('边界值：空用户名和纯空格用户名触发必填校验', async ({ page }) => {
+  test('BB-AUTH-01-10 边界值：空用户名和纯空格用户名触发必填校验', async ({ page }) => {
     await page.goto('/');
     const username = page.getByLabel('用户名');
     await page.getByLabel('密码').fill('13800000000');
@@ -107,7 +113,7 @@ test.describe('登录认证与浏览器会话', () => {
     expect(await scalar('select count(*) from login_session')).toBe(0);
   });
 
-  test('正常情况：退出登录撤销数据库会话并清除浏览器令牌', async ({ page }) => {
+  test('BB-AUTH-03-01 正常情况：退出登录撤销数据库会话并清除浏览器令牌', async ({ page }) => {
     await login(page);
     const token = await sessionToken(page);
 
@@ -121,7 +127,7 @@ test.describe('登录认证与浏览器会话', () => {
     expect(response.status()).toBe(401);
   });
 
-  test('异常情况：失效令牌访问受保护路由时清除会话并回到登录页', async ({ page }) => {
+  test('BB-AUTH-02-03 异常情况：失效令牌访问受保护路由时清除会话并回到登录页', async ({ page }) => {
     await page.addInitScript(() => sessionStorage.setItem('rbac-token', 'invalid-token'));
     await page.goto('/roles');
     await expect(page).toHaveURL(/\/profile$/);
@@ -129,13 +135,15 @@ test.describe('登录认证与浏览器会话', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('rbac-token'))).toBe('');
   });
 
-  test('异常情况：未登录直接访问受保护路径被重定向到个人资料', async ({ page }) => {
+  test('BB-AUTH-02-04 异常情况：未登录直接访问受保护路径被重定向到个人资料', async ({ page }) => {
     await page.goto('/users');
     await expect(page).toHaveURL(/\/profile$/);
     await expect(page.getByRole('heading', { name: '登录' })).toBeVisible();
   });
 
-  test('权限等价类：只有 ui.users 的账号仅可使用用户菜单', async ({ page }) => {
+  test('BB-AUTH-05-03 BB-DEPT-01-04 权限等价类：只有 ui.users 的账号仅可使用用户菜单', async ({
+    page,
+  }) => {
     await login(page, 'limited', '13800000000');
 
     await expect(page.getByRole('button', { name: '用户', exact: true })).toBeEnabled();

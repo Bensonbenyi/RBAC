@@ -15,7 +15,7 @@ function treeNodeCount(codes: string[], prefix = ''): number {
 }
 
 test.describe('部门、业务系统与权限目录', () => {
-  test('正常情况：部门树按数据库层级展示，可逐级展开和折叠', async ({ page }) => {
+  test('BB-DEPT-01-01 正常情况：部门树按数据库层级展示，可逐级展开和折叠', async ({ page }) => {
     await login(page);
     await openMenu(page, '部门', '/departments', '部门目录');
 
@@ -47,7 +47,7 @@ test.describe('部门、业务系统与权限目录', () => {
     await expect(page.locator('form')).toHaveCount(0);
   });
 
-  test('正常情况：业务系统列表与数据库一致，3 条记录没有下一页', async ({ page }) => {
+  test('BB-SYS-01-01 正常情况：业务系统列表与数据库一致，3 条记录没有下一页', async ({ page }) => {
     await login(page);
     await openMenu(page, '业务系统', '/systems', '业务系统');
 
@@ -61,7 +61,9 @@ test.describe('部门、业务系统与权限目录', () => {
     expect(await scalar('select count(*) from business_system')).toBe(3);
   });
 
-  test('正常情况与边界：权限目录按编码层级建树，折叠只隐藏子节点', async ({ page }) => {
+  test('BB-PERM-01-05 正常情况与边界：权限目录按编码层级建树，折叠只隐藏子节点', async ({
+    page,
+  }) => {
     await login(page);
     await openMenu(page, '权限目录', '/permissions', '权限目录');
 
@@ -92,7 +94,7 @@ test.describe('部门、业务系统与权限目录', () => {
     await expect(page.getByRole('cell', { name: 'ui.users', exact: true })).toBeVisible();
   });
 
-  test('正常情况：切换到课程管理系统展示 34 个扁平权限', async ({ page }) => {
+  test('BB-PERM-01-01 正常情况：切换到课程管理系统展示 34 个扁平权限', async ({ page }) => {
     await login(page);
     await openMenu(page, '权限目录', '/permissions', '权限目录');
 
@@ -109,7 +111,7 @@ test.describe('部门、业务系统与权限目录', () => {
     ).toBe(34);
   });
 
-  test('边界值：没有权限的业务系统显示 0 条和空表体', async ({ page }) => {
+  test('BB-PERM-01-04 边界值：没有权限的业务系统显示 0 条和空表体', async ({ page }) => {
     await login(page);
     await openMenu(page, '权限目录', '/permissions', '权限目录');
 

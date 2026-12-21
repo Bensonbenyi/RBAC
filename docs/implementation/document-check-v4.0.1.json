@@ -52,7 +52,7 @@
     {
       "name": "统一权限管理系统需求与详细设计说明书-v4.0.1.pdf",
       "pageSize": "A4 portrait",
-      "pages": 160
+      "pages": 172
     }
   ],
   "starUmlModel": {
@@ -62,6 +62,7 @@
     "operationSignatures": 492
   },
   "svgFiguresChecked": 121,
+  "blackboxCases": 164,
   "zipFile": "统一权限管理系统设计-v4.0.1.zip",
   "toc": "converged"
 }

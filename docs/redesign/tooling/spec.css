@@ -80,6 +80,10 @@ th, td {
 th { font-weight: 700; text-align: left; background: #fff; }
 td > p, th > p { margin: 0; text-indent: 0; }
 td p, th p { text-align: left; }
+.blackbox-cases :is(th, td):nth-child(-n+3) {
+  white-space: nowrap;
+  font-size: 9pt;
+}
 table.use-case { line-height: 1.4; }
 table.use-case tr:nth-child(2) td { background: #2f5496; color: #fff; }
 table.use-case tr.scene-band td { background: #bfbfbf; color: #000; }

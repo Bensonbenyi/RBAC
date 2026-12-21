@@ -3,7 +3,7 @@ import { scalar } from './support/db';
 import { apiLogin, bearer } from './support/actions';
 
 test.describe('改密与课程身份登录', () => {
-  test('正常情况：改密后旧密码失败、新密码成功，其他会话失效', async ({ page }) => {
+  test('BB-AUTH-10-01 正常情况：改密后旧密码失败、新密码成功，其他会话失效', async ({ page }) => {
     const current = await apiLogin(page, {
       username: 'viewer',
       systems: ['course-project-management'],
@@ -54,7 +54,7 @@ test.describe('改密与课程身份登录', () => {
     expect((await me.json()).roles).toEqual(['teacher']);
   });
 
-  test('异常情况：错误当前密码、过短新密码和相同新密码分别拒绝', async ({ page }) => {
+  test('BB-AUTH-10-02 异常情况：错误当前密码、过短新密码和相同新密码分别拒绝', async ({ page }) => {
     const token = await apiLogin(page, {
       username: 'viewer',
       systems: ['course-project-management'],
@@ -74,7 +74,7 @@ test.describe('改密与课程身份登录', () => {
     expect((await page.request.get('/auth/me', { headers: bearer(token) })).status()).toBe(200);
   });
 
-  test('正常情况：课程目标系统登录后按课程权限与界面目录判定', async ({ page }) => {
+  test('BB-AUTH-02-05 正常情况：课程目标系统登录后按课程权限与界面目录判定', async ({ page }) => {
     const token = await apiLogin(page, {
       username: 'viewer',
       systems: ['course-project-management'],

@@ -638,6 +638,8 @@ image::v33/flow-adapter.svg[持久化读取与数据映射 顺序图,width=100%]
 
 以下每项列出需求、调用说明与详细交互。写请求先校验输入，角色名称 DTO 通过 CloneFactory 转为用例输入；操作者身份由 BearerFilter 和 CurrentIdentity 提供。DDD 的 User 校验角色是否在部门可分配集合，Role 校验基础角色可分配性与继承环路。应用服务保存授权关系。
 
+按下文的功能编号到附录 B <<blackbox-tests>> 查阅正常、异常和边界用例及测试代码。
+
 
 ==== 登录
 
@@ -2245,7 +2247,7 @@ listMilestones |GET /course-api +
 
 
 [.course-note]
-课程列表 page 从 1 开始，courseStatus 为 1 申请、2 待审核、3 已开课。审核输入 decision 为 approved 或 rejected，驳回必须填写 comment。接入补丁固定到 990cea2，沿用老师的课程实体和业务规则。
+课程列表 page 从 1 开始，courseStatus 为 1 申请、2 待审核、3 已开课。审核输入 decision 为 approved 或 rejected，驳回必须填写 comment。接入补丁固定到 24a4d7d，沿用老师的课程实体和业务规则。
 
 
 === 接口与输入设计
@@ -2514,7 +2516,7 @@ Flyway V2 在现有 permission 与 role_permission 中补齐旧版既有界面�
 
 === 本轮测试与交付入口
 
-v4.0.1 平台后端测试 273 项、rbac-core 测试 31 项、满血模型测试 60 项全部通过。生成的 CloneFactory 工具类由拷贝测试与运行包检查单独验证，覆盖率按手写代码计算。三模块覆盖率门槛为行与分支遗漏数均为 0。
+v4.0.1 平台后端测试 277 项、rbac-core 测试 31 项、满血模型测试 60 项全部通过。生成的 CloneFactory 工具类由拷贝测试与运行包检查单独验证，覆盖率按手写代码计算。三模块覆盖率门槛为行与分支遗漏数均为 0。
 
 
 [cols="3,7",options="header"]
@@ -2690,8 +2692,8 @@ P4 的二级分解为：P4.1 校验约束并写入或撤销授权关系；P4.2 �
 |R3-13 |结构化与 DDD 同步 |同一请求在两种策略下状态码、字段、错误码相同 |Structured*ContractTest、Ddd*ContractTest 运行同一套契约
 |R3-14 |满血模型高频 API |登录、/auth/me、权限检查、API 权限由 WebFlux + R2DBC 提供；BlockHound 无告警；契约一致 |FullContractTest、FullBlockHoundIntegration、blockhound.txt；线上健康入口见部署证据
 |R3-15 |技术栈限定 |依赖仅含 Spring MVC、WebFlux、JPA、MongoDB、R2DBC、Spring Cache 与 Spring Security；无 MyBatis/JDBC 业务访问 |check-architecture.py、各模块 pom.xml；架构检查通过
-|R3-16 |后端测试 |现有与新增套件全部通过；三模块覆盖率门槛通过 |test-summary-4.0.1.json：273+31+60 项，行/分支遗漏 0；已通过
-|R3-17 |前端与联调 |登录改密、约束页、审计页、部门授权树可用；真实课程网页任意测试角色登录、菜单权限、撤权生效 |frontend Vitest 8 项通过；Playwright 52 项通过（含 department-tree 与 course-login 真实课程网页回归）；数据库断言通过
+|R3-16 |后端测试 |现有与新增套件全部通过；三模块覆盖率门槛通过 |test-summary-4.0.1.json：277+31+60 项，行/分支遗漏 0；已通过
+|R3-17 |前端与联调 |登录改密、约束页、审计页、部门授权树可用；真实课程网页任意测试角色登录、菜单权限、撤权生效 |frontend Vitest 8 项通过；Playwright 56 项（含部门树、真实课程网页及课程接口契约）；数据库断言通过
 |R3-18 |四模型文档 |结构化、DDD、满血、函数式有定义、代码位置、对照表、调用链、图；PDF 重建 |四模型比较、FullPower 与课程示例对照、七大设计原则
 |R3-19 |Swarm 部署 |七服务 Running；权限后台、课程系统、API 文档、满血入口可访问 |deploy/stack.yaml、第三轮验收索引与部署证据
 |R3-20 |发布同步 |Swagger、OpenAPI、Apifox 的版本、方法和路径一致 |docs/api/openapi.json 38 项；公开页核对结果见部署证据
@@ -2713,11 +2715,11 @@ P4 的二级分解为：P4.1 校验约束并写入或撤销授权关系；P4.2 �
 |===
 |层级 |范围与工具 |当前结果
 |单元与组件 |约束求值、密码策略、AES、HMAC、缓存键与分解器、响应式组件、持久化行映射；JUnit 5、AssertJ、Mockito、StepVerifier |rbac-core 31 项、backend 125 项、backend-full 46 项，全部通过
-|契约与集成 |HTTP 契约、MySQL、MongoDB、Redis、structured/ddd/full 三策略；Spring Boot Test、Testcontainers、WebTestClient |backend 148 项、backend-full 14 项，全部通过；backend 合计 273 项、backend-full 合计 60 项；含 V13 迁移一致性测试
+|契约与集成 |HTTP 契约、MySQL、MongoDB、Redis、structured/ddd/full 三策略；Spring Boot Test、Testcontainers、WebTestClient |backend 152 项、backend-full 14 项，全部通过；backend 合计 277 项、backend-full 合计 60 项；含 V13 迁移一致性测试
 |前端单元 |权限目录、约束错误格式、改密校验与审计 503 状态；Vitest |8 项通过（permissions.test.ts 5 项、stage7.test.ts 3 项）
-|端到端 |登录、用户、角色、目录、约束、审计、接口边界、部门授权树、真实课程网页登录；Playwright 驱动真实前端、课程前端、后端与 MySQL |e2e 目录 10 个文件共 52 项，包含两套真实前端和数据库断言
+|端到端 |登录、用户、角色、目录、约束、审计、接口边界、部门授权树、真实课程网页登录；Playwright 驱动真实前端、课程前端、后端与 MySQL |e2e 目录 11 个文件共 56 项，包含两套真实前端、课程接口和数据库断言
 |===
-覆盖率门槛由三个模块的 pom.xml 配置：backend 行 2257/2257、分支 480/480；rbac-core 行 469/469、分支 157/157；backend-full 行 3172/3172、分支 592/592；未覆盖行与分支均为 0。排除项为 CloneFactory 生成工具类、rbac-core 端口接口和 FullApplication 入口类。结果记录在 docs/implementation/test-summary-4.0.1.json，BlockHound 告警 0 记录在 blockhound.txt。
+覆盖率门槛由三个模块的 pom.xml 配置：行与分支的遗漏数上限均为 0。排除项为 CloneFactory 生成工具类、rbac-core 端口接口和 FullApplication 入口类。结果记录在 docs/implementation/test-summary-4.0.1.json，BlockHound 告警 0 记录在 blockhound.txt。
 
 
 === 第三轮验收用例与代码
@@ -2726,25 +2728,25 @@ P4 的二级分解为：P4.1 校验约束并写入或撤销授权关系；P4.2 �
 [cols="2,2,6,5",options="header"]
 |===
 |需求编号 |用例类型 |操作、预期与存储断言 |测试代码或核对点
-|R3-01 |边界 |第 1 个角色达到 max=1，授予成功；读回关联。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L552[ConstraintContract 第 552 行]
-|R3-01 |异常 |第 2 个角色超限返回 409，响应中的 current=1。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L552[ConstraintContract 第 552 行]
-|R3-01 |并发 |两次并发授予只成功一次，MySQL 仅保留一条关联。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L825[ConstraintContract 第 825 行]
-|R3-02 |正常 |单独分配互斥集合中的一个角色成功。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L552[ConstraintContract 第 552 行]
-|R3-02 |异常 |添加互斥的另一个角色返回 409，响应指出已持有与拟授予角色。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L552[ConstraintContract 第 552 行]
-|R3-03 |正常 |先授依赖角色再授主体，两个请求成功；依次撤销主体和依赖成功。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L552[ConstraintContract 第 552 行]
-|R3-03 |异常 |主体先加入和移除仍被依赖的角色都返回 409，并指出缺失依赖。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L552[ConstraintContract 第 552 行]
-|R3-03 |并发 |并发撤销结束后，MySQL 无主体存在而依赖缺失的非法状态。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L914[ConstraintContract 第 914 行]
+|R3-01 |边界 |第 1 个角色达到 max=1，授予成功；读回关联。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L558[ConstraintContract 第 558 行]
+|R3-01 |异常 |第 2 个角色超限返回 409，响应中的 current=1。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L558[ConstraintContract 第 558 行]
+|R3-01 |并发 |两次并发授予只成功一次，MySQL 仅保留一条关联。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L832[ConstraintContract 第 832 行]
+|R3-02 |正常 |单独分配互斥集合中的一个角色成功。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L558[ConstraintContract 第 558 行]
+|R3-02 |异常 |添加互斥的另一个角色返回 409，响应指出已持有与拟授予角色。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L558[ConstraintContract 第 558 行]
+|R3-03 |正常 |先授依赖角色再授主体，两个请求成功；依次撤销主体和依赖成功。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L558[ConstraintContract 第 558 行]
+|R3-03 |异常 |主体先加入和移除仍被依赖的角色都返回 409，并指出缺失依赖。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L558[ConstraintContract 第 558 行]
+|R3-03 |并发 |并发撤销结束后，MySQL 无主体存在而依赖缺失的非法状态。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L921[ConstraintContract 第 921 行]
 |R3-04 |边界 |注册 LIST_LIMIT，max=1 时第 1 次成功、第 2 次返回 409。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/OcpConstraintTest.java#L78[OcpConstraintTest 第 78 行]
 |R3-04 |等价 |同一自定义规则通过满血实现装配，超限拒绝。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend-full/src/test/java/cn/edu/xmu/rbac/full/FullOcpConstraintTest.java#L88[FullOcpConstraintTest 第 88 行]
 |R3-05 |正常 |凭据正确且具备两个目标系统的登录许可，返回包含两个受众的令牌。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L178[IdentityContract 第 178 行]
-|R3-05 |异常 |错误密码返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L361[IdentityContract 第 361 行]
-|R3-05 |边界 |8/72 字节可改密后登录，7/73 字节返回 400；MySQL 密码哈希长度为 60。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L394[IdentityContract 第 394 行]
-|R3-05 |异常 |空哈希或不受支持的哈希格式拒绝登录。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L477[IdentityContract 第 477 行]
+|R3-05 |异常 |错误密码返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L365[IdentityContract 第 365 行]
+|R3-05 |边界 |8/72 字节可改密后登录，7/73 字节返回 400；MySQL 密码哈希长度为 60。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L398[IdentityContract 第 398 行]
+|R3-05 |异常 |空哈希或不受支持的哈希格式拒绝登录。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L481[IdentityContract 第 481 行]
 |R3-06 |正常 |预加密姓名与电话完成启动回填，数据库保持原密文。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/CryptoBackfillTest.java#L143[CryptoBackfillTest 第 143 行]
-|R3-06 |异常 |数据库中的损坏密文使读取失败。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L569[IdentityContract 第 569 行]
-|R3-07 |异常 |替换用户角色关系签名后拒绝授权读取。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L526[IdentityContract 第 526 行]
-|R3-07 |异常 |替换角色权限关系签名后拒绝授权读取。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L540[IdentityContract 第 540 行]
-|R3-07 |边界 |分页中一个用户签名无效，整页返回完整性错误。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L576[IdentityContract 第 576 行]
+|R3-06 |异常 |数据库中的损坏密文使读取失败。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L573[IdentityContract 第 573 行]
+|R3-07 |异常 |替换用户角色关系签名后拒绝授权读取。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L530[IdentityContract 第 530 行]
+|R3-07 |异常 |替换角色权限关系签名后拒绝授权读取。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L544[IdentityContract 第 544 行]
+|R3-07 |边界 |分页中一个用户签名无效，整页返回完整性错误。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L580[IdentityContract 第 580 行]
 |R3-08 |部署核对 |AES、HMAC、JWT 使用已挂载的 Swarm Secret；核对引用名称与权限。 |https://github.com/Bensonbenyi/RBAC/blob/main/deploy/README.md#L21[README.md 第 21 行]
 |R3-09 |正常 |正确与错误登录记录不同事件；MongoDB 文档排除密码和令牌。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/AuditContract.java#L23[AuditContract 第 23 行]
 |R3-09 |边界 |from=to 时命中这一时间点；size=1 和 size=100 接受，越界页返回空列表。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/AuditContract.java#L166[AuditContract 第 166 行]
@@ -2756,7 +2758,7 @@ P4 的二级分解为：P4.1 校验约束并写入或撤销授权关系；P4.2 �
 |R3-11 |异常 |撤权后旧令牌读到当前权限，Redis 用户版本递增。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/CacheContract.java#L93[CacheContract 第 93 行]
 |R3-12 |异常 |Redis 读故障时回源，鉴权返回 MySQL 中的有效许可。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/CacheFaultContract.java#L16[CacheFaultContract 第 16 行]
 |R3-12 |异常 |写前探活失败返回 503，MySQL 中待撤销的关联保留。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/CacheFaultContract.java#L25[CacheFaultContract 第 25 行]
-|R3-13 |边界 |结构化、DDD 同测 403 拒绝与首次 201 授权，department_role 登记前后可分配范围变化。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L100[ManagementContract 第 100 行]
+|R3-13 |边界 |结构化、DDD 同测 403 拒绝与首次 201 授权，department_role 登记前后可分配范围变化。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L105[ManagementContract 第 105 行]
 |R3-13 |迁移 |独立 MySQL 从 Flyway V12 升到 V13，保留已有用户角色和角色权限。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/DepartmentRoleMigrationTest.java#L24[DepartmentRoleMigrationTest 第 24 行]
 |R3-14 |正常 |满血查询返回目标系统 API 码列表，排除界面码并检查跨系统隔离。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend-full/src/test/java/cn/edu/xmu/rbac/full/FullContractTest.java#L94[FullContractTest 第 94 行]
 |R3-14 |异常 |错误请求体和已过期的会话被 HTTP 层拒绝。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend-full/src/test/java/cn/edu/xmu/rbac/full/FullContractTest.java#L113[FullContractTest 第 113 行]
@@ -2765,12 +2767,211 @@ P4 的二级分解为：P4.1 校验约束并写入或撤销授权关系；P4.2 �
 |R3-17 |正常 |网页切换部门树节点，分配/撤销成员角色、授予/撤销权限，MySQL 逐项验证。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/department-tree.spec.ts#L6[department-tree.spec.ts 第 6 行]
 |R3-17 |正常 |任意名称测试角色获课程 login 后，从课程网页进入我的课程；核对两库身份关联。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-login.spec.ts#L10[course-login.spec.ts 第 10 行]
 |R3-17 |异常 |撤回同一测试角色后，课程网页拒绝再次登录；关系表确认已撤权。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-login.spec.ts#L10[course-login.spec.ts 第 10 行]
-|R3-17 |边界 |角色名称 1/100 可保存，101 被前端限制。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L56[roles.spec.ts 第 56 行]
-|R3-17 |异常 |角色名为空触发表单校验，通过 HTTP 提交 101 字符返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L77[roles.spec.ts 第 77 行]
-|R3-17 |边界 |分页 0/1000000、大小 1/100 合法；越界和非数字值返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L23[api-boundaries.spec.ts 第 23 行]
-|R3-18 |文档核对 |以授予用户角色比较四种设计；按七项原则核对对应代码职责。 |https://github.com/Bensonbenyi/RBAC/blob/main/docs/redesign/tools/v4_content.py#L46[v4_content.py 第 46 行]
+|R3-17 |边界 |角色名称 1/100 可保存，101 被前端限制。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L58[roles.spec.ts 第 58 行]
+|R3-17 |异常 |角色名为空触发表单校验，通过 HTTP 提交 101 字符返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L81[roles.spec.ts 第 81 行]
+|R3-17 |边界 |分页 0/1000000、大小 1/100 合法；越界和非数字值返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L26[api-boundaries.spec.ts 第 26 行]
+|R3-18 |文档核对 |以授予用户角色比较四种设计；按七项原则核对对应代码职责。 |https://github.com/Bensonbenyi/RBAC/blob/main/docs/redesign/tools/v4_content.py#L47[v4_content.py 第 47 行]
 |R3-19 |部署核对 |三节点就绪、七服务各一个运行任务；检查两个前端与数据服务。 |https://github.com/Bensonbenyi/RBAC/blob/main/README.md#L50[README.md 第 50 行]
 |R3-20 |契约核对 |以 Controller 的方法与路径校验接口目录，部署后复核 Swagger 和 Apifox。 |https://github.com/Bensonbenyi/RBAC/blob/main/tooling/build-api.py#L59[build-api.py 第 59 行]
+|===
+[[blackbox-tests]]
+=== 功能黑盒测试
+
+用例编号在现有功能编号前加 `BB-`，末尾两位是该功能下的场景序号。例如 `BB-USER-07-01` 对应 `USER-07` 分配用户角色。每项功能都有正常与异常用例，存在长度、分页、编号或时间边界时列出相应测试。HTTP 契约调用真实后端，Playwright 用例覆盖网页或实际课程 HTTP 接口。数据库断言核对写入结果。JUnit 显示名和 Playwright 报告使用相同编号。
+
+==== 身份、鉴权与个人资料
+
+[.blackbox-cases,cols="22,20,8,33,17",options="header"]
+|===
+|黑盒用例编号 |功能用例 |类型 |输入与预期结果 |测试代码
+|BB-AUTH-01-01 |UPMS-AUTH-001 |正常 |输入有效账号和目标系统，经网页登录后进入个人资料，MySQL 有一条有效会话。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L6[auth.spec.ts 第 6 行]
+|BB-AUTH-01-02 |UPMS-AUTH-001 |异常 |错误密码或不存在账号返回 401，会话表为空。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L50[auth.spec.ts 第 50 行]
+|BB-AUTH-01-03 |UPMS-AUTH-001 |异常 |账号缺少目标系统 login，返回 403，会话表为空。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L69[auth.spec.ts 第 69 行]
+|BB-AUTH-01-04 |UPMS-AUTH-001 |边界 |提交用户名 128 字符与超过 128 字符的请求，分别进入认证与输入拒绝；同组验证密码输入和 systems 列表。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L152[api-boundaries.spec.ts 第 152 行]
+|BB-AUTH-01-05 |UPMS-AUTH-001 |正常 |浏览器去除用户名两端空格后仍能登录。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L25[auth.spec.ts 第 25 行]
+|BB-AUTH-01-06 |UPMS-AUTH-001 |边界 |合法手机号号段 13 与 19 的样例密码均可完成演示登录。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L36[auth.spec.ts 第 36 行]
+|BB-AUTH-01-07 |UPMS-AUTH-001 |异常 |包含引号和 SQL 样式字串的用户名作为普通输入，返回 401 且无会话。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L63[auth.spec.ts 第 63 行]
+|BB-AUTH-01-08 |UPMS-AUTH-001 |边界 |用户名输入框最多接收 64 个字符。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L78[auth.spec.ts 第 78 行]
+|BB-AUTH-01-09 |UPMS-AUTH-001 |边界 |密码框遮蔽显示并限制为 72 字符。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L91[auth.spec.ts 第 91 行]
+|BB-AUTH-01-10 |UPMS-AUTH-001 |异常 |空白用户名触发页面必填校验。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L102[auth.spec.ts 第 102 行]
+|BB-AUTH-02-01 |UPMS-AUTH-002 |正常 |有效令牌读取当前账号和 ui.users 等界面权限。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L365[IdentityContract 第 365 行]
+|BB-AUTH-02-02 |UPMS-AUTH-002 |异常 |缺少令牌返回 401，目标系统超出令牌受众返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L178[IdentityContract 第 178 行]
+|BB-AUTH-02-03 |UPMS-AUTH-002 |异常 |失效令牌访问受保护页面时清除会话并回到登录页。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L130[auth.spec.ts 第 130 行]
+|BB-AUTH-02-04 |UPMS-AUTH-002 |异常 |未登录直接访问受保护路由回到个人资料入口。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L138[auth.spec.ts 第 138 行]
+|BB-AUTH-02-05 |UPMS-AUTH-002 |正常 |课程目标系统返回 MCO 界面码，不返回平台界面码 ui.users。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/account.spec.ts#L77[account.spec.ts 第 77 行]
+|BB-AUTH-02-06 |UPMS-AUTH-002 |异常 |跨令牌受众访问当前身份返回 403，选择已授权受众成功。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L196[api-boundaries.spec.ts 第 196 行]
+|BB-AUTH-03-01 |UPMS-AUTH-002 |正常 |退出清除浏览器凭据，MySQL 将本会话标记为撤销。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L116[auth.spec.ts 第 116 行]
+|BB-AUTH-03-02 |UPMS-AUTH-002 |异常 |退出后的原令牌及过期会话再次读取身份返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L610[IdentityContract 第 610 行]
+|BB-AUTH-05-01 |UPMS-AUTHZ-001 |正常 |课程系统查已授界面码 MCOR 返回 true，查 API 码 CR 返回 false。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L232[IdentityContract 第 232 行]
+|BB-AUTH-05-02 |UPMS-AUTHZ-001 |异常 |合法来源预检后缺少 Bearer 的正式请求返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L52[IdentityContract 第 52 行]
+|BB-AUTH-05-03 |UPMS-AUTHZ-001 |异常 |只有 ui.users 的账号可进入用户页，其他菜单和分配角色按钮禁用。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L144[auth.spec.ts 第 144 行]
+|BB-AUTH-06-01 |UPMS-AUTHZ-001 |正常 |查询已登记 reviewCourse 和 CR 获得允许，取消授予后同一令牌返回 false。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L232[IdentityContract 第 232 行]
+|BB-AUTH-06-02 |UPMS-AUTHZ-001 |异常 |未知 operationId 及将 MCOR 作为 API 码查询返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L232[IdentityContract 第 232 行]
+|BB-AUTH-06-03 |UPMS-AUTHZ-001 |边界 |查询已知与未知操作码，前者按许可返回 allowed，后者返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L230[api-boundaries.spec.ts 第 230 行]
+|BB-AUTH-07-01 |UPMS-AUTHZ-001 |正常 |具备 TEC 的课程账号按 id 查询到工号与姓名，响应无电话。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L162[IdentityContract 第 162 行]
+|BB-AUTH-07-02 |UPMS-AUTHZ-001 |异常 |未知统一身份编号返回 404，缺 TEC 返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L162[IdentityContract 第 162 行]
+|BB-AUTH-08-01 |UPMS-AUTHZ-001 |正常 |按父节点及关键词查部门，能返回子节点与 hasChildren。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L90[IdentityContract 第 90 行]
+|BB-AUTH-08-02 |UPMS-AUTHZ-001 |边界 |页大小 1 时第 2 页取得第二个子节点，page=0 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L90[IdentityContract 第 90 行]
+|BB-AUTH-08-03 |UPMS-AUTHZ-001 |异常 |缺少认证返回 401，缺查询许可返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L90[IdentityContract 第 90 行]
+|BB-AUTH-09-01 |UPMS-AUTHZ-001 |正常 |查部门直接成员得到工号、姓名和部门，也能按关键词过滤。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L134[IdentityContract 第 134 行]
+|BB-AUTH-09-02 |UPMS-AUTHZ-001 |边界 |pageSize=1 返回一个成员，pageSize=101 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L134[IdentityContract 第 134 行]
+|BB-AUTH-09-03 |UPMS-AUTHZ-001 |异常 |未知部门返回 404，缺查询许可返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L134[IdentityContract 第 134 行]
+|BB-AUTH-10-01 |AUTH-005 |正常 |改密后新密码可登录，旧密码和原有其他会话失效。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/account.spec.ts#L6[account.spec.ts 第 6 行]
+|BB-AUTH-10-02 |AUTH-005 |异常 |错误当前密码被拒，重复使用当前密码被拒。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/account.spec.ts#L57[account.spec.ts 第 57 行]
+|BB-AUTH-10-03 |AUTH-005 |边界 |8 和 72 字节允许改密并登录，7 和 73 字节返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L398[IdentityContract 第 398 行]
+|BB-AUTH-11-01 |UPMS-AUTHZ-001 |正常 |批量查询只返回目标系统有效 API 码，课程界面码 MCOR 不进入结果；撤权后 CR 消失。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L296[IdentityContract 第 296 行]
+|BB-AUTH-11-02 |UPMS-AUTHZ-001 |异常 |缺少令牌返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L296[IdentityContract 第 296 行]
+|===
+==== 用户与部门
+
+[.blackbox-cases,cols="22,20,8,33,17",options="header"]
+|===
+|黑盒用例编号 |功能用例 |类型 |输入与预期结果 |测试代码
+|BB-USER-01-01 |UPMS-USER-001 |正常 |返回本部门 27 名用户，分页显示 20 和 7 条。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/users.spec.ts#L6[users.spec.ts 第 6 行]
+|BB-USER-01-02 |UPMS-USER-001 |异常 |无效或撤销的会话查询用户返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L276[api-boundaries.spec.ts 第 276 行]
+|BB-USER-01-03 |UPMS-USER-001 |边界 |page 0/1000000、size 1/100 合法；越界及非数字参数返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L26[api-boundaries.spec.ts 第 26 行]
+|BB-USER-01-04 |UPMS-USER-001 |异常 |无令牌、认证方案错误和畸形令牌查询用户均返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L14[api-boundaries.spec.ts 第 14 行]
+|BB-USER-06-01 |UPMS-GRANT-001 |正常 |按本部门用户编号读取直接分配角色。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L46[ManagementContract 第 46 行]
+|BB-USER-06-02 |UPMS-GRANT-001 |异常 |跨部门拒绝，返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L88[ManagementContract 第 88 行]
+|BB-USER-06-03 |UPMS-GRANT-001 |边界 |编号 0 或负数返回 400，未知正整数返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L56[api-boundaries.spec.ts 第 56 行]
+|BB-USER-07-01 |UPMS-GRANT-001 |正常 |从页面分配本部门可分配角色，MySQL 新增 user_role。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/users.spec.ts#L42[users.spec.ts 第 42 行]
+|BB-USER-07-02 |UPMS-GRANT-001 |异常 |重复分配返回 409，关系表仍只有一条。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/users.spec.ts#L84[users.spec.ts 第 84 行]
+|BB-USER-07-03 |UPMS-GRANT-001 |异常 |角色未在操作者部门登记可分配时返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L105[ManagementContract 第 105 行]
+|BB-USER-07-04 |UPMS-GRANT-001 |异常 |其他部门的角色无法分配给本部门用户。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/users.spec.ts#L115[users.spec.ts 第 115 行]
+|BB-USER-07-05 |UPMS-GRANT-001 |异常 |管理员不能向其他部门用户分配本部门角色。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/users.spec.ts#L138[users.spec.ts 第 138 行]
+|BB-USER-07-06 |UPMS-GRANT-001 |正常 |从部门树选择本部门成员并分配角色，数据库出现该关联。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/department-tree.spec.ts#L6[department-tree.spec.ts 第 6 行]
+|BB-USER-07-07 |UPMS-GRANT-001 |边界 |角色编号为 0 时返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L168[ManagementContract 第 168 行]
+|BB-USER-08-01 |UPMS-GRANT-002 |正常 |从页面撤销已分配角色，MySQL 删除对应 user_role。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/users.spec.ts#L42[users.spec.ts 第 42 行]
+|BB-USER-08-02 |UPMS-GRANT-002 |边界 |关系已撤销时再次 DELETE，仍返回 204。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L148[ManagementContract 第 148 行]
+|BB-USER-08-03 |UPMS-GRANT-002 |异常 |撤销时指定未知角色返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L168[ManagementContract 第 168 行]
+|BB-DEPT-01-01 |UPMS-DEPT-001 |正常 |部门树与数据库层级一致，可逐级展开、折叠。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/catalog.spec.ts#L18[catalog.spec.ts 第 18 行]
+|BB-DEPT-01-02 |UPMS-DEPT-001 |边界 |page=0、size=1/100 可读取；负页号、size=0/101 返回 400，匿名返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L183[ManagementContract 第 183 行]
+|BB-DEPT-01-03 |UPMS-DEPT-001 |异常 |匿名读取部门目录返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L183[ManagementContract 第 183 行]
+|BB-DEPT-01-04 |UPMS-DEPT-001 |异常 |只拥有用户菜单权限时，部门目录入口禁用。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/auth.spec.ts#L144[auth.spec.ts 第 144 行]
+|===
+==== 角色、权限与业务系统
+
+[.blackbox-cases,cols="22,20,8,33,17",options="header"]
+|===
+|黑盒用例编号 |功能用例 |类型 |输入与预期结果 |测试代码
+|BB-ROLE-01-01 |UPMS-ROLE-001 |正常 |本部门 33 个角色分 20 和 13 条展示。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L13[roles.spec.ts 第 13 行]
+|BB-ROLE-01-02 |UPMS-ROLE-001 |异常 |账号只有用户分配许可时读角色管理列表返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L232[IdentityContract 第 232 行]
+|BB-ROLE-01-03 |UPMS-ROLE-001 |边界 |page=0、size=1/100 可读取；负页号、size=0/101 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L183[ManagementContract 第 183 行]
+|BB-ROLE-03-01 |UPMS-ROLE-001 |正常 |提交新角色名后页面可查，MySQL 中有新角色。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L29[roles.spec.ts 第 29 行]
+|BB-ROLE-03-02 |UPMS-ROLE-001 |异常 |重名返回 409，角色行数不增加。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L118[roles.spec.ts 第 118 行]
+|BB-ROLE-03-03 |UPMS-ROLE-001 |边界 |名称 1/100 字符可保存，UI 截断超过 100 字符的输入。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L58[roles.spec.ts 第 58 行]
+|BB-ROLE-03-04 |UPMS-ROLE-001 |边界 |空白名称被页面拦截，直调 API 提交 101 字符返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L81[roles.spec.ts 第 81 行]
+|BB-ROLE-03-05 |UPMS-ROLE-001 |异常 |缺字段、空白名称、未知属性及畸形 JSON 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L111[api-boundaries.spec.ts 第 111 行]
+|BB-ROLE-04-01 |UPMS-ROLE-001 |正常 |提交新名称，页面和 MySQL 显示修改后的角色名。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L29[roles.spec.ts 第 29 行]
+|BB-ROLE-04-02 |UPMS-ROLE-001 |异常 |改名目标超出部门范围返回 403，数据库名称保持原值。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L284[roles.spec.ts 第 284 行]
+|BB-ROLE-04-03 |UPMS-ROLE-001 |边界 |新名称 101 字符返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L168[ManagementContract 第 168 行]
+|BB-ROLE-05-01 |UPMS-ROLE-001 |正常 |删除无关联角色成功，数据库查不到该角色。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L128[roles.spec.ts 第 128 行]
+|BB-ROLE-05-02 |UPMS-ROLE-001 |异常 |删除有关联角色返回 409，角色保留。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L128[roles.spec.ts 第 128 行]
+|BB-ROLE-05-03 |UPMS-ROLE-001 |边界 |删除角色编号为 0 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L168[ManagementContract 第 168 行]
+|BB-ROLE-05-04 |UPMS-ROLE-001 |异常 |越出本部门范围的角色无法删除，数据库记录保留。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L284[roles.spec.ts 第 284 行]
+|BB-ROLE-06-01 |UPMS-ROLE-001 |正常 |角色权限接口返回直接授权集合。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L46[ManagementContract 第 46 行]
+|BB-ROLE-06-02 |UPMS-ROLE-001 |边界 |角色编号 0 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L56[api-boundaries.spec.ts 第 56 行]
+|BB-ROLE-06-03 |UPMS-ROLE-001 |异常 |读取未知角色的权限返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L168[ManagementContract 第 168 行]
+|BB-ROLE-07-01 |UPMS-ROLE-001 |正常 |选择权限后授予成功，MySQL 新增 role_permission。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L155[roles.spec.ts 第 155 行]
+|BB-ROLE-07-02 |UPMS-ROLE-001 |异常 |再次授予同一权限返回 409，数据库关系唯一。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L155[roles.spec.ts 第 155 行]
+|BB-ROLE-07-03 |UPMS-ROLE-001 |边界 |授予未知正整数权限编号返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/RbacContract.java#L13[RbacContract 第 13 行]
+|BB-ROLE-08-01 |UPMS-ROLE-001 |正常 |撤销权限后，角色权限关联从 MySQL 删除。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L155[roles.spec.ts 第 155 行]
+|BB-ROLE-08-02 |UPMS-ROLE-001 |异常 |移除仍被共现约束依赖的权限返回 409。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L694[ConstraintContract 第 694 行]
+|BB-ROLE-09-01 |UPMS-GRANT-001 |正常 |登记到部门的角色进入候选列表，未登记角色不出现。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L105[ManagementContract 第 105 行]
+|BB-ROLE-09-02 |UPMS-GRANT-001 |边界 |page=0、size=1/100 可读取；负页号、size=0/101 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L183[ManagementContract 第 183 行]
+|BB-ROLE-09-03 |UPMS-GRANT-001 |异常 |匿名读取角色候选返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L183[ManagementContract 第 183 行]
+|BB-ROLE-10-01 |UPMS-HIERARCHY-001 |正常 |添加直接继承边后查询基础角色，返回一条直接边。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/RbacContract.java#L92[RbacContract 第 92 行]
+|BB-ROLE-10-02 |UPMS-HIERARCHY-001 |异常 |课程受众令牌无平台角色管理授权，返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/RbacContract.java#L92[RbacContract 第 92 行]
+|BB-ROLE-11-01 |UPMS-HIERARCHY-001 |正常 |添加继承后高级角色页面出现来自基础角色的有效权限。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L198[roles.spec.ts 第 198 行]
+|BB-ROLE-11-02 |UPMS-HIERARCHY-001 |异常 |自继承及间接环返回 409，数据库不写入非法边。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L241[roles.spec.ts 第 241 行]
+|BB-ROLE-11-03 |UPMS-HIERARCHY-001 |边界 |juniorId 为 0 返回 400，未知正整数返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/RbacContract.java#L92[RbacContract 第 92 行]
+|BB-ROLE-12-01 |UPMS-HIERARCHY-001 |正常 |解除一条边仍保留其他授权路径，解除最后一条后原令牌遇到 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/RbacContract.java#L38[RbacContract 第 38 行]
+|BB-ROLE-12-02 |UPMS-HIERARCHY-001 |异常 |解除跨部门角色边返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/RbacContract.java#L92[RbacContract 第 92 行]
+|BB-ROLE-12-03 |UPMS-HIERARCHY-001 |边界 |重复解除同一边返回 204。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L267[roles.spec.ts 第 267 行]
+|BB-ROLE-13-01 |UPMS-HIERARCHY-001 |正常 |多条继承路径返回去重后的 3 项有效权限。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/RbacContract.java#L38[RbacContract 第 38 行]
+|BB-ROLE-13-02 |UPMS-HIERARCHY-001 |异常 |未知角色返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L168[ManagementContract 第 168 行]
+|BB-ROLE-13-03 |UPMS-HIERARCHY-001 |边界 |解除继承后，有效权限中不再出现仅通过该继承边得到的权限。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/roles.spec.ts#L198[roles.spec.ts 第 198 行]
+|BB-SYS-01-01 |UPMS-SYS-001 |正常 |系统目录显示数据库中登记的业务系统。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/catalog.spec.ts#L50[catalog.spec.ts 第 50 行]
+|BB-SYS-01-02 |UPMS-SYS-001 |边界 |page=0、size=1/100 可读取；负页号、size=0/101 返回 400，匿名返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L183[ManagementContract 第 183 行]
+|BB-SYS-01-03 |UPMS-SYS-001 |异常 |匿名读取业务系统目录返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L183[ManagementContract 第 183 行]
+|BB-SYS-05-01 |UPMS-ROLE-001 |正常 |具备角色管理许可的用户能读取授权系统候选。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L232[IdentityContract 第 232 行]
+|BB-SYS-05-02 |UPMS-ROLE-001 |异常 |缺少角色管理和权限目录许可时返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L232[IdentityContract 第 232 行]
+|BB-SYS-05-03 |UPMS-ROLE-001 |边界 |接受 size=1/100，拒绝 size=0/101。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L183[ManagementContract 第 183 行]
+|BB-PERM-01-01 |UPMS-PERM-001 |正常 |选中课程系统后显示其 34 项权限。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/catalog.spec.ts#L97[catalog.spec.ts 第 97 行]
+|BB-PERM-01-02 |UPMS-PERM-001 |异常 |未知系统编号返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L56[api-boundaries.spec.ts 第 56 行]
+|BB-PERM-01-03 |UPMS-PERM-001 |边界 |接受 size=1/100，拒绝 size=0/101。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L183[ManagementContract 第 183 行]
+|BB-PERM-01-04 |UPMS-PERM-001 |边界 |系统已登记且权限数为 0，页面显示空表体。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/catalog.spec.ts#L114[catalog.spec.ts 第 114 行]
+|BB-PERM-01-05 |UPMS-PERM-001 |正常 |按编码折叠权限树的节点时只隐藏子节点。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/catalog.spec.ts#L64[catalog.spec.ts 第 64 行]
+|BB-PERM-05-01 |UPMS-ROLE-001 |正常 |提供有效 systemId 查询该系统授权权限候选。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/IdentityContract.java#L232[IdentityContract 第 232 行]
+|BB-PERM-05-02 |UPMS-ROLE-001 |异常 |省略 systemId 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/api-boundaries.spec.ts#L83[api-boundaries.spec.ts 第 83 行]
+|BB-PERM-05-03 |UPMS-ROLE-001 |边界 |接受 size=1/100，拒绝 size=0/101。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ManagementContract.java#L183[ManagementContract 第 183 行]
+|===
+==== 约束与审计
+
+[.blackbox-cases,cols="22,20,8,33,17",options="header"]
+|===
+|黑盒用例编号 |功能用例 |类型 |输入与预期结果 |测试代码
+|BB-CON-01-01 |CONSTRAINT-001 |正常 |按关系类型与启用状态筛选，条件匹配和不匹配分别返回 1 与 0 条。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L199[ConstraintContract 第 199 行]
+|BB-CON-01-02 |CONSTRAINT-001 |边界 |size=101 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L199[ConstraintContract 第 199 行]
+|BB-CON-01-03 |CONSTRAINT-001 |异常 |无平台约束管理许可的受众请求列表返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L199[ConstraintContract 第 199 行]
+|BB-CON-02-01 |CONSTRAINT-001 |正常 |按编号读取已保存的约束参数和启用状态。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L199[ConstraintContract 第 199 行]
+|BB-CON-02-02 |CONSTRAINT-001 |异常 |读取未知编号或已删除约束返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L199[ConstraintContract 第 199 行]
+|BB-CON-03-01 |CONSTRAINT-001 |正常 |合法基数约束创建成功，可读回已规范化参数。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L199[ConstraintContract 第 199 行]
+|BB-CON-03-02 |CONSTRAINT-001 |异常 |重复标识返回 409，页面和数据库保留原有约束。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/constraints.spec.ts#L74[constraints.spec.ts 第 74 行]
+|BB-CON-03-03 |CONSTRAINT-001 |边界 |max 为负数或超过 1000000 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L313[ConstraintContract 第 313 行]
+|BB-CON-03-04 |CONSTRAINT-001 |边界 |在页面提交 max=0 的基数约束，数据库保存该约束。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/constraints.spec.ts#L6[constraints.spec.ts 第 6 行]
+|BB-CON-04-01 |CONSTRAINT-001 |正常 |改名、更新参数和启停后 GET 读回修改结果。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L199[ConstraintContract 第 199 行]
+|BB-CON-04-02 |CONSTRAINT-001 |异常 |修改未知约束返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L199[ConstraintContract 第 199 行]
+|BB-CON-04-03 |CONSTRAINT-001 |正常 |从页面先停用再启用约束，数据库启用列依次为 0 和 1。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/constraints.spec.ts#L6[constraints.spec.ts 第 6 行]
+|BB-CON-05-01 |CONSTRAINT-001 |正常 |删除已存在约束，随后查询返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L199[ConstraintContract 第 199 行]
+|BB-CON-05-02 |CONSTRAINT-001 |异常 |再次删除已删除约束返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L199[ConstraintContract 第 199 行]
+|BB-CON-05-03 |CONSTRAINT-001 |正常 |页面确认删除后，表格和数据库都查不到约束。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/constraints.spec.ts#L6[constraints.spec.ts 第 6 行]
+|BB-AUD-01-01 |AUDIT-001 |正常 |全量审计账号可查各部门，普通审计账号只读本部门。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/AuditContract.java#L250[AuditContract 第 250 行]
+|BB-AUD-01-02 |AUDIT-001 |边界 |from=to 时查到该时刻记录；size=1/100 可查，size=0/101 和倒序时间条件返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/AuditContract.java#L166[AuditContract 第 166 行]
+|BB-AUD-01-03 |AUDIT-001 |正常 |打开审计页显示最近登录，查询不存在的操作者显示空表提示。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/audit.spec.ts#L5[audit.spec.ts 第 5 行]
+|BB-AUD-01-04 |AUDIT-001 |异常 |有登录权限但缺审计查询权限时返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/AuditContract.java#L250[AuditContract 第 250 行]
+|BB-AUD-02-01 |AUDIT-002 |正常 |按登录事件筛选后下载 CSV，响应含表头与命中记录。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/AuditContract.java#L225[AuditContract 第 225 行]
+|BB-AUD-02-02 |AUDIT-002 |边界 |无结果时只有表头，10000 条可导出；10001 条或格式 json 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/AuditContract.java#L225[AuditContract 第 225 行]
+|BB-AUD-02-03 |AUDIT-002 |异常 |无令牌导出 CSV 返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/AuditContract.java#L225[AuditContract 第 225 行]
+|BB-AUD-02-04 |AUDIT-002 |正常 |调用导出接口返回 text/csv 并包含成功登录记录。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/audit.spec.ts#L5[audit.spec.ts 第 5 行]
+|BB-GRANT-003-01 |GRANT-003 |边界 |用户第一个角色达到基数上限仍允许，添加第二个角色返回 409。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L558[ConstraintContract 第 558 行]
+|BB-GRANT-003-02 |GRANT-003 |异常 |分配互斥的第二个用户角色被拒；共现依赖缺失与提前撤销均返回 409。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L558[ConstraintContract 第 558 行]
+|BB-GRANT-003-03 |GRANT-003 |异常 |角色权限的基数、互斥及共现违规返回 409；满足约束的写入成功。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L694[ConstraintContract 第 694 行]
+|BB-GRANT-003-04 |GRANT-003 |正常 |依赖角色先加入，随后分配主体成功。 |https://github.com/Bensonbenyi/RBAC/blob/main/backend/src/test/java/cn/edu/xmu/rbac/ConstraintContract.java#L558[ConstraintContract 第 558 行]
+|BB-GRANT-003-05 |GRANT-003 |边界 |max=0 时在页面尝试分配第一个角色，页面显示违规标识且关系表没有新增。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/constraints.spec.ts#L6[constraints.spec.ts 第 6 行]
+|===
+==== 课程系统接入
+
+[.blackbox-cases,cols="22,20,8,33,17",options="header"]
+|===
+|黑盒用例编号 |功能用例 |类型 |输入与预期结果 |测试代码
+|BB-COURSE-01-01 |UPMS-COURSE-001 |正常 |有效课程令牌查询学期，创建的单日学期出现在返回列表。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L21[course-contract.spec.ts 第 21 行]
+|BB-COURSE-01-02 |UPMS-COURSE-001 |异常 |无令牌查询学期返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L21[course-contract.spec.ts 第 21 行]
+|BB-COURSE-02-01 |UPMS-COURSE-001 |边界 |起止日期相同的学期创建返回 201，结束日期在开始之前返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L21[course-contract.spec.ts 第 21 行]
+|BB-COURSE-02-02 |UPMS-COURSE-001 |异常 |无 TC 的课程账号新建返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L21[course-contract.spec.ts 第 21 行]
+|BB-COURSE-02-03 |UPMS-COURSE-001 |正常 |新建有效学期后返回 ID，学期列表可读回新增记录。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L21[course-contract.spec.ts 第 21 行]
+|BB-COURSE-03-01 |UPMS-COURSE-001 |正常 |修改非当前学期成功，课程库读回新名称。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L21[course-contract.spec.ts 第 21 行]
+|BB-COURSE-03-02 |UPMS-COURSE-001 |异常 |无 TE 返回 403，倒序日期返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L21[course-contract.spec.ts 第 21 行]
+|BB-COURSE-04-01 |UPMS-COURSE-001 |正常 |有 TD 的账号删除无引用学期，课程库记录消失。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L21[course-contract.spec.ts 第 21 行]
+|BB-COURSE-04-02 |UPMS-COURSE-001 |异常 |无 TD 尝试删除返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L21[course-contract.spec.ts 第 21 行]
+|BB-COURSE-05-01 |UPMS-COURSE-001 |边界 |按学期用 page=1、pageSize=1 返回一个课程；page=0 或 pageSize=101 返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L65[course-contract.spec.ts 第 65 行]
+|BB-COURSE-05-02 |UPMS-COURSE-001 |异常 |缺少令牌访问管理课程列表返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L65[course-contract.spec.ts 第 65 行]
+|BB-COURSE-05-03 |UPMS-COURSE-001 |正常 |按学期筛选返回测试课程编码与列表。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L65[course-contract.spec.ts 第 65 行]
+|BB-COURSE-06-01 |UPMS-COURSE-001 |正常 |已授权账号可读取待审核课程详情和状态 2。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L65[course-contract.spec.ts 第 65 行]
+|BB-COURSE-06-02 |UPMS-COURSE-001 |异常 |未知课程编号返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L65[course-contract.spec.ts 第 65 行]
+|BB-COURSE-07-01 |UPMS-COURSE-001 |正常 |有 CR 的账号通过审核，页面接口与课程库状态均为 3。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L65[course-contract.spec.ts 第 65 行]
+|BB-COURSE-07-02 |UPMS-COURSE-001 |异常 |无 CR 为 403，非法决定为 400，重复审核已开放课程为 409。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L65[course-contract.spec.ts 第 65 行]
+|BB-COURSE-08-01 |UPMS-COURSE-001 |正常 |教师和学生的 /me 返回对应用户编号、工号或学号及名册身份。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L171[course-contract.spec.ts 第 171 行]
+|BB-COURSE-08-02 |UPMS-COURSE-001 |异常 |无令牌读取 /me 返回 401。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L171[course-contract.spec.ts 第 171 行]
+|BB-COURSE-09-01 |UPMS-COURSE-001 |正常 |任意名称的角色获得课程登录权限后，教师在课程网页登入工作台。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-login.spec.ts#L10[course-login.spec.ts 第 10 行]
+|BB-COURSE-09-02 |UPMS-COURSE-001 |异常 |撤权后课程网页显示未获得登录许可；数据关系已删除。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-login.spec.ts#L10[course-login.spec.ts 第 10 行]
+|BB-COURSE-09-03 |UPMS-COURSE-001 |异常 |教师、学生输到错误名册入口时均返回 404。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L171[course-contract.spec.ts 第 171 行]
+|BB-COURSE-09-04 |UPMS-COURSE-001 |正常 |学生用学号密码从原版课程网页进入我的课程。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L171[course-contract.spec.ts 第 171 行]
+|BB-COURSE-10-01 |UPMS-COURSE-001 |正常 |三条统一身份路由允许已配置来源预检和授权请求；教师建档返回 201，课程库工号与统一身份一致。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L117[course-contract.spec.ts 第 117 行]
+|BB-COURSE-10-02 |UPMS-COURSE-001 |异常 |预检通过后无令牌的实际 GET 返回 401；没有 TEC 时目录及建档拒绝。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L117[course-contract.spec.ts 第 117 行]
+|BB-COURSE-10-03 |UPMS-COURSE-001 |边界 |教师目录按关键词、pageSize=1 返回唯一记录；pageSize=101 或建档职称为空返回 400。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L117[course-contract.spec.ts 第 117 行]
+|BB-COURSE-11-01 |UPMS-COURSE-001 |正常 |教师和学生从各自接口看到同一已绑定课程，可查里程碑，学生可查成绩。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L171[course-contract.spec.ts 第 171 行]
+|BB-COURSE-11-02 |UPMS-COURSE-001 |异常 |未关联课程从列表排除，学生直查其里程碑返回 403。 |https://github.com/Bensonbenyi/RBAC/blob/main/frontend/e2e/course-contract.spec.ts#L171[course-contract.spec.ts 第 171 行]
 |===
 
 === 等价类与边界值

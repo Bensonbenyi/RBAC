@@ -3,7 +3,9 @@ import { scalar } from './support/db';
 import { login, openMenu } from './support/actions';
 
 test.describe('RBAC2 约束页与违规提示', () => {
-  test('正常情况：展示演示约束，可启停、创建和删除', async ({ page }) => {
+  test('BB-CON-03-04 BB-CON-04-03 BB-CON-05-03 BB-GRANT-003-05 正常情况：展示演示约束，可启停、创建和删除', async ({
+    page,
+  }) => {
     await login(page);
     await openMenu(page, '约束', '/constraints', '关系约束');
     await expect(page.locator('tbody tr')).toHaveCount(3);
@@ -69,7 +71,7 @@ test.describe('RBAC2 约束页与违规提示', () => {
     ).toBe(0);
   });
 
-  test('异常情况：重复标识返回 409 并保留原记录', async ({ page }) => {
+  test('BB-CON-03-02 异常情况：重复标识返回 409 并保留原记录', async ({ page }) => {
     await login(page);
     await openMenu(page, '约束', '/constraints', '关系约束');
     await page.getByLabel('标识').fill('demo-role-mutex');

@@ -3,7 +3,7 @@
   "date": "2026-12-21",
   "modules": {
     "backend": {
-      "tests": 273,
+      "tests": 277,
       "failures": 0,
       "errors": 0,
       "skipped": 0,
@@ -80,7 +80,7 @@
         },
         {
           "name": "cn.edu.xmu.rbac.DddManagementContractTest",
-          "tests": 9,
+          "tests": 11,
           "failures": 0,
           "errors": 0,
           "skipped": 0
@@ -171,7 +171,7 @@
         },
         {
           "name": "cn.edu.xmu.rbac.StructuredManagementContractTest",
-          "tests": 9,
+          "tests": 11,
           "failures": 0,
           "errors": 0,
           "skipped": 0
@@ -566,7 +566,22 @@
   },
   "frontend": {
     "vitestPassed": 8,
-    "playwrightPassed": 52,
+    "playwrightPassed": 56,
+    "playwrightByStrategy": {
+      "structured": 56,
+      "ddd": 56
+    },
     "courseUpstream": "24a4d7d303ca082a43369658b6d2067489590c37"
+  },
+  "blackbox": {
+    "functions": 50,
+    "cases": 164,
+    "equivalenceClasses": {
+      "正常": 59,
+      "异常": 66,
+      "边界": 39
+    },
+    "mvcContractCases": 73,
+    "playwrightCases": 91
   }
 }

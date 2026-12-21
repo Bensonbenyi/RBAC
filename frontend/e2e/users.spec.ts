@@ -3,7 +3,9 @@ import { rows, scalar } from './support/db';
 import { bearer, expectTableRows, login, openMenu, sessionToken } from './support/actions';
 
 test.describe('用户列表与角色分配', () => {
-  test('正常情况与边界：27 名用户按 20/7 分页，上一页和下一页在边界禁用', async ({ page }) => {
+  test('BB-USER-01-01 正常情况与边界：27 名用户按 20/7 分页，上一页和下一页在边界禁用', async ({
+    page,
+  }) => {
     await login(page);
     await openMenu(page, '用户', '/users', '本部门用户');
 
@@ -37,7 +39,9 @@ test.describe('用户列表与角色分配', () => {
     await expect(page.getByText('第 1 页 共 27 人')).toBeVisible();
   });
 
-  test('正常情况：分配角色后数据库出现关联，撤销后关联删除', async ({ page }) => {
+  test('BB-USER-07-01 BB-USER-08-01 正常情况：分配角色后数据库出现关联，撤销后关联删除', async ({
+    page,
+  }) => {
     await login(page);
     await openMenu(page, '用户', '/users', '本部门用户');
 
@@ -77,7 +81,9 @@ test.describe('用户列表与角色分配', () => {
     ).toBe(0);
   });
 
-  test('异常情况：重复分配同一角色返回 409，数据库只保留一行关联', async ({ page }) => {
+  test('BB-USER-07-02 异常情况：重复分配同一角色返回 409，数据库只保留一行关联', async ({
+    page,
+  }) => {
     await login(page);
     await openMenu(page, '用户', '/users', '本部门用户');
 
@@ -106,7 +112,7 @@ test.describe('用户列表与角色分配', () => {
     await expect(page.locator('.chip-list li').filter({ hasText: '批量角色01' })).toHaveCount(1);
   });
 
-  test('异常情况：不能把其他部门的角色分配给本部门用户', async ({ page }) => {
+  test('BB-USER-07-04 异常情况：不能把其他部门的角色分配给本部门用户', async ({ page }) => {
     await login(page);
     const token = await sessionToken(page);
     const userId = await scalar<number>('select id from app_user where username = ?', [
@@ -129,7 +135,7 @@ test.describe('用户列表与角色分配', () => {
     ).toBe(0);
   });
 
-  test('异常情况：不能给其他部门的用户分配本部门角色', async ({ page }) => {
+  test('BB-USER-07-05 异常情况：不能给其他部门的用户分配本部门角色', async ({ page }) => {
     await login(page);
     const token = await sessionToken(page);
     const otherUserId = await scalar<number>('select id from app_user where username = ?', [

@@ -4,10 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 abstract class RbacContract extends ContractFixture {
   @Test
+  @DisplayName("BB-ROLE-07-03")
   void revocationIsVisibleToExistingTokenAndSystemsAreIsolated() {
     String course = login("reviewer", "course-project-management");
     String query = "/auth/api-permissions/reviewCourse";
@@ -32,6 +34,7 @@ abstract class RbacContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("BB-ROLE-12-01 BB-ROLE-13-01")
   void inheritsAcrossMultiplePathsAndRevokesForExistingTokens() {
     Long dept = store.user(userId("admin")).departmentId();
     var senior = store.createRole(dept, "senior");
@@ -85,6 +88,7 @@ abstract class RbacContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("BB-ROLE-10-01 BB-ROLE-10-02 BB-ROLE-11-03 BB-ROLE-12-02")
   void rejectsHierarchyCyclesScopeAndReferences() {
     Long dept = store.user(userId("admin")).departmentId();
     var a = store.createRole(dept, "A");

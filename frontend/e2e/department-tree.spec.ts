@@ -3,7 +3,9 @@ import { scalar } from './support/db';
 import { login, openMenu } from './support/actions';
 
 test.describe('树状页面串联授权操作', () => {
-  test('正常情况：部门节点切换、成员分配撤销、角色权限授予撤销均落库', async ({ page }) => {
+  test('BB-USER-07-06 正常情况：部门节点切换、成员分配撤销、角色权限授予撤销均落库', async ({
+    page,
+  }) => {
     await login(page);
     await openMenu(page, '部门', '/departments', '部门目录');
 

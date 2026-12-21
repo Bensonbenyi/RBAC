@@ -12,6 +12,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'docs/redesign/tools'))
 from v33_catalog import OPS
+from blackbox_cases import cases as blackbox_cases, trace_table as blackbox_trace_table
 
 version = (ROOT / 'docs/redesign/VERSION').read_text().strip()
 api = json.loads((ROOT / 'docs/api/openapi.json').read_text())
@@ -19,6 +20,10 @@ assert api['info']['version'] == version, api['info']['version']
 assert len(OPS) == 38, len(OPS)
 for op in OPS:
     assert op.method.lower() in api['paths'].get(op.route, {}), (op.method, op.route)
+blackbox_ids = {case_id for case_id, *_ in blackbox_cases()}
+blackbox_trace_table(lambda *_: '')
+detail_source = ROOT / 'docs/redesign/统一权限管理系统需求与详细设计说明书.adoc'
+assert blackbox_ids == set(re.findall(r'(?m)^\|(BB-[A-Z]+-\d{2,3}-\d{2})\b', detail_source.read_text()))
 for title, expected_chapters in [
     ('统一权限管理系统概要设计说明书', 9),
     ('统一权限管理系统需求与详细设计说明书', 8),
@@ -107,6 +112,7 @@ report = {
     ],
     'starUmlModel': model,
     'svgFiguresChecked': audit['figures'],
+    'blackboxCases': len(blackbox_ids),
     'zipFile': zip_path.name,
     'toc': 'converged',
 }

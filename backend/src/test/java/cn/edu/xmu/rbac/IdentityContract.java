@@ -48,7 +48,7 @@ abstract class IdentityContract extends ContractFixture {
   }
 
   @Test
-  @DisplayName("课程网页跨域预检通过后仍需身份和权限")
+  @DisplayName("BB-AUTH-05-02 课程网页跨域预检通过后仍需身份和权限")
   void authorizesCourseOriginBeforeBearerAuthentication() throws Exception {
     var url = URI.create("http://localhost:" + port + "/auth/permissions/MCO");
     String origin = "https://course.example.test";
@@ -86,7 +86,7 @@ abstract class IdentityContract extends ContractFixture {
   }
 
   @Test
-  @DisplayName("REQ-F-01 统一身份按层级和关键词分页查询部门")
+  @DisplayName("BB-AUTH-08-01 BB-AUTH-08-02 BB-AUTH-08-03 REQ-F-01 统一身份按层级和关键词分页查询部门")
   void listsIdentityDepartmentsByLevelAndKeyword() {
     JsonNode root = expect(200, "GET", IDENTITY_DEPARTMENTS, null, token);
     assertEquals(1, root.path("page").asInt());
@@ -130,7 +130,7 @@ abstract class IdentityContract extends ContractFixture {
   }
 
   @Test
-  @DisplayName("REQ-F-01 部门用户分页只返回身份资料")
+  @DisplayName("BB-AUTH-09-01 BB-AUTH-09-02 BB-AUTH-09-03 REQ-F-01 部门用户分页只返回身份资料")
   void listsOnlyIdentityFieldsForDepartmentUsers() {
     long departmentId = store.userByUsername("admin").departmentId();
     String path = IDENTITY_DEPARTMENTS + "/" + departmentId + "/users";
@@ -158,7 +158,7 @@ abstract class IdentityContract extends ContractFixture {
   }
 
   @Test
-  @DisplayName("REQ-F-01 按统一身份用户标识查询工号姓名")
+  @DisplayName("BB-AUTH-07-01 BB-AUTH-07-02 REQ-F-01 按统一身份用户标识查询工号姓名")
   void looksUpIdentityUserUnderTeacherCreationPermission() {
     String course = login("admin", "course-project-management");
     String id = Long.toString(userId("viewer"));
@@ -174,7 +174,7 @@ abstract class IdentityContract extends ContractFixture {
   }
 
   @Test
-  @DisplayName("REQ-F-01 登录签发全部目标系统并按目标系统判权")
+  @DisplayName("BB-AUTH-02-02 REQ-F-01 登录签发全部目标系统并按目标系统判权")
   void authenticatesEachRequestedAudienceAndRevokesWholeToken() throws Exception {
     String credential =
         expect(
@@ -226,6 +226,9 @@ abstract class IdentityContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName(
+      "BB-AUTH-05-01 BB-AUTH-06-01 BB-AUTH-06-02 BB-ROLE-01-02 BB-SYS-05-01 "
+          + "BB-SYS-05-02 BB-PERM-05-01")
   void isolatesUiAndApiPermissionsAndSupportsNarrowSelections() {
     var course = login("reviewer", "course-project-management");
     assertTrue(
@@ -289,7 +292,7 @@ abstract class IdentityContract extends ContractFixture {
   }
 
   @Test
-  @DisplayName("REQ-F-02 批量列出当前系统 API 权限码并随撤权即时变化")
+  @DisplayName("BB-AUTH-11-01 BB-AUTH-11-02 REQ-F-02 批量列出当前系统 API 权限码并随撤权即时变化")
   void listsAllApiAuthoritiesForCurrentSystem() {
     String course = login("reviewer", "course-project-management");
     List<String> initial = new ArrayList<>();
@@ -358,6 +361,7 @@ abstract class IdentityContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("BB-AUTH-02-01")
   void authenticatesAndRejectsBadCredentials() {
     expect(401, "GET", "/auth/me", null, null);
     expect(
@@ -390,7 +394,7 @@ abstract class IdentityContract extends ContractFixture {
   }
 
   @Test
-  @DisplayName("密码按 UTF-8 字节长度校验且只保存 BCrypt 哈希")
+  @DisplayName("BB-AUTH-10-03 密码按 UTF-8 字节长度校验且只保存 BCrypt 哈希")
   void enforcesPasswordByteLengthAndStoresBcryptHash() {
     String hash =
         entities
@@ -602,6 +606,7 @@ abstract class IdentityContract extends ContractFixture {
   }
 
   @Test
+  @DisplayName("BB-AUTH-03-02")
   void logoutAndExpiryInvalidateSession() {
     String course = login("viewer", "course-project-management");
     expect(204, "POST", "/auth/logout", null, course);
