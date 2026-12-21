@@ -168,4 +168,32 @@ def figures():
     d.note(720, 190, 150, ['第三节点保留已有', '负载，不新增', 'JVM 与数据卷。'])
     d.note(620, 330, 250, ['入口发布 80：', '/platform /course', '/api-docs /full-api', '七服务均配置健康检查与', 'restart_policy；更新策略', 'stop-first，失败自动回滚。'])
 
-    print(f'{len(u.DIAGRAMS)} diagrams total before finish')
+    fullpower_comparison()
+
+
+def fullpower_comparison():
+    """绘制两个项目的依赖方向和规则归属，节点与连线均保留为 StarUML 元素。"""
+    d = D('round3-fullpower-comparison', 'FullPower 的领域职责与依赖方向', 940, 528,
+          kind='UMLPackageDiagram')
+    d.text(239, 77, '课程项目管理系统', 21, True, True)
+    d.text(701, 77, '统一权限管理系统', 21, True, True)
+    teacher_app = d.node('application.course', 27, 111, 424, 94, 'UMLPackage',
+                         body=['FullPowerCourseService 管理事务并转发用例'])
+    teacher_domain = d.node('domain.model', 27, 267, 424, 94, 'UMLPackage',
+                            body=['Course.review 改变审核状态并保存'])
+    teacher_port = d.node('domain.repository', 27, 423, 424, 82, 'UMLPackage',
+                          body=['CourseRepository 由 JPA 适配器实现'])
+    rbac_api = d.node('api.management', 489, 111, 424, 94, 'UMLPackage',
+                       body=['ManagementHandler 接收授予角色请求'])
+    rbac_service = d.node('full.service', 489, 267, 424, 94, 'UMLPackage',
+                           body=['ReactiveUserService 管理事务与关系写入'])
+    rbac_core = d.node('core.constraint', 489, 423, 424, 82, 'UMLPackage',
+                        body=['RelationConstraint 对关系快照求值'])
+    for x, source, target, top, label in [
+        (239, teacher_app, teacher_domain, 205, '交给课程领域对象'),
+        (239, teacher_domain, teacher_port, 361, '通过仓储端口保存'),
+        (701, rbac_api, rbac_service, 205, '调用响应式用例'),
+        (701, rbac_service, rbac_core, 361, '通过策略调用共享规则'),
+    ]:
+        d.edge(source, target, [(x, top + 5), (x, top + 43)], name=label)
+        d.text(x + 17, top + 29, label, 17)

@@ -1,0 +1,201 @@
+{
+  "checkedAt": "2026-12-21T21:21:38+08:00",
+  "version": "4.0.1",
+  "nodes": [
+    {
+      "hostname": "course-manager",
+      "status": "Ready",
+      "availability": "Active",
+      "manager": "Leader"
+    },
+    {
+      "hostname": "course-node1",
+      "status": "Ready",
+      "availability": "Active",
+      "manager": ""
+    },
+    {
+      "hostname": "course-node2",
+      "status": "Ready",
+      "availability": "Active",
+      "manager": ""
+    }
+  ],
+  "services": [
+    {
+      "name": "rbac_v33_course",
+      "replicas": "1/1",
+      "image": "rbac/course:4.0.1"
+    },
+    {
+      "name": "rbac_v33_db",
+      "replicas": "1/1",
+      "image": "rbac/mysql:8.4.13-amd64"
+    },
+    {
+      "name": "rbac_v33_full",
+      "replicas": "1/1",
+      "image": "rbac/backend-full:4.0.1"
+    },
+    {
+      "name": "rbac_v33_mongo",
+      "replicas": "1/1",
+      "image": "docker.m.daocloud.io/library/mongo:8.0"
+    },
+    {
+      "name": "rbac_v33_rbac",
+      "replicas": "1/1",
+      "image": "rbac/backend:4.0.1"
+    },
+    {
+      "name": "rbac_v33_redis",
+      "replicas": "1/1",
+      "image": "docker.m.daocloud.io/library/redis:7.4-alpine"
+    },
+    {
+      "name": "rbac_v33_web",
+      "replicas": "1/1",
+      "image": "rbac/web:4.0.1"
+    }
+  ],
+  "tasks": [
+    {
+      "name": "rbac_v33_course.1",
+      "node": "course-manager",
+      "state": "Running 4 minutes ago"
+    },
+    {
+      "name": "rbac_v33_db.1",
+      "node": "course-node1",
+      "state": "Running 4 days ago"
+    },
+    {
+      "name": "rbac_v33_full.1",
+      "node": "course-manager",
+      "state": "Running 4 minutes ago"
+    },
+    {
+      "name": "rbac_v33_mongo.1",
+      "node": "course-node1",
+      "state": "Running 4 days ago"
+    },
+    {
+      "name": "rbac_v33_rbac.1",
+      "node": "course-manager",
+      "state": "Running 5 minutes ago"
+    },
+    {
+      "name": "rbac_v33_redis.1",
+      "node": "course-manager",
+      "state": "Running 5 days ago"
+    },
+    {
+      "name": "rbac_v33_web.1",
+      "node": "course-manager",
+      "state": "Running 3 minutes ago"
+    }
+  ],
+  "images": {
+    "rbac/backend:4.0.1": {
+      "architecture": "amd64",
+      "id": "sha256:7fd17300a4bbf8175da20115328057f43d7673d1f6c5230703f72846dc270fba"
+    },
+    "rbac/backend-full:4.0.1": {
+      "architecture": "amd64",
+      "id": "sha256:05e8bc5b452c75d38c82c3383c1274d5d081325b7436844604b35675327eb66c"
+    },
+    "rbac/course:4.0.1": {
+      "architecture": "amd64",
+      "id": "sha256:d2539627cd78474f41276b475b8a108ca12fcba553c77fc1a9e1e6539ae28b31"
+    },
+    "rbac/web:4.0.1": {
+      "architecture": "amd64",
+      "id": "sha256:3cded847a987381757c9f20342829744e0862936632127bdbfa7d54aea1de573"
+    }
+  },
+  "endpoints": {
+    "http://113.44.144.119/platform/": 200,
+    "http://113.44.144.119/course/": 200,
+    "http://113.44.144.119/api-docs/": 200,
+    "http://113.44.144.119/coverage/": 200,
+    "http://113.44.144.119/full-api/actuator/health": 200
+  },
+  "openApi": {
+    "url": "http://113.44.144.119/api-docs/openapi.json",
+    "version": "4.0.1",
+    "operations": 38,
+    "matchesRepository": true
+  },
+  "browser": {
+    "platform": {
+      "login": true,
+      "menus": {
+        "用户": 200,
+        "角色": 200,
+        "部门": 200,
+        "约束": 200,
+        "审计": 200
+      },
+      "departmentScope": true
+    },
+    "course": {
+      "教师": {
+        "login": 200,
+        "workspace": true
+      },
+      "学生": {
+        "login": 200,
+        "workspace": true
+      }
+    }
+  },
+  "logback": [
+    "JpaManagementStore.credentials(..)",
+    "JpaManagementStore.departments(..)",
+    "JpaManagementStore.inheritedRoles(..)",
+    "JpaManagementStore.permissions(..)",
+    "JpaManagementStore.role(..)",
+    "JpaManagementStore.roleAssignableToDepartment(..)",
+    "JpaManagementStore.roles(..)",
+    "JpaManagementStore.systems(..)",
+    "JpaManagementStore.user(..)",
+    "JpaManagementStore.users(..)",
+    "StructuredUserService.list(..)",
+    "UserController.list(..)",
+    "UserJpaRepository.findByDepartmentId(..)",
+    "UserJpaRepository.findByUsername(..)"
+  ],
+  "redis": {
+    "ping": "PONG",
+    "countsAndTtlSeconds": {
+      "rbac:authz:cv": 1,
+      "ttl rbac:authz:cv": -1,
+      "rbac:authz:uv:*": 5,
+      "ttl rbac:authz:uv:*": -1,
+      "rbac:cache:v1:perm:*": 3,
+      "ttl rbac:cache:v1:perm:*": 21,
+      "rbac:cache:v1:roles:*": 3,
+      "ttl rbac:cache:v1:roles:*": 18
+    }
+  },
+  "mongoDb": {
+    "ok": 1,
+    "count": 77
+  },
+  "flywayVersion": "13",
+  "applicationHealth": {
+    "rbac": "healthy",
+    "full": "healthy",
+    "course": "healthy",
+    "web": "healthy"
+  },
+  "courseUpstream": "24a4d7d303ca082a43369658b6d2067489590c37",
+  "apifox": {
+    "url": "https://3wq8lbigke.apifox.cn/",
+    "verifiedEndpoint": "https://3wq8lbigke.apifox.cn/550067959e0",
+    "publishedTitle": "批量获取当前用户全部 API 权限 - 统一权限管理系统 v4.0.1",
+    "version": "4.0.1",
+    "operations": 38,
+    "methodPathSetsMatch": true
+  }
+}

@@ -1,6 +1,6 @@
 # 满血模型 BlockHound 与覆盖率证据
 
-- 日期：2026-12-20
+- 日期：2026-12-21
 - 命令：`./tooling/test-full.sh`（等价于 `./mvnw -pl backend-full -am verify`）
 - BlockHound 阻塞告警：0（完整 Maven 日志检索 `BlockingOperationError` 命中 0 次）
 - rbac-core：31 个测试；行遗漏 0，分支遗漏 0

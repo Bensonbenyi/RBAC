@@ -51,21 +51,7 @@ try{
  await page.emulateMedia({media:'print'});
  await page.addStyleTag({content:'@media print { body { width:146.5mm; } }'});
  await page.evaluate(()=>{
-  // Set physical sizes before Chromium fragments the page. The aspect ratio and text stay intact.
   const mm = 96 / 25.4;
-  for(const img of document.querySelectorAll('.diagram img')) {
-   const file=img.getAttribute('src').split('/').pop();
-   const ratio=img.naturalWidth/img.naturalHeight;
-   const dense=/^(?:class-|domain\.svg|packages-|architecture-classes-)/.test(file);
-   const interaction=/^(?:auth-|user-|role-|dept-|sys-|perm-|course-|story-|adapter-|flow-)/.test(file);
-   let heightLimit=171;
-   if(dense) heightLimit=202;
-   if(interaction && img.naturalHeight<=855) heightLimit=106;
-   if(/^course-0[1-7]\.svg$/.test(file)) heightLimit=98;
-   const height=Math.min(heightLimit,146.5/ratio);
-   img.style.width=`${(height*ratio).toFixed(3)}mm`;
-   img.style.height=`${height.toFixed(3)}mm`;
-  }
   for(const section of document.querySelectorAll('.sect2,.sect3,.sect4')) {
    const children=[...section.children];
    const firstFigure=children.findIndex(child=>child.classList.contains('diagram'));

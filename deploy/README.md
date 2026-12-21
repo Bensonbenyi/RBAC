@@ -1,6 +1,6 @@
 # 部署与验收
 
-当前采用已有三节点 Docker Swarm，辅助节点保存备份并执行压测。实际服务入口、资源、检查结果见 [部署记录](../docs/implementation/deployment-v4.0.0.json) 与 [v4.0.0 整改报告](../docs/implementation/整改报告-v4.0.0.md)。
+当前采用已有三节点 Docker Swarm，辅助节点保存备份并执行压测。实际服务入口、资源、检查结果见 [部署记录](../docs/implementation/deployment-v4.0.1.json) 与 [v4.0.0 整改报告](../docs/implementation/整改报告-v4.0.0.md)。
 
 ## 构建
 
@@ -66,9 +66,9 @@ Flyway V5 移除旧管理码和会话的目标系统列，V6 清理两类只读�
 
 ## API 文档同步
 
-Swarm 发布并在线上确认 OpenAPI 版本为 4.0.0 后，在 Apifox 的「统一权限管理系统」项目中，将 [线上 OpenAPI](http://113.44.144.119/api-docs/openapi.json) 导入当前 RBAC 模块。按请求方法和路径覆盖已有接口，沿用原模块和分享链接。将本版已下线的接口及专用模型移入回收站。
+Swarm 发布并在线上确认 OpenAPI 版本与 `docs/redesign/VERSION` 一致后，在 Apifox 的「统一权限管理系统」项目中，将 [线上 OpenAPI](http://113.44.144.119/api-docs/openapi.json) 导入当前 RBAC 模块。按请求方法和路径覆盖已有接口，沿用原模块和分享链接。将本版已下线的接口及专用模型移入回收站。
 
-更新模块名称和 OpenAPI 版本号。匿名打开公开文档，逐项与 `docs/api/openapi.json` 核对方法和路径，并抽查本版变更的请求或响应。 [Apifox 公开 API 文档](https://3wq8lbigke.apifox.cn/)
+更新模块名称、OpenAPI Info 版本和公开站点标题。匿名打开公开文档，逐项与 `docs/api/openapi.json` 核对方法和路径，并抽查本版变更的请求或响应。 [Apifox 公开 API 文档](https://3wq8lbigke.apifox.cn/)
 
 ## 规模演示数据
 
@@ -97,7 +97,7 @@ python3 tooling/benchmark.py --base http://入口地址 --strategy structured --
 脚本从环境变量 `RBAC_DEMO_PHONE` 读取合成手机号，报告保存指标和状态分布，令牌留在进程内。更换业务策略后等待新任务健康，再在相同数据、资源及日志配置下重复。当前测量使用公网 HTTP、每请求一个客户端连接，单轮 100 次预热及 1,000 次计时请求。
 
 
-## 4.0.0 发布前准备与回滚
+## 发布前检查与回滚
 
 发布前在构建机执行以下检查，所有结果归档到 `docs/implementation/`：
 
@@ -111,7 +111,7 @@ python3 tooling/build-api.py
 python3 docs/redesign/tools/bundle.py
 ```
 
-镜像为 `rbac/backend:4.0.0`、`rbac/backend-full:4.0.0`、`rbac/course:4.0.0`、`rbac/web:4.0.0`，均核对 `Architecture=amd64`；MySQL 使用 `rbac/mysql:8.4.13-amd64`，MongoDB `docker.m.daocloud.io/library/mongo:8.0`，Redis `docker.m.daocloud.io/library/redis:7.4-alpine`。前四个镜像载入 Manager，MySQL 镜像载入数据库 Worker。
+将 `docs/redesign/VERSION` 的版本号用于 `rbac/backend`、`rbac/backend-full`、`rbac/course` 和 `rbac/web` 镜像，均核对 `Architecture=amd64`；MySQL 使用 `rbac/mysql:8.4.13-amd64`，MongoDB `docker.m.daocloud.io/library/mongo:8.0`，Redis `docker.m.daocloud.io/library/redis:7.4-alpine`。前四个镜像载入 Manager，MySQL 镜像载入数据库 Worker。
 
 数据库迁移顺序：
 

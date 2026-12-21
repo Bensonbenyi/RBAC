@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "统一权限管理平台 API",
-    "version": "4.0.0",
+    "version": "4.0.1",
     "description": "RBAC2 关系约束、BCrypt 密码、AES-GCM 姓名电话、HMAC 签名、MongoDB 审计与 Redis 授权缓存；结构化、DDD 与满血响应式模型共用 HTTP 契约。课程前端通过统一身份接口实时读取界面权限和组织目录。"
   },
   "servers": [

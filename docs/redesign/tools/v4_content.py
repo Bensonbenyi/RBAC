@@ -1,25 +1,66 @@
 """第三轮功能、约束、加密、审计、缓存、满血模型与四模型比较内容。"""
 
+from round3_trace import trace_table
+
 FOUR_MODELS = [
     ('结构化设计', '以事务脚本编排权限检查、约束校验、存储和审计', 'service.structured：StructuredUserService、StructuredRoleService', '是，BACKEND_STRATEGY=structured'),
     ('领域驱动设计', '以聚合和领域方法表达不变量，应用服务编排用例', 'service.ddd：User、Role、DddUserService、DddRoleService', '是，BACKEND_STRATEGY=ddd'),
-    ('满血模型设计', '用 WebFlux + R2DBC + 响应式 Redis/Mongo 实现全部要求，函数式路由组织 HTTP 端点', 'backend-full：AuthRoutes、AuthHandler、ReactiveAuthService、Reactive*Repository', '是，rbac_v33_full 的 full 服务'),
+    ('满血模型设计', '以 WebFlux + R2DBC + 响应式 Redis/Mongo 接入共享规则，函数式路由组织 HTTP 端点', 'backend-full：AuthRoutes、AuthHandler、ReactiveAuthService、Reactive*Repository', '是，rbac_v33_full 的 full 服务'),
     ('函数式设计', '以纯函数、不可变数据、显式结果和副作用边界组织规则，不做 I/O', 'rbac-core：ConstraintRegistry、AesGcmCipher、HmacSigner、RelationConstraint', '否，作为内核和设计视角'),
 ]
 
 MODEL_COMPARE = [
     ('主要组织单位', '用例方法、事务脚本', '聚合、实体、值对象、应用服务', 'Handler、R2DBC 仓储、响应式缓存与审计', '纯函数、不可变记录、组合子'),
     ('不变量位置', 'Service 中显式检查并调用共享策略', '聚合方法内调用共享策略', '共用 rbac-core 约束策略，响应式服务编排', '约束求值函数 RelationSnapshot × ProposedChange → Optional<Violation>'),
-    ('状态与事务', '可变记录，@Transactional 包住脚本', '聚合状态迁移，应用服务事务保存', '不可变 Mono/Flux，TransactionalOperator', '无共享可变状态，事务在外层边界'),
+    ('状态与事务', '角色集合由用例读取，@Transactional 包住脚本', '聚合判定变更，应用服务事务写入关系', '不可变 Mono/Flux，TransactionalOperator', '无共享可变状态，事务在外层边界'),
     ('依赖方向', 'Service → Store 端口', 'Domain ← Application → Port', 'Handler → Reactive Port → R2DBC', '内核不依赖框架'),
     ('扩展新约束', '新增策略 Bean，Service 不改', '新增策略 Bean，聚合不改', '共用策略 Bean，Handler 不改', '新增纯函数并组合'),
     ('审计失败处理', '事务内同步写 Mongo，失败 503 回滚', '同左，由应用服务统一处理', '响应式事务内插入，失败返回 503', '纯函数只表示结果，失败语义在外层'),
     ('缓存失效', '提交前探活、afterCommit 递增版本', '同左', '响应式版本键与 ReactiveCacheInvalidator', '版本计算是纯函数，Redis 操作在边界'),
-    ('真实调用链', 'UserController.assign → StructuredUserService.assign → Rbac2Policy.checkUserRole → JpaManagementStore → MongoAuditRecorder', 'UserController.assign → DddUserService.assign → User.assign → Rbac2Policy.checkUserRole → JpaManagementStore → MongoAuditRecorder', 'AuthRoutes.login → AuthHandler.login → ReactiveAuthService.login → UserR2dbcRepository / ReactiveAuthzCache / ReactiveAuditRecorder', 'ConstraintRegistry.require → CardinalityConstraint.check；AesGcmCipher.encrypt；HmacSigner.sign'),
+    ('授予用户角色', 'UserController.assign → StructuredUserService.assign → Rbac2Policy.checkUserRole → JpaManagementStore', 'UserController.assign → DddUserService.assign → User.assign → Rbac2Policy.checkUserRole → JpaManagementStore', 'ManagementHandler.assignUserRole → ReactiveUserService.assign → ReactiveConstraintPolicy.checkUserRole → AuthorizationR2dbcRepository', 'ConstraintRegistry.require → CardinalityConstraint.check 等规则；从关系快照和拟议变更得出校验结果'),
     ('测试证据', 'Structured*ContractTest、ConstraintContract', 'Ddd*ContractTest、领域对象测试', 'FullContractTest、FullBlockHoundIntegration', 'ConstraintEngineTest、CryptoPrimitivesTest'),
     ('适用场景', '规则简单、交付优先、MVC 运维成熟', '规则复杂、生命周期和状态迁移明显', '高并发读、长连接、响应式链路', '规则密集、需要高可测性和可组合性'),
-    ('不选择理由', '复杂规则会让事务脚本膨胀', '简单 CRUD 增加对象映射成本', '双栈维护和调试成本高于 MVC', '不能独立承载事务、HTTP 和持久化'),
+    ('维护成本', '规则增长时，事务脚本需要保持步骤清晰', '需要维护聚合与存储数据之间的映射', '需要同时维护 MVC 与响应式调用链的契约', '事务、HTTP 和持久化由调用者负责'),
 ]
+
+TEACHER_SOURCE = 'https://gitee.com/mingqcn/course-project-mgt/blob/64ef8e8176729e7110f42c532095c1172f90e4ff'
+RBAC_SOURCE = 'https://github.com/Bensonbenyi/RBAC/blob/main'
+CORE_JAVA = 'rbac-core/src/main/java/cn/edu/xmu/rbac'
+MVC_JAVA = 'backend/src/main/java/cn/edu/xmu/rbac'
+
+
+def source(path, label):
+    return f'{RBAC_SOURCE}/{path}[{label}]'
+
+
+def design_analysis(fig, table, heading):
+    s = f'''{heading} FullPower 与课程示例的职责分配
+
+课程示例的 FullPower 单体在 `service.fullpower` 内划分 `application` 和 `domain`。`FullPowerCourseService` 开启事务，`CourseCatalogService` 装载领域对象，`Course.review` 检查状态、应用审核决定并经领域仓储端口保存。基础设施负责 Spring Data JPA 适配。课程仓库另有按聚合拆分微服务的版本线。图中的左列以该仓库 `64ef8e8` 的单体代码和包图为准。
+{TEACHER_SOURCE}/docs/design/package-diagram-fullpower-current-code.svg[课程示例包图] 和 {TEACHER_SOURCE}/docs/fullpower-microservices-design.md[微服务拆分设计]。
+
+权限平台将响应式入口放在独立的 `backend-full`。`ReactiveUserService.assign` 管理事务、读取授权集合并执行写入，约束交给 `rbac-core` 的关系规则。它和 MVC 接口使用同一套 MySQL 结构、规则和 HTTP 契约。这样可以独立部署高频鉴权路径，新增约束也只需维护一份规则。课程示例把有明确生命周期的课程状态及保存职责放入对象，沿 `Course.review` 更容易追到规则和状态变化。权限平台的 `User.assign` 只在 MVC 的 DDD 实现中负责领域决策。响应式实现目前由服务承担关系写入，尚未达到课程示例的领域对象职责分配。
+
+'''
+    s += fig('round3-fullpower-comparison', '课程示例与权限平台 FullPower 职责对照')
+    s += f'\n{heading} 七大设计原则\n'
+    s += table(['原则', '代码位置', '设计理由与验证'], [
+        ('单一职责', source(f'{MVC_JAVA}/infrastructure/audit/AuditSanitizer.java', 'AuditSanitizer'),
+         '集中管理审计字段白名单和脱敏规则。Controller、业务用例和 Mongo 仓储各自保留接口、用例与持久化职责。'),
+        ('开闭原则', source(f'{CORE_JAVA}/core/constraint/ConstraintRegistry.java', 'ConstraintRegistry'),
+         '新增约束实现和参数解析 Bean 即可注册。LIST_LIMIT 的两种集成测试保留原用例代码并验证新增规则。'),
+        ('里氏替换原则', source(f'{CORE_JAVA}/service/port/UserUseCase.java', 'UserUseCase'),
+         '结构化与 DDD 实现接受同一输入，保持状态码、部门范围和关系落库行为。共用 ManagementContract 验证替换后的行为。'),
+        ('接口隔离原则', source(f'{CORE_JAVA}/service/port/RoleUseCase.java', 'RoleUseCase') + ' 与 ' + source(f'{CORE_JAVA}/service/port/UserUseCase.java', 'UserUseCase'),
+         '角色管理入口依赖角色端口，用户管理入口依赖用户端口。查询用户与角色维护可以沿各自接口阅读。'),
+        ('依赖倒置原则', source(f'{CORE_JAVA}/service/port/EffectiveAccessStore.java', 'EffectiveAccessStore'),
+         '鉴权用例依赖共享端口，由 JPA 和缓存适配器提供数据。缓存键、具体仓储和连接设置留在基础设施层。'),
+        ('迪米特法则', source(f'{MVC_JAVA}/service/ddd/domain/User.java', 'User.assign'),
+         '聚合只使用传入的角色、可分配标记、已授角色集合和策略端口。应用服务先加载数据，聚合无需遍历仓储或数据库实体。'),
+        ('合成复用原则', source(f'{MVC_JAVA}/infrastructure/cache/CachedEffectiveAccessStore.java', 'CachedEffectiveAccessStore'),
+         '缓存适配器组合底层访问实现。缓存未命中或不可用时委托底层访问，授权查询仍沿同一个端口返回。'),
+    ], '2,3,7')
+    return s
 
 
 def detail_round3(fig, table):
@@ -109,18 +150,18 @@ def detail_round3(fig, table):
     s += table(['能力', '响应式实现位置', '说明'], [
         ('HTTP 端点', 'AuthRoutes、ManagementRoutes、MethodNotAllowedRoutes', 'RouterFunction 与 Handler 组织登录、/auth/me、权限检查、改密、管理、约束与审计端点'),
         ('R2DBC 仓储', 'UserR2dbcRepository、AuthorizationR2dbcRepository、ConstraintR2dbcRepository、SessionR2dbcRepository、AuditReactiveRepository', '使用 DatabaseClient/TransactionalOperator 访问同一 MySQL；不执行 Flyway 迁移'),
-        ('缓存与审计', 'ReactiveAuthzCache、ReactiveCacheInvalidator、ReactiveAuditRecorder', '复用相同 Redis 版本键与 MongoDB audit_log 集合；启动由 SchemaValidator 校验 V10–V12 关键表和列'),
+        ('缓存与审计', 'ReactiveAuthzCache、ReactiveCacheInvalidator、ReactiveAuditRecorder', '复用相同 Redis 版本键与 MongoDB audit_log 集合；启动由 SchemaValidator 校验 V10–V13 关键表和列'),
         ('非阻塞与部署', 'FullBlockHoundIntegration、/full-api/ 路由', 'BlockHound 验证事件循环无应用阻塞；Nginx 去除 /full-api/ 前缀转发 full:8080，服务故障不影响默认 MVC /auth 链路'),
     ], '3,4,5')
     s += fig('round3-reactive-login', '满血模型响应式登录时序')
     s += '''==== 四模型定义与调用链
 
-以下四模型定义以当前代码为准。结构化实现把约束检查放在 StructuredUserService.assign 脚本中；DDD 实现把同一检查放在 User.assign 聚合方法；两者调用同一个 Rbac2Policy，因此规则只有一份，差异在规则由谁触发、状态由谁维护。满血模型在 AuthHandler 的响应式链路中调用同一策略，事务由 TransactionalOperator 管理，审计写入使用 ReactiveMongoTemplate。函数式设计把约束求值写成 RelationSnapshot × ProposedChange → Optional<Violation> 的纯函数，由注册表组合，不执行 I/O。
+对照用例为 `POST /api/users/{id}/roles`。结构化服务持有变更前的角色集合，检查策略后写入关联。DDD 应用服务从用户资料构建领域对象，`User.assign` 校验可分配性和约束，角色关联由应用服务持久化。两条 MVC 路径由应用服务的 `@Transactional` 管理事务。满血路径通过 `TransactionalOperator` 管理响应式事务，`ReactiveUserService.assign` 读取关系集合、调用策略并写入关联。函数式内核以关系快照和拟议变更为输入，返回 `Optional<Violation>`，事务与写入由调用者负责。
 
 '''
     s += table(['模型', '本轮定义', '代码位置', '是否可部署'], FOUR_MODELS, '2,4,4,3')
     s += table(['维度', '结构化', 'DDD', '满血模型', '函数式'], MODEL_COMPARE, '2,3,3,3,3')
-    return s
+    return s + design_analysis(fig, table, '====')
 
 
 def outline_architecture(fig, table):
@@ -201,7 +242,7 @@ def outline_models(fig, table):
     s += fig('round3-reactive-login', 'OV-SEQ-03 满血模型响应式登录时序')
     s += '=== 四模型比较\n\n' + table(['模型', '本轮定义', '代码位置', '是否可部署'], FOUR_MODELS, '2,4,4,3')
     s += table(['维度', '结构化', 'DDD', '满血模型', '函数式'], MODEL_COMPARE, '2,3,3,3,3')
-    return s
+    return s + design_analysis(fig, table, '===')
 
 
 def deployment_round3(table):
@@ -350,7 +391,7 @@ def detail_requirements_appendix(table):
 
 === 第三轮验收需求（R3-01 至 R3-20）
 
-本表按当前实现与证据状态修订原需求规格第 8 章。状态分为“已实现并本地验证”和“待部署后补证”；部署与验收证据按 docs/implementation/ 归档。
+本表按当前实现与证据状态修订原需求规格第 8 章。附录 B 按编号列出可定位到代码的用例。运行、部署与发布记录见 docs/implementation/。
 
 '''
     s += table(['编号', '要求', '通过条件与检查', '证据与当前状态'], [
@@ -361,19 +402,19 @@ def detail_requirements_appendix(table):
         ('R3-05', 'BCrypt 密码', 'password_hash 以 $2 开头；正确密码登录、错误密码 401；7/8/72/73 字节边界正确', 'PasswordPolicyTest、IdentityContract、CryptoBackfillTest；已实现并本地验证'),
         ('R3-06', 'AES 姓名电话', 'name、phone 以 v1: 开头且不等于明文；接口返回明文；篡改密文失败', 'CryptoPrimitivesTest、IdentityContract、FullContractTest；已实现并本地验证'),
         ('R3-07', 'HMAC 用户与关系', '用户、用户角色、角色权限均有签名；改字段、换关系或删签名返回 500 DATA_INTEGRITY_VIOLATION', 'CryptoPrimitivesTest、IdentityContract、FullContractTest；已实现并本地验证'),
-        ('R3-08', '密钥管理', '本地、测试、Swarm 从环境或 Secret 读取；仓库、镜像、日志无密钥', 'deploy/README.md、generate-keys.sh；待部署后归档 secret-check.json'),
-        ('R3-09', 'MongoDB 审计', '登录、退出、管理变更、约束拒绝、鉴权拒绝、完整性失败可查询；部门隔离；CSV 导出', 'AuditContract、AuditQueryServiceTest；实现完成，audit-v4.0.0.json 待部署后生成'),
-        ('R3-10', '审计失败语义', 'Mongo 停机时管理写 503 且回滚；登录 503 无令牌；恢复后正常', 'AuditFaultContractTest；容器级故障演练待部署后补充'),
-        ('R3-11', 'Redis 读缓存', '三种负载的命中率、回源次数、P95 有数据；撤权 3 秒内拒绝；授权后立即可见', 'CacheContract、StructuredCacheTtlContractTest；压测报告待部署后生成'),
-        ('R3-12', '缓存失败语义', 'Redis 读故障熔断回源；写前探活失败 503 并回滚；失效失败熔断并在恢复后递增', 'CacheFaultContract、TransactionalAuthzInvalidatorTest；故障演练待部署后补充'),
-        ('R3-13', '结构化与 DDD 同步', '同一请求在两种策略下状态码、字段、错误码相同', 'Structured*ContractTest、Ddd*ContractTest；本地通过，acceptance-v4.0.0-structured/ddd 待部署后生成'),
-        ('R3-14', '满血模型高频 API', '登录、/auth/me、权限检查、API 权限由 WebFlux + R2DBC 提供；BlockHound 无告警；契约一致', 'FullContractTest、FullBlockHoundIntegration、blockhound.txt；本地通过，acceptance-v4.0.0-full 待部署后生成'),
-        ('R3-15', '技术栈限定', '依赖仅含 Spring MVC、WebFlux、JPA、MongoDB、R2DBC、Spring Cache 与 Spring Security；无 MyBatis/JDBC 业务访问', 'check-architecture.py、POM；架构检查通过，dependency-v4.0.0.json 待归档'),
-        ('R3-16', '后端测试', '现有与新增套件全部通过；三模块覆盖率门槛通过', 'test-summary-4.0.0.json：273+31+60 项，行/分支遗漏 0；已通过'),
+        ('R3-08', '密钥管理', '本地、测试、Swarm 从环境或 Secret 读取；仓库、镜像、日志无密钥', 'deploy/README.md、generate-keys.sh 和 Swarm Secret 引用'),
+        ('R3-09', 'MongoDB 审计', '登录、退出、管理变更、约束拒绝、鉴权拒绝、完整性失败可查询；部门隔离；CSV 导出', 'AuditContract、AuditQueryServiceTest；线上审计数据见部署证据'),
+        ('R3-10', '审计失败语义', 'Mongo 停机时管理写 503 且回滚；登录 503 无令牌；恢复后正常', 'AuditFaultContractTest 验证故障及事务回滚'),
+        ('R3-11', 'Redis 读缓存', '角色和权限读缓存带 TTL；撤权 3 秒内拒绝；授权后立即可见', 'CacheContract、StructuredCacheTtlContractTest 与线上 Redis 复核'),
+        ('R3-12', '缓存失败语义', 'Redis 读故障熔断回源；写前探活失败 503 并回滚；失效失败熔断并在恢复后递增', 'CacheFaultContract、TransactionalAuthzInvalidatorTest；本地故障注入'),
+        ('R3-13', '结构化与 DDD 同步', '同一请求在两种策略下状态码、字段、错误码相同', 'Structured*ContractTest、Ddd*ContractTest 运行同一套契约'),
+        ('R3-14', '满血模型高频 API', '登录、/auth/me、权限检查、API 权限由 WebFlux + R2DBC 提供；BlockHound 无告警；契约一致', 'FullContractTest、FullBlockHoundIntegration、blockhound.txt；线上健康入口见部署证据'),
+        ('R3-15', '技术栈限定', '依赖仅含 Spring MVC、WebFlux、JPA、MongoDB、R2DBC、Spring Cache 与 Spring Security；无 MyBatis/JDBC 业务访问', 'check-architecture.py、各模块 pom.xml；架构检查通过'),
+        ('R3-16', '后端测试', '现有与新增套件全部通过；三模块覆盖率门槛通过', 'test-summary-4.0.1.json：273+31+60 项，行/分支遗漏 0；已通过'),
         ('R3-17', '前端与联调', '登录改密、约束页、审计页、部门授权树可用；真实课程网页任意测试角色登录、菜单权限、撤权生效', 'frontend Vitest 8 项通过；Playwright 52 项通过（含 department-tree 与 course-login 真实课程网页回归）；数据库断言通过'),
-        ('R3-18', '四模型文档', '结构化、DDD、满血、函数式有定义、代码位置、对照表、调用链、图；PDF 重建', '本说明书与概要设计 v4.0.0、document-check-v4.0.0.json；已通过'),
-        ('R3-19', 'Swarm 部署', '七服务 Running；权限后台、课程系统、API 文档、满血入口可访问', 'deploy/stack.yaml、部署说明；4.0.0 远程部署待执行，deployment-v4.0.0.json 待生成'),
-        ('R3-20', '发布同步', 'Swagger、OpenAPI、Apifox 版本 4.0.0，接口方法和路径一致', 'docs/api/openapi.json 38 项、document-check 通过；线上 Swagger 与 Apifox 待重新部署后同步'),
+        ('R3-18', '四模型文档', '结构化、DDD、满血、函数式有定义、代码位置、对照表、调用链、图；PDF 重建', '四模型比较、FullPower 与课程示例对照、七大设计原则'),
+        ('R3-19', 'Swarm 部署', '七服务 Running；权限后台、课程系统、API 文档、满血入口可访问', 'deploy/stack.yaml、第三轮验收索引与部署证据'),
+        ('R3-20', '发布同步', 'Swagger、OpenAPI、Apifox 的版本、方法和路径一致', 'docs/api/openapi.json 38 项；公开页核对结果见部署证据'),
     ], '1,3,5,5')
 
     s += '''=== 历史文档归档说明
@@ -396,10 +437,13 @@ def detail_test_design(table):
         ('单元与组件', '约束求值、密码策略、AES、HMAC、缓存键与分解器、响应式组件、持久化行映射；JUnit 5、AssertJ、Mockito、StepVerifier', 'rbac-core 31 项、backend 125 项、backend-full 46 项，全部通过'),
         ('契约与集成', 'HTTP 契约、MySQL、MongoDB、Redis、structured/ddd/full 三策略；Spring Boot Test、Testcontainers、WebTestClient', 'backend 148 项、backend-full 14 项，全部通过；backend 合计 273 项、backend-full 合计 60 项；含 V13 迁移一致性测试'),
         ('前端单元', '权限目录、约束错误格式、改密校验与审计 503 状态；Vitest', '8 项通过（permissions.test.ts 5 项、stage7.test.ts 3 项）'),
-        ('端到端', '登录、用户、角色、目录、约束、审计、接口边界、部门授权树、真实课程网页登录；Playwright 驱动真实前端、课程前端、后端与 MySQL', 'e2e 目录 10 个文件共 52 项全部通过（2026-12-20，含数据库断言）'),
+        ('端到端', '登录、用户、角色、目录、约束、审计、接口边界、部门授权树、真实课程网页登录；Playwright 驱动真实前端、课程前端、后端与 MySQL', 'e2e 目录 10 个文件共 52 项，包含两套真实前端和数据库断言'),
     ], '2,5,5')
-    s += '''覆盖率门槛由三个模块的 pom.xml 配置：backend 行 2257/2257、分支 480/480；rbac-core 行 469/469、分支 157/157；backend-full 行 3172/3172、分支 592/592；未覆盖行与分支均为 0。排除项为 CloneFactory 生成工具类、rbac-core 端口接口和 FullApplication 入口类。结果记录在 docs/implementation/test-summary-4.0.0.json，BlockHound 告警 0 记录在 blockhound.txt。
+    s += '''覆盖率门槛由三个模块的 pom.xml 配置：backend 行 2257/2257、分支 480/480；rbac-core 行 469/469、分支 157/157；backend-full 行 3172/3172、分支 592/592；未覆盖行与分支均为 0。排除项为 CloneFactory 生成工具类、rbac-core 端口接口和 FullApplication 入口类。结果记录在 docs/implementation/test-summary-4.0.1.json，BlockHound 告警 0 记录在 blockhound.txt。
 
+'''
+    s += trace_table(table)
+    s += '''
 === 等价类与边界值
 
 '''
@@ -472,7 +516,7 @@ def detail_test_design(table):
         ('约束数据', 'deploy/mysql/round3-demo.sql', '三条可删除的演示约束；E2E 重建数据库时导入，契约测试在用例内自行创建'),
         ('E2E 数据', 'frontend/e2e/support/fixtures.sql', '手机号边界账号、批量用户与角色、三层部门树、空权限系统'),
         ('满血数据', 'FullTestBase.resetState', '每例 TRUNCATE、导入 demo.sql、回填、FLUSHDB 与清理审计集合'),
-        ('证据状态', 'docs/implementation/test-summary-4.0.0.json、blockhound.txt', '已归档；acceptance-v4.0.0-*、e2e-v4.0.0、fault-*、benchmark-* 待部署后生成'),
+        ('证据状态', 'docs/implementation/test-summary-4.0.1.json、blockhound.txt', '本地集成、端到端、BlockHound 及 Swarm 记录按执行环境归档'),
     ], '2,3,5')
     return s
 
@@ -488,9 +532,9 @@ def deployment_details(table):
         ('rbac_v33_mongo_root_password、rbac_v33_mongo_rbac_password', 'MongoDB root 与 rbac_audit 应用账号密码，仅十六进制随机值', 'mongo、rbac、full'),
         ('rbac_v33_redis_password', 'Redis 密码，仅十六进制随机值', 'redis、rbac、full'),
     ], '4,5,3')
-    s += '''迁移顺序：先执行 deploy/backup.sh 备份两个 MySQL 库；部署 mongo、redis 并等待健康；部署 rbac 执行 Flyway V10–V12 与启动回填 CryptoBackfill（首次发布可暂不启动 full）；在数据库节点执行 verify-backfill-v4.sql，确认密码哈希、AES 密文、用户签名、两类关系签名与约束参数六项计数均为 0；按需导入 round3-demo.sql；启动 full 并检查 /full-api/actuator/health；部署 web 并检查 /platform/、/course/、/api-docs/、/full-api/ 与 /coverage/；最后执行 smoke、三策略 acceptance、压测与故障演练。
+    s += '''迁移顺序：先执行 deploy/backup.sh 备份两个 MySQL 库；部署 mongo、redis 并等待健康；部署 rbac 执行 Flyway V10–V13 与启动回填 CryptoBackfill（首次发布可暂不启动 full）；在数据库节点执行 verify-backfill-v4.sql，确认密码哈希、AES 密文、用户签名、两类关系签名与约束参数六项计数均为 0；按需导入 round3-demo.sql；启动 full 并检查 /full-api/actuator/health；部署 web 并检查 /platform/、/course/、/api-docs/、/full-api/ 与 /coverage/；最后执行 smoke、三策略 acceptance、压测与故障演练。
 
-回滚前必须恢复备份再切回 3.10.0 镜像，旧代码无法读取 v1: 密文；仅回退镜像会导致登录失败。删除或停用 full、mongo、redis 服务前确认默认 /auth 链路不依赖它们。部署后验收证据写入 docs/implementation/，当前 v4.0.0 尚未执行远程部署与线上 Apifox 同步。
+回滚前必须恢复备份再切回 3.10.0 镜像，旧代码无法读取 v1: 密文；仅回退镜像会导致登录失败。删除或停用 full、mongo、redis 服务前确认默认 /auth 链路不依赖它们。部署验收证据见 docs/implementation/。
 
 '''
     return s

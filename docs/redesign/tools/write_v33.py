@@ -8,7 +8,7 @@ import v4_content as v4
 R=Path(__file__).resolve().parents[1];VERSION=(R/'VERSION').read_text().strip()
 HEADER='''= {title}
 OOAD 课程项目组
-v{version}, 2026-12-16
+v{version}, 2026-12-21
 :doctype: book
 :lang: zh-CN
 :toc:
@@ -289,7 +289,7 @@ JWT 使用 RS256，携带 iss、sub、aud、jti、iat 和 exp，默认有效期 
 === 配置与启动
 ''')
  add(table(['配置项','用途'],[('BACKEND_STRATEGY','structured 或 ddd，默认 structured，启动时装配。'),('DB_URL / DB_USER / DB_PASSWORD','RBAC 数据库连接，凭据由环境或 Secret 注入。'),('JWT_PRIVATE_KEY / JWT_PUBLIC_KEY','持久化 RSA 签名密钥和校验公钥的 Resource 路径。'),('app.jwt.lifetime','令牌及数据库会话的有效期，默认 30 分钟。'),('logging.config / LOG_PATH','Logback 及滚动日志目录。'),('APP_AES_KEY / APP_HMAC_KEY','AES-GCM 与 HMAC 密钥 Resource 路径，来自环境变量或 /run/secrets。'),('MONGODB_URI / SPRING_MONGODB_URI','MongoDB 审计库连接串，来自环境变量或 Secret。'),('SPRING_DATA_REDIS_HOST / PORT / PASSWORD','Redis 授权缓存连接与密码。'),('AUTHZ_CACHE_TTL / AUTHZ_CACHE_BYPASS','授权缓存 TTL 默认 60s 与熔断窗口。')],'3,5'))
- add('满血模型独立服务使用 SPRING_R2DBC_URL 连接同一 MySQL 数据库，不执行 Flyway 迁移，启动时由 SchemaValidator 校验 V10–V12 关键表和列存在后对外提供 /full-api/。数据库迁移只前进；回填后的密文不能被旧版本读取，回滚前必须恢复备份。')
+ add('满血模型独立服务使用 SPRING_R2DBC_URL 连接同一 MySQL 数据库，不执行 Flyway 迁移，启动时由 SchemaValidator 校验 V10–V13 关键表和列存在后对外提供 /full-api/。数据库迁移只前进；回填后的密文不能被旧版本读取，回滚前必须恢复备份。')
  add('''源码构建使用 Java 21、Spring Boot 4.1.2 和 CloneFactory 0.0.2；前端使用 Vue 3.5、TypeScript 5.7 与 Vite 6。Maven Wrapper 固定版本并使用 HTTPS 镜像。构建与检查入口为 tooling/test.sh。
 
 === Swarm 部署与恢复

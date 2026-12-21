@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 from pypdf import PdfReader
 import sys
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'docs/redesign/tools'))
@@ -28,6 +29,7 @@ for title, expected_chapters in [
     page = reader.pages[0]
     assert abs(float(page.mediabox.width) - 595.28) < 2, page.mediabox
     assert abs(float(page.mediabox.height) - 841.89) < 2, page.mediabox
+    assert all(p.mediabox == page.mediabox for p in reader.pages), pdf
 model = json.loads((ROOT / 'docs/redesign/assets/v33/model-check.json').read_text())
 assert model['references'] == 'resolved', model
 audit = json.loads((ROOT / 'docs/redesign/build/figure-audit.json').read_text())
@@ -83,6 +85,12 @@ for stem, tokens in ROUND3_FIGURES.items():
             assert token in text, (variant, token)
 zip_path = ROOT / 'docs/redesign' / f'统一权限管理系统设计-v{version}.zip'
 assert zip_path.is_file(), zip_path
+with ZipFile(zip_path) as bundle:
+    assert bundle.testzip() is None, zip_path
+    assert any(name.endswith('/OOAD_Grading_2026_V7.pdf') for name in bundle.namelist())
+comparison = ROOT / 'docs/redesign/assets/v33/round3-fullpower-comparison.svg'
+for label in ('FullPowerCourseService', 'Course.review', 'ReactiveUserService', 'RelationConstraint'):
+    assert label in svg_text(comparison), label
 report = {
     'version': version,
     'date': date.today().isoformat(),
@@ -100,7 +108,6 @@ report = {
     'starUmlModel': model,
     'svgFiguresChecked': audit['figures'],
     'zipFile': zip_path.name,
-    'apifox': 'pending after online deploy (4.0.0)',
     'toc': 'converged',
 }
 out = ROOT / 'docs/implementation' / f'document-check-v{version}.json'
