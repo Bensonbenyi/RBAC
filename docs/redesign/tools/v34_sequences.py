@@ -41,12 +41,13 @@ def service_sequence(op,mode):
    scope_calls=['scope(actor, user.departmentId)']
    if not domain:scope_calls.append('requireRoleAssignable(actor, roleId, assignable)')
   else:
-   scope_calls=['requireRoleAssignable(actor, '+module.lower()+'.id, assignable)']
+   scope_calls=['scope(actor, user.departmentId)'] if module=='User' else ['requireRoleAssignable(actor, role.id, assignable)']
  y=410
  final_y=y+67*(len(calls)+len(scope_calls)+int(bool(write) and not domain))
  if domain:final_y+=107
+ if op.key in {'USER-08','ROLE-07','ROLE-08'}:final_y+=96
  height=final_y+128
- parts=[('obj','Caller'),('service',prefix+module+'Service'),('access','AccessPolicy'),('store','ManagementStore')]
+ parts=[('obj','Caller'),('service',module+'UseCase' if mode=='shared' and module in ['User','Role'] else prefix+module+'Service'),('access','AccessPolicy'),('store','ManagementStore')]
  seq=Sequence(op.key.lower()+'-'+mode,op.key+' '+{'ddd':'DDD','structured':'结构化','shared':'共享'}[mode]+' '+op.title,parts,height=height)
  seq.msg(0,1,192,op.function+'(actor, 输入)',end=final_y)
  seq.msg(1,2,255,'require(actor, '+op.permission+')',end=286)
@@ -73,6 +74,8 @@ def service_sequence(op,mode):
   seq.owner['fragments'].append(model)
   seq.d.view('UMLInteractionUseView',model,left=35,top=y+35,width=830,height=64,name='聚合修改与保存')
  elif write:
+  if op.key in {'USER-08','ROLE-07','ROLE-08'}:
+   seq.msg(1,1,y,'读取关系快照并求值 RBAC2',end=y+39);y+=79
   seq.msg(1,3,y,write,end=y+35)
  seq.msg(1,0,final_y,'返回结果；事务结束',reply=True)
  seq.note(final_y+46,'对象缺失为 404，部门越界为 403，重复或引用冲突为 409；写事务随异常回滚。')

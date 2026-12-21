@@ -1,0 +1,151 @@
+= 页面与接口
+:lang: zh-CN
+:toc:
+:toc-title: 目录
+:xrefstyle: short
+:imagesdir: .
+
+// tag::body[]
+[[api-map]]
+== 页面和操作对应关系
+
+[cols="2,5,4",options="header"]
+|===
+|页面 |用户操作 |接口编号
+|登录与个人资料 |登录、退出、查看身份、修改密码 |AUTH-01、AUTH-02、AUTH-03、AUTH-10
+|用户 |查本部门成员、查看或分配角色、撤销角色 |USER-01、USER-06 至 USER-08、ROLE-09
+|角色 |查询、创建、重命名、删除、授予与撤销权限、管理继承 |ROLE-01、ROLE-03 至 ROLE-08、ROLE-10 至 ROLE-13、SYS-05、PERM-05
+|目录 |浏览部门、业务系统及系统权限 |DEPT-01、SYS-01、PERM-01
+|约束 |查询、新增、修改、启停、删除约束 |CON-01 至 CON-05
+|审计 |按条件查询、导出 CSV |AUD-01、AUD-02
+|课程系统 |师生登录、课程工作台、教师与课程管理 |COURSE-01 至 COURSE-11
+|===
+
+== 公共约定
+
+平台列表 page 从 0 开始，size 默认为 20、最大 100，page 最大 1000000。平台实体编号在 JSON 中为十进制字符串，避免前端精度损失。老师课程接口保留原分页及编号格式。
+
+路径编号要求正整数。登录参数 username 和 password 非空，长度上限分别为 128 和 256。平台账号的用户名最多 64 个字符，演示账号以 11 位手机号作为密码。管理接口的名称长度为 1 至 100。系统标识使用小写字母、数字和连字符，权限码支持大小写字母、数字、点、冒号、下划线和连字符。
+
+角色新建、改名和新增关联使用专用 DTO。未声明字段返回 400。授予权限提交 permissionId，继承角色提交 juniorId。
+
+== 认证与异常
+
+JWT 使用 RS256，携带 iss、sub、aud、jti、iat 和 exp，默认有效期 30 分钟。BearerFilter 校验签名、到期时间、aud、数据库会话、当前账号及 login 权限。默认使用 aud 首项。X-Target-System 可选择 aud 中另一个已获准系统。
+
+/auth/me 返回 subject、no、name、departmentId、roles、permissions，permissions 只含当前系统的界面码；/auth/users/{userId} 返回 userId、no、name。角色名称用于显示，管理资格由权限集合确定。界面权限检查返回 allowed，API 许可检查返回 operationId 和 allowed。统一身份目录按层级和关键词分页查询。部门编码由 D 加现有部门编号组成。课程目录通过 TEC 授权。
+
+[cols="1,3,6",options="header"]
+|===
+|HTTP |业务码 |含义
+|400 |INVALID_ARGUMENT / BAD_REQUEST |字段、格式、分页或路径编号无效。
+|401 |UNAUTHORIZED |账号凭据、签名、会话或有效期不通过。
+|403 |FORBIDDEN |目标系统登录许可、操作权限或部门边界不通过。
+|404 |NOT_FOUND |有操作权限后查找的对象不存在。
+|405 |METHOD_NOT_ALLOWED |HTTP 方法不符合接口定义；响应携带 Allow。
+|409 |CONFLICT / ROLE_CYCLE / CONSTRAINT_VIOLATED |唯一约束、重复分配、引用冲突、角色继承成环或违反 RBAC2 约束（携带 constraintKey、constraintType）。
+|500 |INTERNAL_ERROR / DATA_INTEGRITY_VIOLATION |未预期错误或密文、签名完整性校验失败；写事务回滚。
+|503 |SERVICE_UNAVAILABLE / AUDIT_UNAVAILABLE / IDENTITY_SERVICE_UNAVAILABLE |数据库、Mongo 审计或 Redis 不可用；课程端使用 IDENTITY_SERVICE_UNAVAILABLE。
+|===
+
+== 独立界面权限与禁用规则
+
+权限实体同时保存界面码和 API 码，两者经同一用户角色、角色权限关系分别授予。部门通过 department_role 登记可分配角色。GET /auth/me 的 permissions 及 GET /auth/permissions/{permission} 仅返回或判断已登记的界面码。GET /auth/api-permissions/{operationId} 在 AuthService 中映射到 API 码；平台使用 user.list、role.grant 等资源加操作编号，课程保留老师的 operationId。未知操作返回 404 API_OPERATION_NOT_FOUND。
+
+[cols="2,2,5,4",options="header"]
+|===
+|界面 |菜单码 |按钮码 |后端 API 码
+|课程管理 |MCO |MCOR 审核 |CV 查询/详情；CR 审核
+|学期维护 |MTR |MTRC 新建；MTRE 修改；MTRD 删除 |login 查询；TC 新建；TE 修改；TD 删除
+|用户 |ui.users |ui.user.roles |user.view / user.role.assign
+|角色 |ui.roles |ui.role.create/edit/delete/permissions/inheritance |role.manage
+|部门 |ui.departments |目录只读 |department.manage
+|业务系统 |ui.systems |目录只读 |system.manage
+|权限目录 |ui.permissions |目录只读 |permission.manage
+|===
+
+同一管理分组中，拥有任一菜单码时显示全部菜单项；无对应码的菜单使用原生 button disabled。没有管理菜单码时收起管理分组。业务条件满足的操作按钮持续显示，无对应按钮码时 disabled，保存、授予和撤销同样检查。查询与翻页属于菜单基础能力。桌面与移动端共用组件。界面码有效且 API 码缺失时，控件可用，后端返回 403；只有 API 码时控件禁用。窗口重新获得焦点、手动刷新及 403 后重新读取界面码，路由检查菜单权限。
+
+=== 授权表单候选项
+
+GET /api/roles/options 由 user.role.assign 授权并限定本部门；GET /api/systems/options 允许 role.manage 或 permission.manage；GET /api/permissions/options?systemId=... 要求 role.manage。三个接口共用 SelectionService，只读分页，不扩大目录写权限。前端逐页读取，避免目录超过 100 项时遗漏。
+
+[.diagram.plate]
+--
+[[fig-class-selection]]
+.共享授权候选查询 类图
+image::design/class-selection.svg[共享授权候选查询 类图,width=100%,link={imagesdir}/design/class-selection.svg]
+--
+
+[.diagram.plate]
+--
+[[fig-flow-ui-api]]
+.界面码与 API 码独立检查 交互图
+image::design/flow-ui-api.svg[界面码与 API 码独立检查 交互图,width=100%,link={imagesdir}/design/flow-ui-api.svg]
+--
+
+== 输入对象与字段白名单
+
+[cols="3,4,4",options="header"]
+|===
+|输入对象 |接收字段 |固定或推导字段
+|LoginDTO |username、password、systems |逐一检查各目标系统的登录许可。
+|ManagementDTOs.NameDTO |name |用于新建角色及重命名角色。
+|ManagementDTOs.AssignRoleDTO |roleId |目标用户来自路径，操作者来自认证上下文。
+|ManagementDTOs.GrantPermissionDTO |permissionId |目标角色来自路径。
+|ManagementDTOs.InheritRoleDTO |juniorId |高级角色来自路径。
+|===
+
+== 平台 HTTP 接口总表
+
+[cols="2,5,3,3",options="header"]
+|===
+|编号 |方法与路径 |操作许可 |成功响应
+|AUTH-01 |POST /auth/login |目标系统 login |200 LoginResult
+|AUTH-02 |GET /auth/me |目标系统 login |200 CurrentUserVO
+|AUTH-03 |POST /auth/logout |有效登录 |204
+|AUTH-05 |GET /auth/permissions/{permission} |有效登录 |200 allowed
+|AUTH-06 |GET /auth/api-permissions/{operationId} |有效登录 |200 ApiAuthority
+|AUTH-07 |GET /auth/users/{userId} |user.view 或 TEC |200 IdentityUser
+|AUTH-08 |GET /auth/departments |department.manage 或 TEC |200 IdentityDepartmentPage
+|AUTH-09 |GET /auth/departments/{departmentId}/users |user.view 或 TEC |200 IdentityDepartmentUserPage
+|USER-01 |GET /api/users |user.view |200 Page<User>
+|USER-06 |GET /api/users/{id}/roles |user.role.assign |200 List<Role>
+|USER-07 |POST /api/users/{id}/roles |user.role.assign |201
+|USER-08 |DELETE /api/users/{id}/roles/{roleId} |user.role.assign |204
+|ROLE-01 |GET /api/roles |role.manage |200 Page<Role>
+|ROLE-03 |POST /api/roles |role.manage |201 Role
+|ROLE-04 |PATCH /api/roles/{id} |role.manage |204
+|ROLE-05 |DELETE /api/roles/{id} |role.manage |204
+|ROLE-06 |GET /api/roles/{id}/permissions |role.manage |200 List<Permission>
+|ROLE-07 |POST /api/roles/{id}/permissions |role.manage |201
+|ROLE-08 |DELETE /api/roles/{id}/permissions/{permissionId} |role.manage |204
+|DEPT-01 |GET /api/departments |department.manage |200 Page
+|SYS-01 |GET /api/systems |system.manage |200 Page
+|PERM-01 |GET /api/systems/{systemId}/permissions |permission.manage |200 Page
+|ROLE-09 |GET /api/roles/options |user.role.assign |200 Page<Role>
+|SYS-05 |GET /api/systems/options |role.manage 或 permission.manage |200 Page<System>
+|PERM-05 |GET /api/permissions/options |role.manage |200 Page<Permission>
+|ROLE-10 |GET /api/roles/{id}/inherited-roles |role.manage |200 List<Role>
+|ROLE-11 |POST /api/roles/{id}/inherited-roles |role.manage |201
+|ROLE-12 |DELETE /api/roles/{id}/inherited-roles/{juniorId} |role.manage |204
+|ROLE-13 |GET /api/roles/{id}/effective-permissions |role.manage |200 List<Permission>
+|AUTH-10 |PUT /auth/password |有效登录 |204
+|AUTH-11 |GET /auth/api-permissions |有效登录 |200 ApiAuthorityList
+|CON-01 |GET /api/constraints |constraint.manage |200 Page<Constraint>
+|CON-02 |GET /api/constraints/{id} |constraint.manage |200 Constraint
+|CON-03 |POST /api/constraints |constraint.manage |201 Constraint
+|CON-04 |PATCH /api/constraints/{id} |constraint.manage |204
+|CON-05 |DELETE /api/constraints/{id} |constraint.manage |204
+|AUD-01 |GET /api/audit-logs |audit.view.all 或 audit.view |200 Page<AuditLog>
+|AUD-02 |GET /api/audit-logs/export |audit.view.all 或 audit.view |200 CSV
+|===
+
+== 接入应用
+
+OpenAPI 描述权限后台及统一身份的请求与响应。课程后端使用的九项统一身份接口为 AUTH-01、AUTH-02、AUTH-03、AUTH-05 至 AUTH-09、AUTH-11，AUTH-10 是权限后台的个人改密。课程业务路由由课程服务实现，见 xref:backend-design.adoc#course-integration[课程接入设计]。
+
+* link:api/openapi.json[平台 OpenAPI]
+* link:https://s.apifox.cn/775094d6-9f5f-4b75-9600-2332c43948d3[老师的外部系统接口契约]
+
+// end::body[]

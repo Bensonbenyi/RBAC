@@ -51,7 +51,7 @@ CASES = [
     ('17', '边界', '角色名称 1/100 可保存，101 被前端限制。', 'roles.spec.ts', '角色名 1 字符、100 字符可保存'),
     ('17', '异常', '角色名为空触发表单校验，通过 HTTP 提交 101 字符返回 400。', 'roles.spec.ts', '空白角色名被必填校验拦截'),
     ('17', '边界', '分页 0/1000000、大小 1/100 合法；越界和非数字值返回 400。', 'api-boundaries.spec.ts', 'page 与 size 的上下边界'),
-    ('18', '文档核对', '以授予用户角色比较四种设计；按七项原则核对对应代码职责。', 'docs/redesign/tools/v4_content.py', '七大设计原则'),
+    ('18', '文档核对', '以授予用户角色比较四种设计；按七项原则核对对应代码职责。', 'docs/backend-design.adoc', '七大设计原则'),
     ('19', '部署核对', '三节点就绪、七服务各一个运行任务；检查两个前端与数据服务。', 'README.md', 'docker node ls'),
     ('20', '契约核对', '以 Controller 的方法与路径校验接口目录，部署后复核 Swagger 和 Apifox。', 'tooling/build-api.py', 'assert actual==expected'),
 ]

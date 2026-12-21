@@ -1,0 +1,144 @@
+= 需求规格
+:lang: zh-CN
+:toc:
+:toc-title: 目录
+:xrefstyle: short
+:imagesdir: .
+
+// tag::body[]
+[[requirements]]
+== 系统定位与范围
+
+统一权限管理系统为权限后台和课程管理系统提供身份验证与授权。权限后台按部门展示成员树，可维护角色、授权关系、角色继承和 RBAC2 约束。部门、用户账号、业务系统及权限字典由数据库初始化和维护，页面提供查询。审计查询支持按授权范围过滤及 CSV 导出。
+
+== 参与者
+
+部门管理员维护本部门相关授权。普通用户查询本人身份、修改密码并按有效权限使用接入系统。课程教师、学生和管理员从各自课程入口访问，统一身份平台验证账号和操作许可，课程系统继续检查名册及课程归属。
+
+== 功能与非功能需求
+
+平台提供登录和鉴权、本部门用户查询与角色分配、部门树查询、角色与授权管理、业务系统与权限目录查询，并接入课程系统的学期维护与课程审核。
+
+[cols="2,6",options="header"]
+|===
+|需求编号 |需求名称
+|REQ-F-01 |登录、退出、身份及当前权限
+|REQ-F-02 |本部门用户查询和用户角色分配
+|REQ-F-03 |本部门角色维护和角色权限配置
+|REQ-F-04 |多级部门目录查询
+|REQ-F-05 |两个业务系统目录
+|REQ-F-06 |各系统权限目录查询
+|REQ-F-07 |课程师生登录、我的课程、教师目录与管理操作
+|REQ-F-08 |RBAC2 基数、互斥、共现约束管理和求值
+|REQ-F-09 |BCrypt 密码、AES-GCM 姓名电话、HMAC 签名与改密
+|REQ-N-01 |安全与部门隔离
+|REQ-N-02 |性能可测量与有界查询
+|REQ-N-03 |应用可用性与手动数据恢复
+|REQ-N-04 |双实现可切换与契约一致性
+|REQ-N-05 |容器部署与可重复构建
+|REQ-N-06 |MongoDB 审计查询、导出与故障一致性
+|REQ-N-07 |Redis 授权读缓存、版本失效与故障回源
+|REQ-N-08 |满血模型响应式高频 API 与契约一致
+|REQ-N-10 |约束扩展开闭原则
+|===
+
+== 业务约束
+
+[cols="1,7",options="header"]
+|===
+|编号 |约束
+|BR-01 |用户通过角色获得权限；用户角色、角色权限均为多对多关系。
+|BR-02 |每个用户属于一个部门；角色为全局实体，部门通过 department_role 定义可分配角色集合；管理员管理本部门直接成员。
+|BR-03 |角色分配要求目标用户与操作者同部门，且目标角色在该部门可分配集合内。
+|BR-04 |角色可包含两个业务系统的权限；部门不直接获得系统权限。
+|BR-05 |用户名、系统标识和同一系统内的权限码唯一。新增或改名时检查角色名称全局唯一，已有同名记录由迁移保留。
+|BR-06 |用户名、部门、系统标识、权限所属系统和权限码创建后固定；普通编辑使用字段白名单。
+|BR-07 |登录提交用户名、密码和一组不重复的目标系统。合成演示账号的初始密码是手机号，修改后使用新密码。
+|BR-08 |访问目标系统须有有效会话和该系统的 login 权限。退出只需有效会话及令牌所含的目标系统。
+|BR-09 |JWT 保存身份和目标系统，会话保存在 MySQL；权限按当前授权关系读取。
+|BR-10 |用户、部门、业务系统和权限定义通过 SQL 维护。删除角色前先处理关联。
+|BR-11 |结构化与 DDD 共用输入输出、存储端口和数据库约束；切换配置保持外部行为一致。
+|BR-13 |界面码与 API 码分别授予；界面展示和接口执行分别检查，统一复用 RBAC 表。
+|BR-14 |RBAC1 角色继承限定在同一部门可分配范围内，支持多级多路径，禁止环；权限按可达角色去重取并集。
+|BR-12 |本版功能为单项维护和授权，范围按已确认的精简设计执行。
+|BR-15 |RBAC2 约束作用于用户角色和角色权限写入，违规返回 409 并携带 constraintKey。
+|BR-16 |密码采用 BCrypt，姓名和电话采用 AES-GCM，用户及两类关系采用 HMAC-SHA256。
+|BR-17 |用户、用户角色、角色权限被直接篡改时读取返回 500 DATA_INTEGRITY_VIOLATION。
+|BR-18 |关键认证与管理事件同步写入 MongoDB 审计；Mongo 不可用时写事务回滚。
+|BR-19 |授权读路径使用 Redis 版本化缓存；写事务提交后递增版本，撤权 3 秒内生效。
+|BR-20 |满血模型使用 WebFlux + R2DBC 提供高频 API，共用 MySQL 表、密钥与 HTTP 契约。
+|===
+
+== 初始化与演示数据
+
+初次部署在空库中显式初始化两个业务系统及其 login 权限。演示数据建立教学部与教务部、admin、reviewer、viewer 及 other 四个合成账号；管理员与普通用户使用相同实体，通过角色权限区分。
+
+Flyway 建表后，在空演示库手动导入 demo.sql。账号资料和部门变更通过 SQL 维护。课程库完成迁移后执行教师资料关联脚本。规模演示另行导入 10,000 个匿名账号及 111 个来源组织节点，统一挂到独立根部门下。
+
+== 需求分析模型
+
+角色分配活动、会话状态和数据流以功能边界组织。系统用例图与数据字典相邻，见 xref:database-design.adoc#AN-UC-01[系统用例图]。
+
+[.diagram.plate]
+--
+[[AN-ACT-01]]
+.AN-ACT-01 登录活动
+image::design/activity-login.svg[AN-ACT-01 登录活动,width=100%,link={imagesdir}/design/activity-login.svg]
+--
+
+[.diagram.plate]
+--
+[[AN-ACT-02]]
+.AN-ACT-02 角色分配活动
+image::design/activity-assign.svg[AN-ACT-02 角色分配活动,width=100%,link={imagesdir}/design/activity-assign.svg]
+--
+
+[.diagram.plate]
+--
+[[AN-ST-01]]
+.AN-ST-01 会话状态
+image::design/session-state.svg[AN-ST-01 会话状态,width=100%,link={imagesdir}/design/session-state.svg]
+--
+
+[.diagram.plate]
+--
+[[AN-DFD-00]]
+.AN-DFD-00 顶层数据流
+image::design/dfd-0.svg[AN-DFD-00 顶层数据流,width=100%,link={imagesdir}/design/dfd-0.svg]
+--
+
+[.diagram.plate]
+--
+[[AN-DFD-01]]
+.AN-DFD-01 第一层数据流
+image::design/dfd-1.svg[AN-DFD-01 第一层数据流,width=100%,link={imagesdir}/design/dfd-1.svg]
+--
+
+== 第三轮验收要求
+
+[cols="1,3,5,5",options="header"]
+|===
+|编号 |要求 |通过条件与检查 |证据与当前状态
+|R3-01 |RBAC2 基数约束 |用户角色、角色权限各有基数用例；max-1、max、max+1 边界正确；并发不超限 |ConstraintEngineTest、ConstraintContract；已实现并本地验证
+|R3-02 |RBAC2 互斥约束 |同类成员不能共存；作用域隔离；并发添加只成功一个 |ConstraintEngineTest、ConstraintContract；已实现并本地验证
+|R3-03 |RBAC2 共现约束 |主体加入要求依赖已在；移除依赖被拒；先移主体再移依赖成功 |ConstraintEngineTest、ConstraintContract；已实现并本地验证
+|R3-04 |约束开闭原则 |新增类型只加一个 RelationConstraint Bean 与参数解析器，不改 Rbac2Policy 与两套 Service |OcpConstraintTest（LIST_LIMIT）；已实现并本地验证
+|R3-05 |BCrypt 密码 |password_hash 以 $2 开头；正确密码登录、错误密码 401；7/8/72/73 字节边界正确 |PasswordPolicyTest、IdentityContract、CryptoBackfillTest；已实现并本地验证
+|R3-06 |AES 姓名电话 |name、phone 以 v1: 开头且不等于明文；接口返回明文；篡改密文失败 |CryptoPrimitivesTest、IdentityContract、FullContractTest；已实现并本地验证
+|R3-07 |HMAC 用户与关系 |用户、用户角色、角色权限均有签名；改字段、换关系或删签名返回 500 DATA_INTEGRITY_VIOLATION |CryptoPrimitivesTest、IdentityContract、FullContractTest；已实现并本地验证
+|R3-08 |密钥管理 |本地、测试、Swarm 从环境或 Secret 读取；仓库、镜像、日志无密钥 |deploy/README.md、generate-keys.sh 和 Swarm Secret 引用
+|R3-09 |MongoDB 审计 |登录、退出、管理变更、约束拒绝、鉴权拒绝、完整性失败可查询；部门隔离；CSV 导出 |AuditContract、AuditQueryServiceTest；线上审计数据见部署证据
+|R3-10 |审计失败语义 |Mongo 停机时管理写 503 且回滚；登录 503 无令牌；恢复后正常 |AuditFaultContractTest 验证故障及事务回滚
+|R3-11 |Redis 读缓存 |角色和权限读缓存带 TTL；撤权 3 秒内拒绝；授权后立即可见 |CacheContract、StructuredCacheTtlContractTest 与线上 Redis 复核
+|R3-12 |缓存失败语义 |Redis 读故障熔断回源；写前探活失败 503 并回滚；失效失败熔断并在恢复后递增 |CacheFaultContract、TransactionalAuthzInvalidatorTest；本地故障注入
+|R3-13 |结构化与 DDD 同步 |同一请求在两种策略下状态码、字段、错误码相同 |Structured*ContractTest、Ddd*ContractTest 运行同一套契约
+|R3-14 |满血模型高频 API |登录、/auth/me、权限检查、API 权限由 WebFlux + R2DBC 提供；BlockHound 无告警；契约一致 |FullContractTest、FullBlockHoundIntegration、blockhound.txt；线上健康入口见部署证据
+|R3-15 |技术栈限定 |依赖仅含 Spring MVC、WebFlux、JPA、MongoDB、R2DBC、Spring Cache 与 Spring Security；无 MyBatis/JDBC 业务访问 |check-architecture.py、各模块 pom.xml；架构检查通过
+|R3-16 |后端测试 |现有与新增套件全部通过；三模块覆盖率门槛通过 |test-summary-4.0.1.json：277+31+60 项，行/分支遗漏 0；已通过
+|R3-17 |前端与联调 |登录改密、约束页、审计页、部门授权树可用；真实课程网页任意测试角色登录、菜单权限、撤权生效 |frontend Vitest 8 项通过；Playwright 56 项（含部门树、真实课程网页及课程接口契约）；数据库断言通过
+|R3-18 |四模型文档 |结构化、DDD、满血、函数式有定义、代码位置、对照表、调用链、图；PDF 重建 |四模型比较、FullPower 与课程示例对照、七大设计原则
+|R3-19 |Swarm 部署 |七服务 Running；权限后台、课程系统、API 文档、满血入口可访问 |deploy/stack.yaml、第三轮验收索引与部署证据
+|R3-20 |发布同步 |Swagger、OpenAPI、Apifox 的版本、方法和路径一致 |docs/api/openapi.json 38 项；公开页核对结果见部署证据
+|===
+
+// end::body[]

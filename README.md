@@ -10,10 +10,10 @@
 | [课程项目管理系统](http://113.44.144.119/course/) | 教师和学生登录、我的课程、教师目录与菜单权限 |
 | [JaCoCo 测试覆盖率报告](http://113.44.144.119/coverage/) | 平台后端网页报告；三个模块的行与分支覆盖率见 [测试汇总](docs/implementation/test-summary-4.0.1.json) |
 | [Apifox 公开文档](https://3wq8lbigke.apifox.cn/) / [线上 Swagger](http://113.44.144.119/api-docs/) / [OpenAPI JSON](http://113.44.144.119/api-docs/openapi.json) | 38 项接口，含约束、改密、审计与批量身份权限接口；线上 Swagger 与 Apifox 公开文档已同步 |
-| [概要设计说明书](docs/redesign/统一权限管理系统概要设计说明书-v4.0.1.pdf)（[AsciiDoc](docs/redesign/统一权限管理系统概要设计说明书.adoc)） / [需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.1.pdf)（[AsciiDoc](docs/redesign/统一权限管理系统需求与详细设计说明书.adoc)） | 系统体系结构、领域模型、数据库表设计、功能、接口、UML、四模型比较与设计原则分析 |
+| [需求与详细设计 PDF](docs/统一权限管理系统需求与详细设计说明书-v4.0.1.pdf) / [主题文档与图稿](docs/README.md) | 需求、后端设计、数据库、接口与测试用例 |
 | [满血模型健康检查](http://113.44.144.119/full-api/actuator/health) | 独立部署的 WebFlux + R2DBC 满血模型，返回 `UP` |
 | [端到端演示录屏](docs/recordings/) | 权限后台与课程系统手工点击录屏（H.264，无音频） |
-| [结构化完整包图](http://113.44.144.119/design/packages-full-structured.svg) / [DDD 完整包图](http://113.44.144.119/design/packages-full-ddd.svg) | 原尺寸四列 SVG，箭头旁标出调用、实现或数据读取 |
+| [MVC 后端包图](docs/design/backend-packages.svg) / [总体架构](docs/design/round3-architecture.svg) | 四列包图、运行边界和共享基础设施 |
 | [文档目录说明](docs/README.md) / [设计交付目录](docs/redesign/README.md) / [评分办法 V7](docs/OOAD_Grading_2026_V7.pdf) / [最终验收标准](docs/最终验收标准/1264.PNG) | 当前有效文档索引、PDF 与 StarUML 图稿、课程验收要求与最终检查表 |
 
 ### 第三轮检查点指引
@@ -22,10 +22,10 @@
 | --- | --- | --- |
 | 1. Docker Swarm 服务部署 | 在 Manager 执行「[怎么证明 Docker Swarm 已部署](#怎么证明-docker-swarm-已部署)」中的三条命令；部署证据见 [deployment-v4.0.1.json](docs/implementation/deployment-v4.0.1.json) | 三节点 `Ready / Active`，七项服务均 `1/1`，当前任务 `Running` |
 | 2. 两套前端与运行数据 | 按「[两个系统怎么测](#两个系统怎么测)」操作；后端日志、Redis 与 MongoDB 查法见下文三节；证据见[第三轮验收演示](docs/implementation/第三轮验收演示.md)、[menu-layer-log-v4.0.0.txt](docs/implementation/menu-layer-log-v4.0.0.txt)、[redis-cache-v4.0.0.txt](docs/implementation/redis-cache-v4.0.0.txt)、[mongo-audit-v4.0.0.json](docs/implementation/mongo-audit-v4.0.0.json) | 页面和菜单可用；日志出现对应层调用；Redis 有版本与授权缓存键；MongoDB 有登录和拒绝审计记录 |
-| 3. 需求规格与测试代码 | 查看[需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.1.pdf)附录 A（需求规格与 R3-01 至 R3-20）、附录 B（[按功能编号查黑盒用例](docs/redesign/统一权限管理系统需求与详细设计说明书.adoc#blackbox-tests)、边界值、并发与故障矩阵）；测试代码位于 `rbac-core/src/test`、`backend/src/test`、`backend-full/src/test`、`frontend/src/*.test.ts`、`frontend/e2e/`；追溯与汇总见[测试追溯矩阵](docs/implementation/测试追溯矩阵.md)、[第六阶段-测试与用例矩阵](docs/implementation/第六阶段-测试与用例矩阵.md)、[test-summary-4.0.1.json](docs/implementation/test-summary-4.0.1.json) | 需求描述覆盖第三轮七项要求；backend 277 项、rbac-core 31 项、backend-full 60 项通过且覆盖率遗漏为 0；Playwright 56 项通过 |
-| 4. 设计文档 | 查看[概要设计说明书](docs/redesign/统一权限管理系统概要设计说明书-v4.0.1.pdf)与[需求与详细设计说明书](docs/redesign/统一权限管理系统需求与详细设计说明书-v4.0.1.pdf)「总体架构设计与评估」「领域模型」「四模型比较」「GRASP 职责分配与双实现」「七大设计原则」章节；核对记录见 [document-check-v4.0.1.json](docs/implementation/document-check-v4.0.1.json) | 描述系统体系结构、领域模型、结构化/DDD/满血三种设计与函数式内核对比，以及开闭原则等七大设计原则与 GRASP 职责分配分析 |
+| 3. 需求规格与测试代码 | [需求规格](docs/requirements.adoc)、[测试用例设计](docs/backend-test-cases.adoc)、[逐条黑盒用例](docs/generated/test-trace.adoc#blackbox-tests) | 按功能编号查输入、预期与测试代码，结果见[测试汇总](docs/implementation/test-summary-4.0.1.json) |
+| 4. 设计文档 | [后端详细设计](docs/backend-design.adoc)、[数据库设计](docs/database-design.adoc)、[文档检查](docs/implementation/document-check-v4.0.1.json) | 核对体系结构、领域模型、实现差异、七大设计原则与数据库约束 |
 | 5. 代码体系结构 | 运行 `python3 tooling/check-architecture.py`，沿 API、用例端口、业务层、仓储追踪三个实现 | API 依赖端口，DDD 领域类与共享约束不依赖基础设施 |
-| 6. 结构化、DDD 与满血模型 | 查看[同一授权用例及 FullPower 职责对照](docs/redesign/统一权限管理系统概要设计说明书.adoc#_四模型比较)及[可编辑 UML](docs/redesign/assets/v33/rbac-spec.mdj) | 能说明规则由谁触发、授权状态由谁保存、事务在哪里 |
+| 6. 结构化、DDD 与满血模型 | [同一授权用例对照](docs/backend-design.adoc#_四模型定义与调用链)与[可编辑 UML](docs/design/rbac-spec.mdj) | 可沿 USER-07、ROLE-11 核对规则、持久化与事务职责 |
 | 7. 约定 Spring 技术栈 | 在仓库根目录执行 `python3 tooling/check-architecture.py`，查看四个模块的 `pom.xml`；逐项核对见[第三轮检查审核清单](docs/implementation/第三轮检查审核清单.md) | 仅使用 Spring MVC、WebFlux、Spring Data JPA、MongoDB、R2DBC、Spring Cache、Spring Security，分层依赖检查通过 |
 
 ### 两个系统怎么测
@@ -144,9 +144,9 @@ python3 tooling/check-documents.py
 
 测试使用 Testcontainers 启动独立 MySQL、MongoDB 与 Redis，验证结构化、DDD 与满血模型的相同契约。`./tooling/test.sh` 覆盖三类约束、BCrypt/AES/HMAC、审计失败语义、缓存失效与故障注入、三策略契约、架构边界检查和前端检查；`./tooling/test-full.sh` 运行 `rbac-core` 与 `backend-full` 并检查 BlockHound 阻塞告警。`./tooling/e2e.sh` 另起一次性 MySQL/Mongo/Redis、平台后端、课程后端、平台 Vite 与课程 Vite，用 Playwright 从浏览器表单一路验证到数据库落库；用例分类和运行参数见 [前端端到端测试](frontend/e2e/README.md)。执行 `./mvnw clean verify` 可重跑测试，打开 `backend/target/site/jacoco/index.html` 看覆盖率。构建要求三模块行与分支均无遗漏，CloneFactory 生成代码沿用原先的统计排除规则。
 
-后端契约按功能放在 [auth](backend/src/test/java/cn/edu/xmu/rbac/auth)、[user](backend/src/test/java/cn/edu/xmu/rbac/user)、[role](backend/src/test/java/cn/edu/xmu/rbac/role)、[catalog](backend/src/test/java/cn/edu/xmu/rbac/catalog)、[constraint](backend/src/test/java/cn/edu/xmu/rbac/constraint) 和 [audit](backend/src/test/java/cn/edu/xmu/rbac/audit)。同一包内的 `Structured*ContractTest` 和 `Ddd*ContractTest` 执行公共契约，`@DisplayName` 标注 `BB-功能编号-序号`。例如，部门分页的 `BB-DEPT-01-02` 位于 [CatalogContract.java](backend/src/test/java/cn/edu/xmu/rbac/catalog/CatalogContract.java)。所有用例均可从[说明书附录 B](docs/redesign/统一权限管理系统需求与详细设计说明书.adoc#blackbox-tests)跳到测试代码。
+后端契约按功能放在 [auth](backend/src/test/java/cn/edu/xmu/rbac/auth)、[user](backend/src/test/java/cn/edu/xmu/rbac/user)、[role](backend/src/test/java/cn/edu/xmu/rbac/role)、[catalog](backend/src/test/java/cn/edu/xmu/rbac/catalog)、[constraint](backend/src/test/java/cn/edu/xmu/rbac/constraint) 和 [audit](backend/src/test/java/cn/edu/xmu/rbac/audit)。同一包内的 `Structured*ContractTest` 和 `Ddd*ContractTest` 执行公共契约，`@DisplayName` 标注 `BB-功能编号-序号`。例如，部门分页的 `BB-DEPT-01-02` 位于 [CatalogContract.java](backend/src/test/java/cn/edu/xmu/rbac/catalog/CatalogContract.java)。所有用例均可从[测试用例设计](docs/backend-test-cases.adoc)跳到测试代码。
 
-v4.0.1 测试结果（2026-12-21 复跑）：`backend` 277 项、`rbac-core` 31 项、`backend-full` 60 项全部通过，三模块行/分支遗漏均为 0，BlockHound 告警 0；结构化和 DDD 配置各通过 56 项 Playwright 测试，覆盖两套网页联调和课程 HTTP 契约。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-4.0.1.json) [测试与用例矩阵](docs/implementation/第六阶段-测试与用例矩阵.md) [测试追溯矩阵](docs/implementation/测试追溯矩阵.md) [第三轮检查审核清单](docs/implementation/第三轮检查审核清单.md)
+v4.0.1 测试结果（2026-12-21 复跑）：`backend` 277 项、`rbac-core` 31 项、`backend-full` 60 项全部通过，三模块行/分支遗漏均为 0，BlockHound 告警 0；结构化和 DDD 配置各通过 56 项 Playwright 测试，覆盖两套网页联调和课程 HTTP 契约。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-4.0.1.json) [测试用例设计](docs/backend-test-cases.adoc) [第三轮检查审核清单](docs/implementation/第三轮检查审核清单.md)
 
 ## 运行
 
@@ -176,4 +176,4 @@ VITE_API_BASE_URL=/course-api VITE_IDENTITY_BASE_URL=http://113.44.144.119 VITE_
 
 ## 部署与设计交付
 
-`deploy/stack.yaml` 使用 Overlay 网络、Docker Secret 和持久卷。部署、演示数据导入、回填验证及回滚命令见[部署说明](deploy/README.md)。执行 `./tooling/build-design.sh` 可重建两份 PDF、AsciiDoc、黑白图稿及可编辑 StarUML 模型。 [设计交付目录](docs/redesign/README.md) [v4.0.0 实施记录](docs/implementation/实施记录-v4.0.0.md) [v4.0.0 整改报告](docs/implementation/整改报告-v4.0.0.md) [文档目录说明](docs/README.md)
+`deploy/stack.yaml` 使用 Overlay 网络、Docker Secret 和持久卷。部署、演示数据导入、回填验证及回滚命令见[部署说明](deploy/README.md)。执行 `./tooling/build-design.sh` 可重建详细设计 PDF、代码追溯表、黑白图稿及可编辑 StarUML 模型。 [设计交付目录](docs/redesign/README.md) [v4.0.0 实施记录](docs/implementation/实施记录-v4.0.0.md) [v4.0.0 整改报告](docs/implementation/整改报告-v4.0.0.md) [文档目录说明](docs/README.md)

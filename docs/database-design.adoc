@@ -1,0 +1,177 @@
+= 数据库设计
+:lang: zh-CN
+:toc:
+:toc-title: 目录
+:xrefstyle: short
+:imagesdir: .
+
+// tag::body[]
+[[database-design]]
+== 概念与关系模型
+
+核心实体为部门、用户、角色、权限和业务系统。部门自关联表示组织树，department_role 登记可分配角色。用户角色、角色权限、角色继承各有独立的关联表。rbac_constraint 保存关系约束定义，login_session 是关联账号的技术会话表。
+
+[.diagram.plate]
+--
+[[AN-CC-01]]
+.AN-CC-01 陈氏 ER 图
+image::database/chen.svg[AN-CC-01 陈氏 ER 图,width=100%,link={imagesdir}/database/chen.svg]
+--
+
+[.diagram.plate]
+--
+[[fig-schema]]
+.数据库表关系图
+image::database/schema.svg[数据库表关系图,width=100%,link={imagesdir}/database/schema.svg]
+--
+
+== RBAC1 继承约束
+
+高级角色通过 role_inheritance 指向基础角色，获得其直接与间接权限。角色层次与部门层次独立；所有继承边两端角色均在操作者部门可分配集合内。新增边前从基础角色逐层读取继承关系。能走回高级角色时返回 409 ROLE_CYCLE。有效权限查询复用相同的遍历，多路径通过集合去重。移除一条边时其他路径继续有效。
+
+== 第三轮数据迁移与字段
+
+Flyway V10 创建 rbac_constraint 并登记约束管理权限与界面码；V11 为 app_user 增加 password_hash、user_hmac，为 user_role、role_permission 增加 hmac，并扩展 name、phone 列保存 v1: 前缀密文；V12 登记审计查询、审计导出权限与界面码；V13 新建 department_role 并迁移原 role.department_id，使部门侧定义可分配角色。历史数据由启动回填 CryptoBackfill 补齐 BCrypt、AES 和 HMAC。字段字典在下方列出全部结构。
+
+Flyway V2 为界面码补齐原有演示授权，V5 清理旧会话系统列和管理码，V6 移除只读目录停用的操作码。V7 至 V9 更新接入权限名称与课程权限目录。迁移顺序以 link:../backend/src/main/resources/db/migration/[Flyway 脚本] 为准。
+
+== 索引、事务与删除
+
+数据库采用 MySQL 8.4 InnoDB，文本使用区分大小写的排序规则。用户名、系统标识及同一系统内的权限码由数据库唯一索引约束。角色名称的新增和重命名由管理用例校验，迁移保留已有同名角色。两组授权和角色继承关联表使用联合主键，并为反向关联列建立索引。
+
+写用例在 Service 事务边界内执行。角色存在引用时返回冲突。账号、部门、业务系统和权限定义通过 SQL 维护，外键约束仍生效。
+
+关联查询从用户直接角色出发，递归展开 role_inheritance，再通过角色权限读取去重并集。每个鉴权请求检查已提交的授权关系；已进入事务的请求按数据库事务可见性完成。新增授权及继承用 POST，组合主键拒绝重复关系并返回 409。删除关联重复调用仍返回 204。课程演示按单人操作安排。
+
+== 数据字典
+
+=== role_inheritance 角色继承
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|senior_role_id |BIGINT |否 |联合主键及外键 role.id |获得权限的高级角色
+|junior_role_id |BIGINT |否 |联合主键及外键 role.id |提供权限的基础角色；禁止自环和间接环
+|===
+
+=== department 部门
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|id |BIGINT |否 |主键，自增 |部门编号
+|name |VARCHAR(100) |否 |非空文本 |部门名称
+|parent_id |BIGINT |是 |外键 department.id |父部门；根节点为空
+|===
+
+=== app_user 用户
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|id |BIGINT |否 |主键，自增 |用户编号
+|username |VARCHAR(64) |否 |全局唯一，区分大小写 |创建后固定的登录名
+|name |VARCHAR(600) |否 |AES-GCM 密文，v1: 前缀 |用户姓名密文
+|phone |VARCHAR(512) |否 |AES-GCM 密文，v1: 前缀 |手机号密文
+|password_hash |VARCHAR(60) |是 |BCrypt 哈希，$2 前缀 |登录密码哈希
+|user_hmac |CHAR(64) |是 |HMAC-SHA256 |用户资料签名
+|department_id |BIGINT |否 |外键 department.id |唯一所属部门，创建后固定
+|===
+
+=== role 角色
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|id |BIGINT |否 |主键，自增 |角色编号
+|name |VARCHAR(100) |否 |应用层唯一，索引查询 |角色名称；存量跨部门同名保留
+|===
+
+=== department_role 部门可分配角色
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|department_id |BIGINT |否 |联合主键，外键 department.id |使用该角色的部门
+|role_id |BIGINT |否 |联合主键，外键 role.id |部门可分配的角色
+|===
+
+=== business_system 业务系统
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|id |BIGINT |否 |主键，自增 |系统编号
+|system_key |VARCHAR(64) |否 |ASCII，全局唯一 |系统标识，创建后固定
+|name |VARCHAR(100) |否 |非空文本 |系统名称
+|===
+
+=== permission 操作权限
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|id |BIGINT |否 |主键，自增 |权限编号
+|system_id |BIGINT |否 |外键 business_system.id |权限所属系统，创建后固定
+|code |VARCHAR(100) |否 |ASCII，系统内唯一 |权限码，创建后固定
+|name |VARCHAR(100) |否 |非空文本 |操作名称
+|===
+
+=== user_role 用户角色关联
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|user_id |BIGINT |否 |联合主键，外键 app_user.id |被授权用户
+|role_id |BIGINT |否 |联合主键，外键 role.id |用户持有的角色
+|hmac |CHAR(64) |是 |HMAC-SHA256 |用户角色关系签名
+|===
+
+=== role_permission 角色权限关联
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|role_id |BIGINT |否 |联合主键，外键 role.id |持有权限的角色
+|permission_id |BIGINT |否 |联合主键，外键 permission.id |授予角色的权限
+|hmac |CHAR(64) |是 |HMAC-SHA256 |角色权限关系签名
+|===
+
+=== login_session 技术会话
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|id |CHAR(36) |否 |主键，ASCII UUID |对应 JWT jti
+|user_id |BIGINT |否 |外键 app_user.id |当前登录用户
+|expires_at |TIMESTAMP(6) |否 |UTC 到期时刻 |到期后拒绝认证
+|revoked_at |TIMESTAMP(6) |是 |撤销时刻 |为空表示尚未撤销
+|===
+
+=== rbac_constraint 关系约束
+
+[cols="22,21,8,23,26",options="header"]
+|===
+|字段 |类型 |可空 |约束 |含义
+|id |BIGINT |否 |主键，自增 |约束编号
+|constraint_key |VARCHAR(64) |否 |全局唯一 |稳定标识
+|name |VARCHAR(100) |否 |非空 |约束名称
+|constraint_type |VARCHAR(32) |否 |基数/互斥/共现 |约束类型
+|relation_type |VARCHAR(32) |否 |USER_ROLE/ROLE_PERMISSION |作用关系
+|scope_type |VARCHAR(32) |否 |GLOBAL/DEPARTMENT/SYSTEM |作用域类型
+|scope_ref |BIGINT |是 |部门或系统编号 |作用域对象
+|parameters |JSON |否 |JSON_VALID |规范化参数
+|enabled |BOOLEAN |否 |默认 TRUE |是否参与求值
+|description |VARCHAR(255) |是 |可空 |说明
+|===
+
+== 系统用例图
+
+[.diagram.plate]
+--
+[[AN-UC-01]]
+.AN-UC-01 系统用例图
+image::design/usecases.svg[AN-UC-01 系统用例图,width=100%,link={imagesdir}/design/usecases.svg]
+--
+
+// end::body[]

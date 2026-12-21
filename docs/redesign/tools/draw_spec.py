@@ -7,7 +7,6 @@ import json, math, shutil, subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'assets'/'v33'
-OUT.mkdir(parents=True,exist_ok=True)
 FONT="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',system-ui,sans-serif"
 counter=0
 def uid():
@@ -19,7 +18,7 @@ def obj(t,parent=None,**kw):
  o={'_type':t,'_id':uid()}
  if parent:o['_parent']=ref(parent)
  o.update(kw);return o
-PROJECT=obj('Project',name='RBAC 需求与详细设计 第三版')
+PROJECT=obj('Project',name='RBAC 后端设计')
 MODEL=obj('UMLModel',PROJECT,name='设计模型',ownedElements=[])
 PROJECT['ownedElements']=[MODEL]
 DIAGRAMS=[]
@@ -82,7 +81,7 @@ class D:
   v=self.view('UMLNoteView',left=x,top=y,width=w,height=h,text='\n'.join(lines),wordWrap=True,font='PingFang SC;20;0')
  def node(self,name,x,y,w,h,typ='UMLClass',ops=None,body=None):
   m=self.model(typ,name=name)
-  v=self.view({'UMLClass':'UMLClassView','UMLInterface':'UMLInterfaceView','UMLPackage':'UMLPackageView'}[typ],m,left=x,top=y,width=w,height=h,subViews=[],stereotypeDisplay='label')
+  v=self.view({'UMLClass':'UMLClassView','UMLInterface':'UMLInterfaceView','UMLPackage':'UMLPackageView','UMLComponent':'UMLComponentView'}[typ],m,left=x,top=y,width=w,height=h,subViews=[],stereotypeDisplay='label')
   comp=nc(v,m,x,y,w,50);v['subViews'].append(comp);v['nameCompartment']=ref(comp)
   self.rect(x,y,w,h)
   if typ=='UMLPackage':
@@ -93,6 +92,8 @@ class D:
    for i,s in enumerate(body or []):self.text(x+w/2,y+65+26*i,s,17,True,native=False)
    if body:
     for i,s in enumerate(body):self.text(x+w/2,y+65+26*i,s,17,True,native=True);self.svg.pop()
+  elif typ=='UMLComponent':
+   self.text(x+w/2,y+h/2+6,name,18,True,True,False)
   else:
    off=0
    if typ=='UMLInterface':self.text(x+w/2,y+23,'«interface»',16,True,native=False);off=18
@@ -119,12 +120,14 @@ class D:
   self.line(points,'real' if real else 'dep',dash=True)
   v=self.view(t+'View',m,tail=ref(a[1]),head=ref(b[1]),points=';'.join(f'{x}:{y}' for x,y in points),lineStyle=1)
   return v
- def save(self):
+ def save(self, directory=OUT, png=True):
   defs='<defs><marker id="open" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L10,6 L1,11" fill="none" stroke="black"/></marker><marker id="filled" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L10,6 L1,11 Z" fill="black"/></marker><marker id="triangle" markerWidth="16" markerHeight="16" refX="14" refY="8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L14,8 L1,15 Z" fill="white" stroke="black"/></marker></defs>'
   text=f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.w}" height="{self.h}" viewBox="0 0 {self.w} {self.h}"><style>text{{font-family:{FONT};fill:black}}</style>{defs}<rect width="100%" height="100%" fill="white"/>'+''.join(self.svg)+'</svg>'
-  (OUT/(self.stem+'.svg')).write_text(text)
-  if shutil.which('rsvg-convert'):
-   subprocess.run(['rsvg-convert','-z','1.3',str(OUT/(self.stem+'.svg')),'-o',str(OUT/(self.stem+'.png'))],check=True)
+  directory.mkdir(parents=True,exist_ok=True)
+  svg=directory/(self.stem+'.svg')
+  svg.write_text(text)
+  if png and shutil.which('rsvg-convert'):
+   subprocess.run(['rsvg-convert','-z','1.3',str(svg),'-o',str(directory/(self.stem+'.png'))],check=True)
 
 # UML elements are shared by views and messages. Coordinates are explicitly authored.
 CLASSES={}
@@ -199,8 +202,10 @@ def interaction_frame(d,owner,y,h,kind,guard):
  comp['subViews'].append(ov);v['subViews'].append(comp);v['operandCompartment']=ref(comp)
 
 
-def finish():
- for d in DIAGRAMS:d.save()
+def finish(directory=OUT, figures=None):
+ for d in DIAGRAMS:
+  if figures is None:d.save()
+  else:d.save(figures[d.stem], png=False)
  def walk(v):
   if isinstance(v,dict):
    yield v
@@ -210,7 +215,7 @@ def finish():
  nodes=list(walk(PROJECT));ids=[v['_id'] for v in nodes if '_id' in v];assert len(ids)==len(set(ids))
  for v in nodes:
   if '$ref' in v:assert v['$ref'] in ids,v
- (OUT/'rbac-spec.mdj').write_text(json.dumps(PROJECT,ensure_ascii=False,indent=2))
+ (directory/'rbac-spec.mdj').write_text(json.dumps(PROJECT,ensure_ascii=False,indent=2))
  operation_count=sum(v.get('_type')=='UMLOperation' for v in nodes)
- (OUT/'model-check.json').write_text(json.dumps({'diagrams':len(DIAGRAMS),'elements':len(ids),'references':'resolved','operationSignatures':operation_count},indent=2))
+ (directory/'model-check.json').write_text(json.dumps({'diagrams':len(DIAGRAMS),'elements':len(ids),'references':'resolved','operationSignatures':operation_count},indent=2))
  print(f'{len(DIAGRAMS)} diagrams, {len(ids)} elements, {operation_count} operations; references resolved.')

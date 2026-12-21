@@ -2,7 +2,7 @@
 from pathlib import Path
 import draw_models as m
 from draw_spec import D
-m.OUT=Path(__file__).resolve().parents[1]/'assets/v33'
+m.OUT=Path(__file__).resolve().parents[2]/'database'
 class Figure(m.Drawing):
  def line(self,points,dash=False,svg=True):
   if svg:D.line(self,points,dash=dash)
@@ -23,7 +23,7 @@ def chen():
  d.text(60,270,'1 父',18,'middle');d.text(155,285,'N 子',18,'middle')
  inherited=d.diamond(130,990,'继承');d.line([(137,650),(20,650),(20,990),(54,990)]);d.line([(130,944),(130,890),(220,890),(220,682)])
  d.text(65,880,'M 高级',17,'middle');d.text(270,880,'N 基础',17,'middle')
- d.text(450,1200,'键属性加下划线；双线为全参与；用户属于一个部门，部门与角色经 department_role 为多对多可分配关系。',17,'middle');d.save('chen')
+ d.text(450,1200,'键属性加下划线；双线为全参与；用户属于一个部门，部门与角色经 department_role 为多对多可分配关系。',17,'middle');d.save('chen', png=False)
 
 def table(d, x, y, name, title, fields, unique=''):
     width = 360
@@ -110,7 +110,7 @@ def physical():
     d.text(52, 1085, '虚线：外键未纳入子表主键。', 17)
     d.text(52, 1120, '同表多个 PK 字段组成联合主键。', 17)
     d.text(52, 1155, '九张业务表和一张技术会话表。', 17)
-    d.save('schema')
+    d.save('schema', png=False)
 
 
 if __name__=='__main__':chen();physical()

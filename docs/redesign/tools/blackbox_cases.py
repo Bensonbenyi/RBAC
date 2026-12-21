@@ -5,7 +5,6 @@ from pathlib import Path
 import re
 
 from v33_catalog import OPS
-from v33_detail_content import CASES
 
 ROOT = Path(__file__).resolve().parents[3]
 REPO = 'https://github.com/Bensonbenyi/RBAC/blob/main'
@@ -216,7 +215,20 @@ def trace_table(table):
     coverage = defaultdict(set)
     rows = defaultdict(list)
     seen = set()
-    operation_cases = {operation: f'UPMS-{case[0]}' for case in CASES for operation in case[3]}
+    groups_by_use_case = (
+        ('UPMS-AUTH-001', ('AUTH-01',)),
+        ('UPMS-AUTH-002', ('AUTH-02', 'AUTH-03')),
+        ('UPMS-USER-001', ('USER-01',)),
+        ('UPMS-DEPT-001', ('DEPT-01',)),
+        ('UPMS-SYS-001', ('SYS-01',)),
+        ('UPMS-PERM-001', ('PERM-01',)),
+        ('UPMS-ROLE-001', ('ROLE-01', 'ROLE-03', 'ROLE-04', 'ROLE-05', 'ROLE-06', 'ROLE-07', 'ROLE-08', 'SYS-05', 'PERM-05')),
+        ('UPMS-GRANT-001', ('USER-06', 'USER-07', 'ROLE-09')),
+        ('UPMS-GRANT-002', ('USER-08',)),
+        ('UPMS-AUTHZ-001', ('AUTH-05', 'AUTH-06', 'AUTH-07', 'AUTH-08', 'AUTH-09')),
+        ('UPMS-HIERARCHY-001', ('ROLE-10', 'ROLE-11', 'ROLE-12', 'ROLE-13')),
+    )
+    operation_cases = {op: use_case for use_case, keys in groups_by_use_case for op in keys}
     operation_cases.update({'AUTH-10': 'AUTH-005', 'AUTH-11': 'UPMS-AUTHZ-001'})
     operation_cases.update({f'CON-{n:02}': 'CONSTRAINT-001' for n in range(1, 6)})
     operation_cases.update({'AUD-01': 'AUDIT-001', 'AUD-02': 'AUDIT-002'})

@@ -1,0 +1,109 @@
+= 测试用例设计
+:lang: zh-CN
+:toc:
+:toc-title: 目录
+:xrefstyle: short
+:imagesdir: .
+
+// tag::body[]
+[[backend-test-cases]]
+根据需求编号核对用例输入、边界、预期行为与测试代码。HTTP 契约与 Playwright 用例连接测试数据库。
+
+== 测试分层与执行结果
+
+[cols="2,5,5",options="header"]
+|===
+|层级 |范围与工具 |当前结果
+|单元与组件 |约束求值、密码策略、AES、HMAC、缓存键与分解器、响应式组件、持久化行映射；JUnit 5、AssertJ、Mockito、StepVerifier |rbac-core 31 项、backend 125 项、backend-full 46 项，全部通过
+|契约与集成 |HTTP 契约、MySQL、MongoDB、Redis、structured/ddd/full 三策略；Spring Boot Test、Testcontainers、WebTestClient |backend 152 项、backend-full 14 项，全部通过；backend 合计 277 项、backend-full 合计 60 项；含 V13 迁移一致性测试
+|前端单元 |权限目录、约束错误格式、改密校验与审计 503 状态；Vitest |8 项通过（permissions.test.ts 5 项、stage7.test.ts 3 项）
+|端到端 |登录、用户、角色、目录、约束、审计、接口边界、部门授权树、真实课程网页登录；Playwright 驱动真实前端、课程前端、后端与 MySQL |e2e 目录 11 个文件共 56 项，包含两套真实前端、课程接口和数据库断言
+|===
+覆盖率门槛由三个模块的 pom.xml 配置：行与分支的遗漏数上限均为 0。排除项为 CloneFactory 生成工具类、rbac-core 端口接口和 FullApplication 入口类。结果记录在 docs/implementation/test-summary-4.0.1.json，BlockHound 告警 0 记录在 blockhound.txt。
+
+== 逐条用例与测试代码
+
+link:generated/test-trace.adoc[完整追溯表]可以按 R3 验收编号或 BB 功能编号检索。
+
+include::generated/test-trace.adoc[]
+
+== 等价类与边界值
+
+[cols="2,4,5",options="header"]
+|===
+|主题 |测试位置 |覆盖的正常、异常等价类与边界值
+|登录与密码 |PasswordPolicyTest、IdentityContract、FullContractTest、AuthAndRoleServiceTest |7/8/72/73 字节、24/25 个汉字（72/75 字节）、空密码、错误密码统一 401、BCrypt 2a/2b/2y 与非法前缀、100 个并发登录；用户名 0/64/65 字符、密码 256/257 字符
+|AES |CryptoPrimitivesTest、IdentityContract、FullContractTest |空值、1/100/200 字节、随机 IV、篡改一位、错误密钥、畸形密文、v1: 前后缀、SQL 篡改密文返回 500
+|HMAC |CryptoPrimitivesTest、IdentityContract、FullContractTest |姓名/电话/部门/密码哈希篡改、用户角色关系替换、角色权限关系替换、签名删除、分页任一条失败整页 500
+|基数约束 |ConstraintEngineTest、ConstraintContract、FullContractTest |max-1 允许、max 允许、max+1 拒绝；ROLES_PER_USER、USERS_PER_ROLE、PERMISSIONS_PER_ROLE、ROLES_PER_PERMISSION 四类度量；GLOBAL/DEPARTMENT/SYSTEM 作用域隔离
+|互斥约束 |ConstraintEngineTest、ConstraintContract、FullContractTest |成员 0/1/2/3 个、重复与非法编号、两类关系、并发添加仅一个 201
+|共现约束 |ConstraintEngineTest、ConstraintContract、FullContractTest |依赖 0/1/2 个、主体先加被拒、移除被依赖成员被拒、先移主体后移依赖成功、并发移除不产生悬空主体
+|审计查询 |AuditContract、FullContractTest、AuditQueryServiceTest、AccessAndAuditServiceTest |from=to、from 前后 1 秒、from>to、page 0/最后一页/越界、size 1/100/101、size 0、导出 0/1/10000/10001 行、部门隔离与 audit.view.all
+|缓存 |CacheContract、StructuredCacheTtlContractTest、CacheFaultContract、FullContractTest |默认 TTL 60 秒（55 至 60 秒窗口）、配置 1 秒过期回源、空权限缓存、版本键无 TTL、撤权与授权即时可见、撤权耗时小于 3 秒
+|约束管理参数 |ConstraintContract、FullContractTest、MoreServiceTest |未知类型、缺失/非法参数、作用域编号组合、key 重复、启停与描述更新、唯一键冲突映射
+|前端界面与接口边界 |frontend/e2e/auth、users、roles、catalog、constraints、api-boundaries.spec.ts |手机号 11 位合法与 10/12 位非法、用户名 64/65 字符、角色名 1/100/101 字符、分页 page=-1/1000000/1000001、size=0/1/100/101、畸形令牌、未知路径与错误方法、重复分配 409
+|===
+== 后端与前端测试代码入口
+
+[cols="2,5,5",options="header"]
+|===
+|测试组 |文件或目录 |说明
+|RBAC2 与内核 |rbac-core/src/test/java/cn/edu/xmu/rbac/core/constraint/ConstraintEngineTest.java、backend/src/test/java/cn/edu/xmu/rbac/constraint/ConstraintEngineTest.java、OcpConstraintTest.java、ConstraintManagementServiceTest.java |策略求值、参数边界、开闭扩展与约束管理
+|结构化契约 |auth、user、role、catalog、constraint、audit 功能包中的 Structured*ContractTest；基础设施测试在 infrastructure |继承契约基类，验证结构化实现与数据库、缓存和故障行为
+|DDD 契约 |同一功能包中的 Ddd*ContractTest；领域对象测试在 service/ddd |同一组契约在 DDD 聚合实现上执行
+|满血模型 |backend-full/src/test/java/cn/edu/xmu/rbac/full/FullContractTest.java、FullBlockHoundIntegration.java、service 与 cache 测试 |WebFlux + R2DBC 契约、并发登录、缓存失效、完整性篡改与 BlockHound
+|前端单元 |frontend/src/permissions.test.ts、frontend/src/stage7.test.ts |界面权限与第三轮约束错误、改密、审计失败提示
+|前端端到端 |frontend/e2e/*.spec.ts、frontend/e2e/README.md |真实浏览器、真实后端和 MySQL，按正常/异常/边界等价类组织；覆盖矩阵见 README 第 52 至 131 行
+|测试工具 |tooling/test.sh、test-full.sh、e2e.sh、write-test-summary.py、acceptance.py、benchmark.py |运行契约、覆盖率、BlockHound、前端单测、浏览器 E2E、三策略验收与压测
+|===
+== 并发与竞态
+
+[cols="2,4,4",options="header"]
+|===
+|场景 |测试用例 |断言
+|互斥角色并发分配 |ConstraintContract.concurrentChangesRespectMutexAndCardinality |两个线程结果恰为 201 与 409，数据库只有 1 条关系
+|基数上限并发 |ConstraintContract.concurrentChangesRespectMutexAndCardinality、concurrentReverseCardinalityIsSerialized |ROLES_PER_USER、USERS_PER_ROLE、ROLES_PER_PERMISSION 并发均只有 1 个成功
+|共现依赖并发撤销 |ConstraintContract.concurrentRemovalKeepsCoexistenceDependency |不出现主体仍存在而依赖已删除
+|角色权限并发授予 |ConstraintContract.concurrentRolePermissionChangesRespectMutexAndCoexistence |互斥权限只有一个 201；共现权限并发撤销不产生非法最终状态
+|登录并发 |IdentityContract.concurrentLoginsCreateSessionsWithoutFailures、FullContractTest.handlesConcurrentLogins |100 个并发登录无 5xx，会话数准确增加 100
+|缓存回源并发 |CacheContract.concurrentCacheMissesLoadDatabaseOnceAndAgree、InFlightLoadsTest |10 个线程读同一未命中键，结果一致且 rbac.cache.permissions.load 只增加 1
+|提交后递增竞态 |CacheContract.incrementsVersionAfterCommitWhileConcurrentReadSeesCommittedData、TransactionalAuthzInvalidatorTest |提交前版本不变、并发读只看到旧结果、提交后版本递增且新键写入提交后的数据
+|读快照隔离 |CacheContract.earlierTransactionSeesCommittedAuthorizationUnderReadCommitted |更早开启的事务在另一线程提交后再次鉴权读到 READ COMMITTED 新数据
+|改密与会话并发 |IdentityContract.concurrentPasswordChangeAndOldTokenRequests |旧令牌最终 401，同并发请求只有 200/401，无半更新，新密码可登录
+|===
+== 故障注入与一致性边界
+
+[cols="2,4,5",options="header"]
+|===
+|故障或场景 |测试 |预期与限制
+|MongoDB 不可用 |AuditFaultContractTest |角色分配返回 503 且 MySQL 无关联；登录返回 503 且不产生会话
+|Redis 读失败 |CacheFaultContract.readFailureFallsBackToTheDatabase、CachedEffectiveAccessStoreTest |鉴权回源 MySQL；版本或缓存读取失败打开熔断
+|Redis 写前探活失败 |CacheFaultContract.probeFailureReturns503AndRollsBackTheRoleRevocation |写接口返回 503 且数据库关联保持不变
+|Redis 失效递增失败 |TransactionalAuthzInvalidatorTest |重试三次后打开熔断；恢复递增失败不关闭熔断
+|启动崩溃窗口 |AuthzCacheLifecycleTest.discardsEverythingBeforeServingTraffic、ReactiveAuthzLifecycle 单元项 |启动时递增目录版本，旧键不再命中
+|MySQL 读/写故障 |StructuredMysqlFaultTest、DddMysqlFaultTest |读返回 503 且不缓存错误；写返回 503，关系未写入且版本未递增
+|HMAC/AES 篡改 |IdentityContract 篡改用例、CryptoPrimitivesTest、FullContractTest.rejectsTamperedIntegrity |统一返回 500 DATA_INTEGRITY_VIOLATION，不泄露字段值
+|满血模型阻塞检测 |FullBlockHoundIntegration |无应用阻塞告警；放行范围仅 Mongo 驱动内部会话锁、连接池释放和 Lettuce 共享连接内部写锁
+|未自动化项 |R2DBC 慢查询、客户端取消、容器停止级故障 |当前由方法级故障注入覆盖；容器级演练与响应式专项补测需在发布阶段补录
+|===
+== 三策略一致性、测试数据与隔离
+
+[cols="2,5,5",options="header"]
+|===
+|实现 |契约套件 |一致性说明
+|结构化 |Structured*ContractTest、StructuredMysqlFaultTest、StructuredCache*Test |与 DDD 继承同一抽象契约类，逐项断言状态码、字段、错误码与数据库结果
+|DDD |Ddd*ContractTest、DddMysqlFaultTest、DddCache*Test |同一契约在领域聚合实现上执行
+|满血模型 |FullContractTest、FullBlockHoundIntegration |在 WebFlux + R2DBC 上复刻同一组认证、管理、约束、审计、缓存契约；未共享 Java 基类
+|===
+
+[cols="2,3,5",options="header"]
+|===
+|类别 |文件 |用途与隔离方式
+|基础数据 |deploy/mysql/demo.sql |四个演示用户、两个系统、角色与权限；契约测试每例前后清空业务表、重新导入并运行 CryptoBackfill，清空 Redis 与 Mongo
+|约束数据 |deploy/mysql/round3-demo.sql |三条可删除的演示约束；E2E 重建数据库时导入，契约测试在用例内自行创建
+|E2E 数据 |frontend/e2e/support/fixtures.sql |手机号边界账号、批量用户与角色、三层部门树、空权限系统
+|满血数据 |FullTestBase.resetState |每例 TRUNCATE、导入 demo.sql、回填、FLUSHDB 与清理审计集合
+|证据状态 |docs/implementation/test-summary-4.0.1.json、blockhound.txt |本地集成、端到端、BlockHound 及 Swarm 记录按执行环境归档
+|===
+
+// end::body[]

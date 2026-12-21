@@ -12,24 +12,49 @@ def box(d, x, y, w, h, title, body=()):
 
 
 def figures():
-    # 1. 三模块架构
-    d = D('round3-architecture', '第三轮三模块架构与共享基础设施', 900, 620)
-    box(d, 180, 76, 540, 76, 'rbac-core 共享内核', ['Data 契约、用例端口、RBAC2 约束内核', 'AES-GCM / HMAC 原语'])
-    d.line([(270, 157), (270, 172), (165, 172), (165, 188)], 'dep')
-    d.line([(450, 157), (450, 188)], 'dep')
-    d.line([(630, 157), (630, 172), (735, 172), (735, 188)], 'dep')
-    box(d, 40, 194, 250, 100, '结构化 structured', ['Spring MVC + Spring Data JPA', '事务脚本编排用例'])
-    box(d, 325, 194, 250, 100, '领域驱动 ddd', ['Spring MVC + Spring Data JPA', '聚合校验与状态迁移'])
-    box(d, 610, 194, 250, 100, '满血模型 full', ['Spring WebFlux + Spring Data R2DBC', '函数式路由与响应式流'])
-    for x in (165, 450, 735):
-        d.line([(x, 299), (x, 352)], 'dep')
-    d.rect(40, 360, 820, 170, dash=True)
-    d.text(52, 384, '共享基础设施与密钥边界', 17, False, True)
-    box(d, 58, 410, 178, 86, 'MySQL 8.4', ['业务表、约束定义', '密文与签名列'])
-    box(d, 254, 410, 178, 86, 'Redis 7.4', ['版本化授权缓存', 'TTL 与版本键'])
-    box(d, 450, 410, 178, 86, 'MongoDB 8.0', ['audit_log 集合', '同步审计查询'])
-    box(d, 646, 410, 190, 86, 'Docker Secret', ['AES / HMAC 密钥', 'JWT 与数据库凭据'])
-    d.note(40, 552, 820, ['结构化与 DDD 共用 MySQL 事务；满血模型共享同一套表、密钥与 HTTP 契约。'])
+    d = D('round3-architecture', '权限管理系统总体架构', 1260, 850, 'UMLComponentDiagram')
+    for label, y, height in [('前端', 68, 108), ('HTTP 入口', 202, 108),
+                             ('应用与用例契约', 336, 300), ('基础设施', 662, 160)]:
+        d.rect(22, y, 1216, height, dash=True)
+        d.text(36, y + 30, label, 19, bold=True)
+    nodes = {}
+    for key, label, x, y, width, height in [
+        ('web', '权限后台 Vue', 210, 104, 320, 49),
+        ('course', '课程前端与课程后端', 685, 104, 352, 49),
+        ('mvc', 'Spring MVC  Controller / DTO / VO', 184, 239, 570, 50),
+        ('reactive', 'Spring WebFlux  Router / Handler', 825, 239, 364, 50),
+        ('port', 'rbac-core：用例端口、Data 与约束内核', 210, 384, 555, 57),
+        ('structured', '结构化 structured', 63, 486, 267, 57),
+        ('ddd', '领域驱动 ddd', 375, 486, 267, 57),
+        ('full', '响应式满血 full', 825, 486, 364, 57),
+        ('jpa', 'JPA Adapter / Repository', 184, 575, 420, 43),
+        ('r2dbc', 'R2DBC Repository', 825, 575, 364, 43),
+        ('db', 'MySQL 8.4', 72, 747, 249, 50),
+        ('redis', 'Redis 7.4', 359, 747, 249, 50),
+        ('mongo', 'MongoDB 8.0', 646, 747, 249, 50),
+        ('secret', 'Docker Secret', 933, 747, 249, 50),
+    ]:
+        nodes[key] = d.node(label, x, y, width, height, 'UMLComponent')
+    for source, target, points, label, x, y in [
+        ('web', 'mvc', [(370, 157), (370, 234)], '平台 API', 426, 193),
+        ('course', 'mvc', [(862, 157), (862, 189), (670, 189), (670, 234)], '统一身份 API', 765, 198),
+        ('mvc', 'port', [(469, 294), (469, 379)], '调用用例', 522, 351),
+        ('reactive', 'full', [(1007, 294), (1007, 481)], '/full-api', 1055, 365),
+        ('structured', 'port', [(196, 481), (196, 458), (310, 458), (310, 446)], '实现', 239, 451),
+        ('ddd', 'port', [(508, 481), (508, 446)], '实现', 539, 469),
+        ('full', 'port', [(820, 509), (798, 509), (798, 415), (770, 415)], '复用约束', 854, 413),
+        ('structured', 'jpa', [(196, 547), (196, 570)], '存储端口', 248, 562),
+        ('ddd', 'jpa', [(508, 547), (508, 570)], '存储端口', 561, 562),
+        ('full', 'r2dbc', [(1007, 547), (1007, 570)], '响应式访问', 1070, 562),
+        ('jpa', 'db', [(246, 623), (246, 685), (196, 685), (196, 742)], '读写表', 232, 710),
+        ('r2dbc', 'db', [(910, 623), (910, 647), (137, 647), (137, 742)], '共用表结构', 710, 675),
+    ]:
+        d.edge(nodes[source], nodes[target], points, name=label)
+        d.text(x, y, label, 15, True, native=False)
+    d.text(483, 727, '两套应用共用授权缓存', 15, True)
+    d.text(770, 727, '两套应用共用审计集合', 15, True)
+    d.text(1057, 727, '挂载密钥及数据库凭据', 15, True)
+    d.text(598, 91, 'Nginx 转发 HTTP', 15, True)
 
     # 2. 约束类图
     d = D('round3-constraint-class', 'RBAC2 约束类图', 900, 650)

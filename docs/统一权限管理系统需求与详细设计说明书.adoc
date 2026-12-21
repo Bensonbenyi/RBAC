@@ -1,0 +1,40 @@
+= 统一权限管理系统需求与详细设计说明书
+OOAD 课程项目组
+v4.0.1, 2026-12-21
+:doctype: book
+:lang: zh-CN
+:toc:
+:toc-title: 目录
+:toclevels: 3
+:sectnums:
+:sectnumlevels: 3
+:xrefstyle: short
+:imagesdir: .
+:figure-caption: 图
+:table-caption: 表
+:stylesheet: spec.css
+:stylesdir: redesign/tooling
+
+== 需求规格
+
+include::requirements.adoc[tag=body,leveloffset=+1]
+
+
+== 后端详细设计
+
+include::backend-design.adoc[tag=body,leveloffset=+1]
+
+
+== 数据库设计
+
+include::database-design.adoc[tag=body,leveloffset=+1]
+
+
+== 页面与接口
+
+include::api-map.adoc[tag=body,leveloffset=+1]
+
+
+== 测试用例设计
+
+include::backend-test-cases.adoc[tag=body,leveloffset=+1]

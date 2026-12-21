@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "pdf": "node export.mjs",
-    "audit:diagrams": "node audit-diagrams.mjs",
-    "diagrams": "python3 ../tools/draw_complete.py"
+    "audit:diagrams": "node audit-v33.mjs",
+    "diagrams": "python3 ../tools/draw_v33.py && python3 ../tools/draw_data_v33.py"
   },
   "dependencies": {
     "@asciidoctor/core": "3.0.4",

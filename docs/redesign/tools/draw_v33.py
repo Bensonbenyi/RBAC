@@ -1,9 +1,9 @@
 """Explicitly placed black-and-white figures for the executable v3.3 baseline."""
 from pathlib import Path
-import json
+import re
 import draw_spec as u
 from draw_complete import Sequence
-from v33_catalog import OPS,MODULES
+from v33_catalog import OPS
 R=Path(__file__).resolve().parents[1]
 D=u.D
 
@@ -11,80 +11,6 @@ def box(d,x,y,w,h,title,body=()):
  d.rect(x,y,w,h);d.text(x+w/2,y+31,title,22,True,True)
  for i,s in enumerate(body):d.text(x+w/2,y+63+28*i,s,18,True)
  d.view('RectangleView',left=x,top=y,width=w,height=h)
-def architecture():
- d=D('architecture','系统总体分层架构',900,874)
- box(d,80,76,740,79,'浏览器展现层',['Vue 3  TypeScript   权限后台 / 课程演示入口'])
- box(d,80,184,740,106,'API 输入层',['Controller 输入校验与 CloneFactory','Bearer 认证、异常映射与请求日志'])
- box(d,80,319,740,78,'Service Port',['五个用例端口  数据契约  管理、授权及会话端口'])
- box(d,80,426,345,104,'结构化业务实现',['事务脚本 Service','校验、编排、调用存储'])
- box(d,475,426,345,104,'DDD 业务实现',['应用服务','领域实体与业务规则'])
- box(d,80,559,740,106,'共享 Infrastructure',['Spring Data JPA  MySQL   JWT 签名与校验','存储适配器  Logback 分层日志'])
- box(d,80,694,740,78,'MySQL 8.4',['九张业务表和一张技术会话表'])
- for a,b in [(155,184),(290,319),(665,694)]:d.line([(450,a+5),(450,b-5)],'dep')
- for x in [252,647]:
-  d.line([(x,402),(x,421)],'dep')
-  d.line([(x,535),(x,554)],'dep')
- d.note(80,792,740,['启动时由 app.backend-strategy 选择业务实现。','两套实现共用认证、目录、存储和外部契约。'])
-
- d=D('packages','系统 UML 包图与依赖',1670,650,'UMLPackageDiagram')
- nodes={}
- for key,title,x,y,w,h,body in [
-  ('api','api',45,165,305,113,['HTTP Controller、DTO、VO']),
-  ('port','service.port',450,165,290,140,['用例接口与数据契约','管理、授权与会话端口']),
-  ('structured','service.structured',885,165,320,110,['结构化用户与角色服务']),
-  ('ddd','service.ddd',885,350,320,140,['DDD 应用服务与领域对象']),
-  ('infra','infrastructure',1320,165,305,140,['JPA、安全、分层日志']),
- ]:
-  nodes[key]=d.node(title,x,y,w,h,'UMLPackage',body=body)
- for a,b,points,x,y,name in [
-  ('api','port',[(350,230),(450,230)],400,217,'调用用例'),
-  ('structured','port',[(885,227),(740,227)],813,212,'实现用例'),
-  ('ddd','port',[(885,409),(790,409),(790,270),(740,270)],837,393,'实现用例'),
-  ('infra','port',[(1470,305),(1470,534),(560,534),(560,305)],1160,517,'实现存储端口'),
- ]:
-  d.edge(nodes[a],nodes[b],points,name=name)
-  d.text(x,y,name,17,True)
- d.note(45,570,1580,['业务实现列按 BACKEND_STRATEGY 选择。两套实现共用 API、契约和基础设施。'])
-
-def domain_relations():
- d=D('domain-relations','核心业务对象关系模型',900,1100)
- items={}
- for name,x,y,ops in [('Department',40,120,[]),('User',520,120,[('requireRoleInDepartment','')]),('Role',40,510,[('requireBaseRole','')]),('Permission',520,510,[]),('System',520,850,[])]:items[name]=d.node(name,x,y,340,170 if name in ['User','Role'] else 140,ops=ops)
- def association(a,b,pts,ma,mb,label,labels):
-  m=d.model('UMLAssociation',name=label)
-  m['end1']=u.obj('UMLAssociationEnd',m,reference=u.ref(items[a][0]),multiplicity=ma,aggregation='none',navigable='unspecified')
-  m['end2']=u.obj('UMLAssociationEnd',m,reference=u.ref(items[b][0]),multiplicity=mb,aggregation='none',navigable='unspecified')
-  d.line(pts);d.view('UMLAssociationView',m,tail=u.ref(items[a][1]),head=u.ref(items[b][1]),points=';'.join(f'{x}:{y}' for x,y in pts))
-  for x,y,text in labels:d.text(x,y,text,18)
- association('Department','User',[(385,190),(515,190)],'1','0..*','属于',[(395,172,'1'),(468,172,'0..*')])
- association('Department','Role',[(130,265),(130,505)],'0..*','0..*','可分配',[(145,295,'0..*'),(145,490,'0..*')])
- association('User','Role',[(690,295),(690,385),(300,385),(300,505)],'0..*','0..*','分配',[(705,325,'0..*'),(315,490,'0..*')])
- association('Role','Permission',[(385,585),(515,585)],'0..*','0..*','授权',[(390,567,'0..*'),(468,567,'0..*')])
- association('Permission','System',[(690,655),(690,845)],'0..*','1','所属系统',[(705,690,'0..*'),(705,825,'1')])
- association('Role','Role',[(40,600),(15,600),(15,820),(280,820),(280,680)],'0..*','0..*','继承',[(22,715,'0..* 高级'),(285,755,'0..* 基础')])
- d.note(40,870,380,['User 和 Role 为聚合根。','跨聚合通过标识关联。','图中展示领域关系。'])
-
-def core_classes():
- # Coarse design model: boundaries, control, entities and interfaces.
- for mode,prefix in [('structured','Structured'),('ddd','Ddd')]:
-  for name in ['UserController','UserUseCase','ManagementStore','User','Role']:u.CLASSES.pop(name,None)
-  d=D('core-'+mode,('结构化' if mode=='structured' else 'DDD')+' 核心设计类图',900,1180)
-  specs=[('UserController',[],[('assign','user: Identifier;role: Identifier','void')],'boundary'),('UserUseCase',[],[('assign','actor: Identity;user: Identifier;role: Identifier','void')],''),(prefix+'UserService',[],[('assign','actor: Identity;user: Identifier;role: Identifier','void')],'control'),('ManagementStore',[],[('user','id: Identifier','UserData'),('assignRole','user: Identifier;role: Identifier','void')],''),('User',[('username','String'),('name','String'),('phone','String')],[('requireRoleAssignable','assignable: boolean','void')] if mode=='ddd' else [],'entity'),('Role',[('name','String')],[('requireBaseRole','role: Role; ok: boolean','void')] if mode=='ddd' else [],'entity')]
-  nodes={}
-  # Short diagram method signatures keep prose at subsystem level elsewhere.
-  for name,attrs,methods,stereo in specs:
-   u.classifier(name,methods,attrs,interface=name in ['UserUseCase','ManagementStore'],stereo=stereo)
-  for name,x,y,w in [('UserController',35,110,830),('UserUseCase',35,300,830),(prefix+'UserService',35,500,830),('ManagementStore',35,700,830),('User',35,950,390),('Role',475,950,390)]:
-   nodes[name]=u.klass(d,name,x,y,w)
-  u.assoc(d,nodes['UserController'],nodes['UserUseCase'],[(450,220),(450,290)],role='service')
-  d.edge(nodes[prefix+'UserService'],nodes['UserUseCase'],[(450,495),(450,430)],real=True)
-  u.assoc(d,nodes[prefix+'UserService'],nodes['ManagementStore'],[(450,605),(450,690)],role='store')
-  if mode=='ddd':
-   d.edge(nodes[prefix+'UserService'],nodes['User'],[(30,560),(15,560),(15,930),(225,930),(225,945)])
-  else:d.edge(nodes['ManagementStore'],nodes['User'],[(225,860),(225,945)])
-  u.assoc(d,nodes['User'],nodes['Role'],[(430,1000),(470,1000)],role='',mult='0..*')
-  d.text(433,980,'*',18);d.text(456,980,'*',18)
-
 def sequence_for(op,mode):
  if op.function in ['inheritedRoles','inherit','uninherit','effectivePermissions']:
   from v35_diagrams import hierarchy_sequence
@@ -384,19 +310,40 @@ def analysis():
   flow(rejected,end,[(763,326),(817,326),(817,610),(471,610)])
   d.note(100,637,700,['写入失败时事务回滚，异常按统一错误契约返回。'])
 
-if __name__=='__main__':
+def draw():
+ from draw_current import current_sequences, design_classes, package_diagram, reactive_package_diagram
  from draw_detail_v331 import classes as detailed_classes, supporting
- architecture();detailed_classes();domain_relations();core_classes();supporting();overview_sequences();lifecycle();deployment();files_and_integration();identity_directory_class();utility();dataflow();analysis()
- for op in OPS:
-  if op.key.startswith('CON-') or op.key.startswith('AUD-') or op.key=='AUTH-10':continue
-  if op.module in ['Auth','Department','System','Permission'] or op.function=='options':sequence_for(op,'shared')
-  else:
-   sequence_for(op,'structured');sequence_for(op,'ddd')
- from v34_sequences import ui_sequences
- ui_sequences()
- from v35_diagrams import classes as hierarchy_classes
- hierarchy_classes()
  from draw_round3 import figures as round3_figures
+ from v34_sequences import ui_sequences
+
+ detailed_classes();supporting();overview_sequences()
+ lifecycle();files_and_integration();identity_directory_class();utility();dataflow();analysis()
+ for op in OPS:
+  if op.key.startswith(('CON-', 'AUD-')) or op.key=='AUTH-10':continue
+  if op.module in ['Auth','Department','System','Permission'] or op.function=='options':
+   sequence_for(op,'shared')
+ current_sequences(OPS)
+ ui_sequences()
  round3_figures()
- u.finish()
- (u.OUT/'coverage.json').write_text(json.dumps({'operations':len(OPS),'diagrams':len(u.DIAGRAMS),'operationKeys':[o.key for o in OPS]},ensure_ascii=False,indent=2))
+ package_diagram()
+ reactive_package_diagram()
+ design_classes()
+
+ docs = R.parent
+ figures = {
+  Path(image).stem: docs / Path(image).parent
+  for name in ('requirements', 'backend-design', 'database-design', 'api-map')
+  for image in re.findall(r'^image::([^[]+)', (docs / f'{name}.adoc').read_text(), re.M)
+  if not image.startswith('database/')
+ }
+ missing = figures.keys() - {diagram.stem for diagram in u.DIAGRAMS}
+ assert not missing, missing
+ discarded = [diagram for diagram in u.DIAGRAMS if diagram.stem not in figures]
+ for diagram in discarded:
+  u.MODEL['ownedElements'].remove(diagram.owner)
+ u.DIAGRAMS[:] = [diagram for diagram in u.DIAGRAMS if diagram.stem in figures]
+ u.finish(docs / 'design', figures)
+
+
+if __name__ == '__main__':
+ draw()

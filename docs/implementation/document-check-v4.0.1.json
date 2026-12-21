@@ -3,65 +3,27 @@
   "date": "2026-12-21",
   "openapiVersion": "4.0.1",
   "openapiOperations": 38,
-  "apis": [
-    "POST /auth/login",
-    "GET /auth/me",
-    "POST /auth/logout",
-    "GET /auth/permissions/{permission}",
-    "GET /auth/api-permissions/{operationId}",
-    "GET /auth/users/{userId}",
-    "GET /auth/departments",
-    "GET /auth/departments/{departmentId}/users",
-    "GET /api/users",
-    "GET /api/users/{id}/roles",
-    "POST /api/users/{id}/roles",
-    "DELETE /api/users/{id}/roles/{roleId}",
-    "GET /api/roles",
-    "POST /api/roles",
-    "PATCH /api/roles/{id}",
-    "DELETE /api/roles/{id}",
-    "GET /api/roles/{id}/permissions",
-    "POST /api/roles/{id}/permissions",
-    "DELETE /api/roles/{id}/permissions/{permissionId}",
-    "GET /api/departments",
-    "GET /api/systems",
-    "GET /api/systems/{systemId}/permissions",
-    "GET /api/roles/options",
-    "GET /api/systems/options",
-    "GET /api/permissions/options",
-    "GET /api/roles/{id}/inherited-roles",
-    "POST /api/roles/{id}/inherited-roles",
-    "DELETE /api/roles/{id}/inherited-roles/{juniorId}",
-    "GET /api/roles/{id}/effective-permissions",
-    "PUT /auth/password",
-    "GET /auth/api-permissions",
-    "GET /api/constraints",
-    "GET /api/constraints/{id}",
-    "POST /api/constraints",
-    "PATCH /api/constraints/{id}",
-    "DELETE /api/constraints/{id}",
-    "GET /api/audit-logs",
-    "GET /api/audit-logs/export"
+  "topics": [
+    "requirements.adoc",
+    "backend-design.adoc",
+    "database-design.adoc",
+    "api-map.adoc",
+    "backend-test-cases.adoc"
   ],
   "pdfs": [
     {
-      "name": "统一权限管理系统概要设计说明书-v4.0.1.pdf",
-      "pageSize": "A4 portrait",
-      "pages": 51
-    },
-    {
       "name": "统一权限管理系统需求与详细设计说明书-v4.0.1.pdf",
       "pageSize": "A4 portrait",
-      "pages": 171
+      "pages": 132
     }
   ],
   "starUmlModel": {
-    "diagrams": 119,
-    "elements": 11300,
+    "diagrams": 75,
+    "elements": 6461,
     "references": "resolved",
-    "operationSignatures": 492
+    "operationSignatures": 128
   },
-  "svgFiguresChecked": 121,
+  "svgFiguresChecked": 77,
   "blackboxCases": 164,
   "zipFile": "统一权限管理系统设计-v4.0.1.zip",
   "toc": "converged"
