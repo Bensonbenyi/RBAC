@@ -144,7 +144,9 @@ python3 tooling/check-documents.py
 
 测试使用 Testcontainers 启动独立 MySQL、MongoDB 与 Redis，验证结构化、DDD 与满血模型的相同契约。`./tooling/test.sh` 覆盖三类约束、BCrypt/AES/HMAC、审计失败语义、缓存失效与故障注入、三策略契约、架构边界检查和前端检查；`./tooling/test-full.sh` 运行 `rbac-core` 与 `backend-full` 并检查 BlockHound 阻塞告警。`./tooling/e2e.sh` 另起一次性 MySQL/Mongo/Redis、平台后端、课程后端、平台 Vite 与课程 Vite，用 Playwright 从浏览器表单一路验证到数据库落库；用例分类和运行参数见 [前端端到端测试](frontend/e2e/README.md)。执行 `./mvnw clean verify` 可重跑测试，打开 `backend/target/site/jacoco/index.html` 看覆盖率。构建要求三模块行与分支均无遗漏，CloneFactory 生成代码沿用原先的统计排除规则。
 
-v4.0.1 测试结果（2026-12-21 复跑）：`backend` 277 项、`rbac-core` 31 项、`backend-full` 60 项全部通过，三模块行/分支遗漏均为 0，BlockHound 告警 0；结构化和 DDD 配置各通过 56 项 Playwright 测试，覆盖两套网页联调和课程 HTTP 契约。测试代码位于 `rbac-core/src/test`、`backend/src/test`、`backend-full/src/test`、`frontend/src/*.test.ts` 与 `frontend/e2e/`。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-4.0.1.json) [测试与用例矩阵](docs/implementation/第六阶段-测试与用例矩阵.md) [测试追溯矩阵](docs/implementation/测试追溯矩阵.md) [第三轮检查审核清单](docs/implementation/第三轮检查审核清单.md)
+后端契约按功能放在 [auth](backend/src/test/java/cn/edu/xmu/rbac/auth)、[user](backend/src/test/java/cn/edu/xmu/rbac/user)、[role](backend/src/test/java/cn/edu/xmu/rbac/role)、[catalog](backend/src/test/java/cn/edu/xmu/rbac/catalog)、[constraint](backend/src/test/java/cn/edu/xmu/rbac/constraint) 和 [audit](backend/src/test/java/cn/edu/xmu/rbac/audit)。同一包内的 `Structured*ContractTest` 和 `Ddd*ContractTest` 执行公共契约，`@DisplayName` 标注 `BB-功能编号-序号`。例如，部门分页的 `BB-DEPT-01-02` 位于 [CatalogContract.java](backend/src/test/java/cn/edu/xmu/rbac/catalog/CatalogContract.java)。所有用例均可从[说明书附录 B](docs/redesign/统一权限管理系统需求与详细设计说明书.adoc#blackbox-tests)跳到测试代码。
+
+v4.0.1 测试结果（2026-12-21 复跑）：`backend` 277 项、`rbac-core` 31 项、`backend-full` 60 项全部通过，三模块行/分支遗漏均为 0，BlockHound 告警 0；结构化和 DDD 配置各通过 56 项 Playwright 测试，覆盖两套网页联调和课程 HTTP 契约。[线上 JaCoCo 报告](http://113.44.144.119/coverage/) [测试汇总](docs/implementation/test-summary-4.0.1.json) [测试与用例矩阵](docs/implementation/第六阶段-测试与用例矩阵.md) [测试追溯矩阵](docs/implementation/测试追溯矩阵.md) [第三轮检查审核清单](docs/implementation/第三轮检查审核清单.md)
 
 ## 运行
 

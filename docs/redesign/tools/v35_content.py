@@ -63,7 +63,7 @@ def verification(table):
   evidence+=f' 部署后的三策略验收、压测与故障演练证据按阶段 09 写入 docs/implementation/。'
  return '''=== 需求到测试方法与页面行为
 
-共同契约按 IdentityContract、ManagementContract 与 RbacContract 分组，两个配置运行相同方法，共用 ContractFixture 的 MySQL 测试库和初始化数据。第三轮约束、加密、审计、缓存与满血模型分别由 ConstraintContract、IdentityContract、AuditContract、CacheContract 与 FullContractTest 验证。
+HTTP 契约按认证、用户、角色、目录、约束和审计分包。结构化与 DDD 的运行入口与公共契约同包，通过 shared 包中的 ContractFixture 共用 MySQL 测试库和初始化数据。基础设施测试随被测组件分包，满血模型由 backend-full 中的契约测试验证。
 
 '''+table(['需求','具体测试方法 / 复现','前端可观察结果'],[
  ('REQ-F-01 认证与鉴权','authenticatesAndRejectsBadCredentials；tokensContainIdentityAndAudienceWithoutPermissions；logoutAndExpiryInvalidateSession。','用户名密码登录；错误凭据提示；退出后受保护页面拒绝访问。'),

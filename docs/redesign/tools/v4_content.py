@@ -51,7 +51,7 @@ def design_analysis(fig, table, heading):
         ('开闭原则', source(f'{CORE_JAVA}/core/constraint/ConstraintRegistry.java', 'ConstraintRegistry'),
          '新增约束实现和参数解析 Bean 即可注册。LIST_LIMIT 的两种集成测试保留原用例代码并验证新增规则。'),
         ('里氏替换原则', source(f'{CORE_JAVA}/service/port/UserUseCase.java', 'UserUseCase'),
-         '结构化与 DDD 实现接受同一输入，保持状态码、部门范围和关系落库行为。共用 ManagementContract 验证替换后的行为。'),
+         '结构化与 DDD 实现接受同一输入，保持状态码、部门范围和关系落库行为。共用 UserContract、RoleContract 和 CatalogContract 验证替换后的行为。'),
         ('接口隔离原则', source(f'{CORE_JAVA}/service/port/RoleUseCase.java', 'RoleUseCase') + ' 与 ' + source(f'{CORE_JAVA}/service/port/UserUseCase.java', 'UserUseCase'),
          '角色管理入口依赖角色端口，用户管理入口依赖用户端口。查询用户与角色维护可以沿各自接口阅读。'),
         ('依赖倒置原则', source(f'{CORE_JAVA}/service/port/EffectiveAccessStore.java', 'EffectiveAccessStore'),
@@ -466,9 +466,9 @@ def detail_test_design(table):
 
 '''
     s += table(['测试组', '文件或目录', '说明'], [
-        ('RBAC2 与内核', 'rbac-core/src/test/java/cn/edu/xmu/rbac/core/constraint/ConstraintEngineTest.java、backend/src/test/java/cn/edu/xmu/rbac/ConstraintEngineTest.java、OcpConstraintTest.java、ConstraintManagementServiceTest.java', '策略求值、参数边界、开闭扩展与约束管理'),
-        ('结构化契约', 'backend/src/test/java/cn/edu/xmu/rbac/Structured*ContractTest.java、StructuredMysqlFaultTest.java、StructuredCache*.java', '继承契约基类，验证结构化实现与数据库、缓存和故障行为'),
-        ('DDD 契约', 'backend/src/test/java/cn/edu/xmu/rbac/Ddd*ContractTest.java、DddMysqlFaultTest.java、DddCache*.java、DomainTest.java', '同一组契约在 DDD 聚合实现上执行'),
+        ('RBAC2 与内核', 'rbac-core/src/test/java/cn/edu/xmu/rbac/core/constraint/ConstraintEngineTest.java、backend/src/test/java/cn/edu/xmu/rbac/constraint/ConstraintEngineTest.java、OcpConstraintTest.java、ConstraintManagementServiceTest.java', '策略求值、参数边界、开闭扩展与约束管理'),
+        ('结构化契约', 'auth、user、role、catalog、constraint、audit 功能包中的 Structured*ContractTest；基础设施测试在 infrastructure', '继承契约基类，验证结构化实现与数据库、缓存和故障行为'),
+        ('DDD 契约', '同一功能包中的 Ddd*ContractTest；领域对象测试在 service/ddd', '同一组契约在 DDD 聚合实现上执行'),
         ('满血模型', 'backend-full/src/test/java/cn/edu/xmu/rbac/full/FullContractTest.java、FullBlockHoundIntegration.java、service 与 cache 测试', 'WebFlux + R2DBC 契约、并发登录、缓存失效、完整性篡改与 BlockHound'),
         ('前端单元', 'frontend/src/permissions.test.ts、frontend/src/stage7.test.ts', '界面权限与第三轮约束错误、改密、审计失败提示'),
         ('前端端到端', 'frontend/e2e/*.spec.ts、frontend/e2e/README.md', '真实浏览器、真实后端和 MySQL，按正常/异常/边界等价类组织；覆盖矩阵见 README 第 52 至 131 行'),
@@ -620,9 +620,9 @@ S1 登录：课程页面提交工号/学号与密码，课程后端调用平台 
 '''
     s += table(['需求或规则', '模块与代码位置', '验证场景'], [
         ('REQ-F-01 登录、退出与权限检查', 'AuthController/AuthHandler、AuthService/ReactiveAuthService、BearerFilter', 'IdentityContract、FullContractTest、登录并发与退出测试'),
-        ('REQ-F-02 用户角色', 'UserController、StructuredUserService、DddUserService、User', 'ManagementContract、ConstraintContract、RbacContract'),
-        ('REQ-F-03 角色权限与继承', 'RoleController、StructuredRoleService、DddRoleService、Role、RoleHierarchy', 'RbacContract、ConstraintContract、DomainTest'),
-        ('REQ-F-04 至 F-06 目录', 'Department/System/PermissionController 与 Service、JPA Repository', 'ManagementContract、E2E catalog.spec.ts'),
+        ('REQ-F-02 用户角色', 'UserController、StructuredUserService、DddUserService、User', 'UserContract、ConstraintContract、RoleContract'),
+        ('REQ-F-03 角色权限与继承', 'RoleController、StructuredRoleService、DddRoleService、Role、RoleHierarchy', 'RoleContract、ConstraintContract、DomainTest'),
+        ('REQ-F-04 至 F-06 目录', 'Department/System/PermissionController 与 Service、JPA Repository', 'CatalogContract、E2E catalog.spec.ts'),
         ('REQ-F-08 RBAC2 约束', 'rbac-core/core/constraint、DefaultRbac2Policy、ConstraintManagementService', 'ConstraintEngineTest、ConstraintContract、OcpConstraintTest'),
         ('REQ-F-09 密码与数据保护', 'AuthService、CryptoBackfill、AesStringConverter、HmacSigner、DataIntegrityGuard', 'PasswordPolicyTest、CryptoPrimitivesTest、IdentityContract、CryptoBackfillTest'),
         ('REQ-N-06 MongoDB 审计', 'MongoAuditRecorder、AuditQueryService、ReactiveAuditRecorder', 'AuditContract、AuditFaultContractTest、AuditQueryServiceTest'),
